@@ -1,11 +1,11 @@
 # Over-Engineering Reviewer
 
-> **Description document.** This summarizes the agent profile at `agent-profiles/over-engineering-reviewer.md`. Reference that file via the Agent tool — do not copy this file.
+> **Description document.** This summarizes the subagent at `subagents/over-engineering-reviewer.md`, installed to `.claude/agents/` by `scripts/claude-toolkit/install.sh` (see [AGENTS.md](../AGENTS.md)). Spawn it with `subagent_type: over-engineering-reviewer` — do not copy this file.
 
-**Source:** `agent-profiles/over-engineering-reviewer.md`
-**Type:** Read-only reviewer subagent (invoked via the Agent tool with this profile)
+**Source:** `subagents/over-engineering-reviewer.md`
+**Type:** Read-only reviewer subagent (`subagent_type: over-engineering-reviewer`)
 **Tools:** `Read`, `Grep`, `Glob`
-**Model:** `claude-sonnet-4-6` (default — set to a non-author model for diff-model bias-break)
+**Model:** `sonnet` (default — override with `agents.over-engineering-reviewer.model` in `.claude/toolkit.config.json` for a non-author model, the diff-model bias-break)
 
 ## Purpose
 

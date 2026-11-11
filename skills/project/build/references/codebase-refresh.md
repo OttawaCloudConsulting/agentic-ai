@@ -80,6 +80,10 @@ the persisted marker is the engine choice.
 
 ## Gemini Delta Scan (GEM-04)
 
+This path targets the **Gemini CLI** (`gemini`) only; its `-o json` output
+parsing has no `agy` equivalent, so it is not a route for Google's Antigravity
+agent. Porting it to `agy` is deferred.
+
 When the engine marker is `gemini` and files have changed, run an incremental
 delta scan via Gemini. On any failure, fall back silently to
 [Claude Sub-Agent Refresh](#claude-sub-agent-refresh-build-02). Never re-prompt — the

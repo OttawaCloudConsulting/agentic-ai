@@ -101,8 +101,8 @@ unjustified complexity was found.
         +---------------------+---------------------+
         |                     |                     |
    Feature 2             Feature 3             Feature 4
-   Agent profile         dp2 Rule + hook       Skill / command
-   agent-profiles/       rules/ + installer    skills/<name>/
+   Subagent              dp2 Rule + hook       Skill / command
+   subagents/            rules/ + installer    skills/<name>/
    over-engineering-     defensive-protocol-   over-engineering-
    reviewer.md           v2-over-engineering   review/SKILL.md
         |                     |                     |
@@ -144,7 +144,7 @@ unjustified complexity was found.
 | # | Component | Type / Technology | Purpose |
 |---|-----------|-------------------|---------|
 | 1 | `docs/ARCHITECTURE_AND_DESIGN.md` | Markdown | This design (Feature 1). |
-| 2 | `agent-profiles/over-engineering-reviewer.md` | Markdown (agent profile) | Isolated/diff-model reviewer (Feature 2). |
+| 2 | `subagents/over-engineering-reviewer.md` | Markdown (subagent) | Isolated/diff-model reviewer (Feature 2). |
 | 3 | `rules/defensive-protocol-v2-over-engineering.md` | Markdown (dp2 rule) | Always-loaded self-applied rule (Feature 3). |
 | 4 | `scripts/defensive-protocol/hooks/over-engineering-reminder.sh` | Bash (`UserPromptSubmit`) | Pre-build reminder injection (Feature 3). |
 | 5 | `scripts/defensive-protocol/install.sh` (extended) | Bash + jq | Idempotent installer (Feature 3). |
@@ -220,7 +220,7 @@ Graph — these are three lenses on the same six artifacts, not three copies):
 ```
 project-root/
 ├── docs/ARCHITECTURE_AND_DESIGN.md
-├── agent-profiles/over-engineering-reviewer.md           # F2 (new top-level dir)
+├── subagents/over-engineering-reviewer.md                # F2 (installed to .claude/agents/)
 ├── rules/defensive-protocol-v2-over-engineering.md       # F3 (rule source)
 ├── scripts/defensive-protocol/
 │   ├── install.sh                                         # F3 (installer, extended)
@@ -232,8 +232,8 @@ project-root/
 
 Per-artifact, independent (no shared deploy):
 
-- **Feature 2 (agent profile):** drop the markdown file into `agent-profiles/`. No
-  wiring. Invoked via the Agent tool.
+- **Feature 2 (subagent):** `bash scripts/claude-toolkit/install.sh <target>` installs it to
+  `.claude/agents/` with the other subagents ([AGENTS.md](AGENTS.md)). Spawned by `subagent_type`.
 - **Feature 3 (rule + hook):** `bash scripts/defensive-protocol/install.sh <target>`
   — copies the rule to `<target>/.claude/rules/`, the hook to
   `scripts/defensive-protocol/hooks/`, jq-merges the `UserPromptSubmit` entry into

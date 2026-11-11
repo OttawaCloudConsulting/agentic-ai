@@ -10,10 +10,10 @@ For multi-file skill bundles (with scripts and references), see [SKILLS.md](SKIL
 |---|---|---|---|
 | Create PRD | `/create-prd` | Guided interview to create PRD, architecture doc, and progress file (ships as a skill — see `skills/create-prd/`) | [View](commands/create-prd.md) |
 | Start Feature | `/start-feature` | Begin the next feature from progress.txt — interactive, with human-in-the-loop review | [View](commands/start-feature.md) |
-| Start Feature (Auto) | `/start-feature-auto` | Automated feature implementation: writes plan to NOTES, implements, then Codex-reviews the change set and refactors valid findings before closing | [View](commands/start-feature-auto.md) |
+| Start Feature (Auto) | `/start-feature-auto` | Automated feature implementation orchestrating the `feature-planner` and `feature-implementer` agents: plan to NOTES, implement, Codex-review the change set, refactor valid findings, close only when every gate has evidence (user hand-offs leave the feature `[~]` with a RESUME line) | [View](commands/start-feature-auto.md) |
 | Catchup | `/catchup` | Read project state at start of a new session | [View](commands/catchup.md) |
 | Handoff | `/handoff` | Save session state before ending | [View](commands/handoff.md) |
-| Investigate | `/investigate` | Structured debugging investigation | [View](commands/investigate.md) |
+| Investigate | `/investigate` | Structured debugging investigation orchestrating the `investigator` agent: hypotheses round, Codex review of the hypotheses, test rounds, Codex review of the resolution, confirmation before any fix | [View](commands/investigate.md) |
 | Update Docs | `/update-docs` | Refresh README and architecture docs | [View](commands/update-docs.md) |
 | Update Docs CDK | `/update-docs-cdk` | CDK-specific documentation refresh | [View](commands/update-docs-cdk.md) |
 | Update Docs Terraform | `/update-docs-terraform` | Terraform-specific documentation refresh | [View](commands/update-docs-terraform.md) |
@@ -51,9 +51,9 @@ Commands follow a development lifecycle. Use them in this order for new projects
     │
   (implement)        Write the code
     │
-/test-terraform      Validate, plan, apply, commit  (or /test-cdk for CDK projects)
+/terraform-testing   Validate, plan, apply, commit  (or /cdk-testing for CDK projects)
     │
-  (repeat)           /start-feature → implement → /test-*
+  (repeat)           /start-feature → implement → /terraform-testing or /cdk-testing
     │
 /update-docs         Refresh docs after features accumulate
 ```
@@ -94,16 +94,18 @@ cp commands/dream.md                   <target-repo>/.claude/commands/
 
 Commands take effect immediately on the next Claude Code conversation in that repository.
 
-**Prerequisite for `/start-feature-auto`:** its Step 7 Codex review invokes
-`bash .claude/scripts/codex-review.sh`, which is installed by the Claude Toolkit bundle, not by
-copying the command:
+**Prerequisite for `/start-feature-auto` and `/investigate`:** both spawn named subagents and run
+their Codex reviews through `bash .claude/scripts/codex-review.sh`. The Claude Toolkit installer
+provides both — the agents in `.claude/agents/` (see [AGENTS.md](AGENTS.md)) and the script — and
+copying the command alone does not:
 
 ```bash
 bash scripts/claude-toolkit/install.sh <target-repo-path>
 ```
 
-Without it the review step records `CODEX REVIEW: skipped (codex unavailable)` and the feature still
-closes — the command degrades rather than failing. See [SCRIPTS.md](SCRIPTS.md#claude-toolkit).
+The agents are required: without them the command stops and asks you to run the installer.
+Codex is optional: without the `codex` CLI the review step records `CODEX REVIEW: skipped (codex
+unavailable)` and the command continues. See [SCRIPTS.md](SCRIPTS.md#claude-toolkit).
 
 ### Choosing Commands
 

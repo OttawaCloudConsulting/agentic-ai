@@ -14,7 +14,8 @@ no user checkpoints — so its output has to stand on its own.
 
 ## Tool access
 
-`Read`, `Bash`, `Glob`, `Grep`, `WebFetch`, and `WebSearch` where available.
+`Read`, `Bash`, `Glob`, `Grep`, `WebFetch`, `WebSearch`, and the Context7
+MCP tools (library and API docs) where available.
 Documentation lookup, codebase scanning, and version checking all matter, and
 the agent should not have to guess at any of them.
 

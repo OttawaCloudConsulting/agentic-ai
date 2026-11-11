@@ -1,63 +1,31 @@
 #!/usr/bin/env bash
 # PreToolUse hook: Bash — high-risk command gate (permissionDecision: ask)
 # Feature 3.1. Production script.
-# Covered: rm -rf/-fr/-r -f, git push --force/-f/+refspec, git reset --hard,
-#          git rebase, git branch -D, git commit --amend, DROP (case-insensitive), migrate.
-# Coverage boundary: obfuscated commands (aliases, env-indirection, base64|sh) are not caught.
+# Covered: rm with recursive + force flags, git push --force/-f/+refspec/--delete (and a
+#          push with a computed argument), git reset --hard, git rebase, git branch -D,
+#          git commit --amend, DROP (case-insensitive), migrate, and a bare codex exec
+#          (nudged toward .claude/scripts/codex-review.sh).
+# Matching: every segment of the command is judged on every token position, so `a; b`,
+#          `x && y`, newlines, `bash -c '...'` and git global options such as -C do not
+#          hide a match (scripts/defensive-protocol/hooks/lib/cmdparse.py).
+# Fails closed: empty or unparseable input, missing python3, a missing or crashing parser -> ask.
+# Coverage boundary: a command whose binary is not a literal token (aliases,
+#          env-indirection, base64|sh) is not caught.
 # See docs/ARCHITECTURE_AND_DESIGN.md Design Decisions #1, #4.
 
-INPUT=$(cat)
-CMD=$(printf '%s' "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PARSER="$HERE/lib/cmdparse.py"
 
-[ -z "$CMD" ] && exit 0
-
-_ask() {
-  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"HIGH-RISK: %s. Stop. State DOING/EXPECT/IF-MISMATCH and wait for user confirmation (defensive-protocol-v2-epistemology)."}}\n' "$1"
+_ask_closed() {
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"HIGH-RISK gate cannot inspect this command (%s). Stop. State DOING/EXPECT/IF-MISMATCH and wait for user confirmation."}}\n' "$1"
   exit 0
 }
 
-# rm with recursive + force flags (combined or separate)
-if printf '%s' "$CMD" | grep -qE '(^|[[:space:]])rm[[:space:]]+-[rRfF]{1,4}([[:space:]]|$)' || \
-   printf '%s' "$CMD" | grep -qE '(^|[[:space:]])rm[[:space:]]+-[rR][[:space:]]+-[fF]([[:space:]]|$)' || \
-   printf '%s' "$CMD" | grep -qE '(^|[[:space:]])rm[[:space:]]+-[fF][[:space:]]+-[rR]([[:space:]]|$)'; then
-  _ask "rm with recursive/force flags"
-fi
-
-# git push --force / -f / +refspec (any argument starting with +)
-if printf '%s' "$CMD" | grep -qE '(^|[[:space:]])git[[:space:]]+push[[:space:]].*(--(force|delete)|-f([[:space:]]|$))' || \
-   printf '%s' "$CMD" | grep -qE '(^|[[:space:]])git[[:space:]]+push[[:space:]]([^[:space:]]+[[:space:]]+)*\+[^[:space:]]'; then
-  _ask "git push with force/delete flag or +refspec"
-fi
-
-# git reset --hard
-if printf '%s' "$CMD" | grep -qE '(^|[[:space:]])git[[:space:]]+reset[[:space:]]+--hard([[:space:]]|$)'; then
-  _ask "git reset --hard"
-fi
-
-# git rebase
-if printf '%s' "$CMD" | grep -qE '(^|[[:space:]])git[[:space:]]+rebase([[:space:]]|$)'; then
-  _ask "git rebase"
-fi
-
-# git branch -D (force delete)
-if printf '%s' "$CMD" | grep -qE '(^|[[:space:]])git[[:space:]]+branch[[:space:]]+-D([[:space:]]|$)'; then
-  _ask "git branch -D (force delete)"
-fi
-
-# git commit --amend (anywhere in the argument list)
-if printf '%s' "$CMD" | grep -qE '(^|[[:space:]])git[[:space:]]+commit[[:space:]]' && \
-   printf '%s' "$CMD" | grep -qE '(^|[[:space:]])--amend([[:space:]]|$)'; then
-  _ask "git commit --amend (rewrites history)"
-fi
-
-# DROP (case-insensitive SQL keyword — may appear inside quotes or after operators)
-if printf '%s' "$CMD" | grep -qiE '(^|[^[:alpha:]])drop[[:space:]]'; then
-  _ask "DROP statement detected"
-fi
-
-# migrate (may appear as rake db:migrate, ./migrate, standalone, etc.)
-if printf '%s' "$CMD" | grep -qiE '(^|[^[:alpha:]])migrate([^[:alpha:]]|$)'; then
-  _ask "migrate command"
-fi
-
+command -v python3 >/dev/null 2>&1 || _ask_closed "python3 unavailable"
+[[ -f "$PARSER" ]] || _ask_closed "parser missing — reinstall the defensive protocol"
+out="$(python3 -I "$PARSER" high-risk)"
+rc=$?
+# A crash or an unsupported python exits non-zero: ask rather than let the command through.
+[[ "$rc" -eq 0 ]] || _ask_closed "parser exited $rc"
+[[ -n "$out" ]] && printf '%s\n' "$out"
 exit 0

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # F6.1 — Mechanical test entry point (Tier 1).
-# Runs bats hook tests, installer tests, and rule-sync check.
+# Runs bats hook tests (incl. the hard-block case table), installer tests, and a
+# rule-sync check against a temporary install.
 # Usage: bash scripts/defensive-protocol/test.sh
 # Behavioral eval (Tier 2): bash scripts/defensive-protocol/eval/run-trials.sh
 
@@ -34,60 +35,56 @@ _ok "jq: $(jq --version)"
 
 # ── Tier 1a: Hook tests ───────────────────────────────────────────────────────
 
-_header "Tier 1a: Hook tests (tests/hooks.bats)"
-if bats "$PROJECT_ROOT/tests/hooks.bats"; then
-  _ok "hooks.bats"
-else
-  _fail "hooks.bats"
+_run_bats() {  # _run_bats LABEL FILE
+  _header "$1 ($2)"
+  if bats "$PROJECT_ROOT/$2"; then _ok "$(basename "$2")"; else _fail "$(basename "$2")"; fi
+}
+
+if ! command -v python3 >/dev/null 2>&1; then
+  printf 'ERROR: python3 not found. The hard-block and high-risk hooks need it.\n' >&2
+  exit 1
 fi
+
+_run_bats "Tier 1a: Hook tests" tests/hooks.bats
+_run_bats "Tier 1a2: Hard-block case table" tests/hard-block.bats
 
 # ── Tier 1b: Installer tests ──────────────────────────────────────────────────
 
-_header "Tier 1b: Installer tests (tests/installer.bats)"
-if bats "$PROJECT_ROOT/tests/installer.bats"; then
-  _ok "installer.bats"
-else
-  _fail "installer.bats"
-fi
-
-_header "Tier 1b2: Over-engineering installer tests (tests/installer-over-engineering.bats)"
-if bats "$PROJECT_ROOT/tests/installer-over-engineering.bats"; then
-  _ok "installer-over-engineering.bats"
-else
-  _fail "installer-over-engineering.bats"
-fi
+_run_bats "Tier 1b: Installer tests" tests/installer.bats
+_run_bats "Tier 1b2: Over-engineering installer tests" tests/installer-over-engineering.bats
+_run_bats "Tier 1b3: Install manifest and local-edit protection" tests/installer-common.bats
+_run_bats "Tier 1b4: Deny baseline and optional hooks" tests/installer-deny.bats
 
 # ── Tier 1c: Rule-sync check ──────────────────────────────────────────────────
+# Install into a temporary target and compare the dp2 rules the installer
+# installs (only defensive-protocol-v2-*.md) with their rules/ sources.
 
-_header "Tier 1c: Rule-sync (rules/ == .claude/rules/ for dp2 files)"
+_header "Tier 1c: Rule-sync (installed dp2 rules == rules/ sources)"
 RULES_SRC="$PROJECT_ROOT/rules"
-RULES_DST="$PROJECT_ROOT/.claude/rules"
+SYNC_TMP="$(mktemp -d "${TMPDIR:-/tmp}/dp2-rulesync.XXXXXX")"
 SYNC_FAIL=0
-
-if [ ! -d "$RULES_SRC" ]; then
-  _fail "rules/ directory missing at $RULES_SRC"
-elif [ ! -d "$RULES_DST" ]; then
-  _fail ".claude/rules/ directory missing at $RULES_DST"
+if ! bash "$SCRIPT_DIR/install.sh" "$SYNC_TMP" >/dev/null 2>&1; then
+  _fail "rule-sync: install into a temporary target failed"
 else
+  n=0
   while IFS= read -r fname; do
-    src="$RULES_SRC/$fname"
-    dst="$RULES_DST/$fname"
+    n=$((n + 1))
+    dst="$SYNC_TMP/.claude/rules/$fname"
     if [ ! -f "$dst" ]; then
-      printf 'MISSING in .claude/rules/: %s\n' "$fname"
+      printf 'NOT INSTALLED: %s\n' "$fname"
       SYNC_FAIL=1
-    elif ! diff -q "$src" "$dst" >/dev/null 2>&1; then
+    elif ! cmp -s "$RULES_SRC/$fname" "$dst"; then
       printf 'DIFFERS: %s\n' "$fname"
-      diff "$src" "$dst" || true
       SYNC_FAIL=1
     fi
   done < <(find "$RULES_SRC" -maxdepth 1 -name 'defensive-protocol-v2-*.md' -exec basename {} \; | sort)
-
-  if [ "$SYNC_FAIL" -eq 0 ]; then
-    _ok "rules/ and .claude/rules/ dp2 files are byte-identical"
+  if [ "$SYNC_FAIL" -eq 0 ] && [ "$n" -eq 4 ]; then
+    _ok "the 4 installed dp2 rules are byte-identical to rules/"
   else
-    _fail "rule-sync: rules/ and .claude/rules/ differ"
+    _fail "rule-sync: $n dp2 rules found; installed copies missing or different"
   fi
 fi
+rm -rf "$SYNC_TMP"
 
 # ── Summary ───────────────────────────────────────────────────────────────────
 

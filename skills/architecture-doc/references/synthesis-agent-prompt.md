@@ -1,31 +1,31 @@
 # Synthesis sub-agent prompt template
 
-> Read by `skills/architecture-doc/SKILL.md` Step 6 (Create mode) and
-> Step 7 (Audit mode) and substituted into the Agent tool spawn for
-> the architecture synthesis sub-agent. The orchestrator selects
-> exactly one of the two prompt blocks below (`CREATE` or `AUDIT`),
-> performs token replacement, strips this preamble, and passes the
-> resulting block body to the Agent tool.
+> Read by the `architecture-synthesizer` agent
+> (`.claude/agents/architecture-synthesizer.md`), which
+> the architecture-doc skill's `SKILL.md` Step 6 (Create mode) and Step 7
+> (Audit mode) spawn with `MODE` and the marker values below. The agent
+> follows exactly one of the two blocks (`CREATE` or `AUDIT`).
 
 ## Substitution markers
 
-The orchestrator MUST replace the following markers in the selected
-block body before spawning the agent. After substitution, no marker
-may remain in the final prompt -- if any do, the orchestrator aborts
-with an internal error.
+The orchestrator supplies a value for every marker the selected block
+uses as a `KEY: value` line in the spawn prompt. The agent substitutes
+those values wherever a marker appears in its block. A marker with no
+supplied value is an error: the agent returns
+`STATUS: error reason=missing input <KEY>` without synthesising.
 
 | Marker | Replaced with |
 |--------|---------------|
 | `{{TARGET_PATH}}` | The absolute, canonical `target_path` resolved by SKILL.md Step 1. |
 | `{{OUTPUT_DOC_PATH}}` | `{{TARGET_PATH}}/docs/ARCHITECTURE_AND_DESIGN.md` -- the single Write target. |
 | `{{FINDINGS_PATH}}` | `{{TARGET_PATH}}/docs/.architecture-doc/findings.md` -- the scan agent's structured findings file (Step 4 output, post-redaction). |
-| `{{TEMPLATE_PATH}}` | The absolute path to `skills/project/design/assets/architecture-template.md` (Decision #5 -- read in place, not vendored). |
-| `{{AUDIT_RULES_PATH}}` | The absolute path to `skills/architecture-doc/references/audit-mode.md` -- the canonical Audit-mode rules. AUDIT block only; the CREATE block does not use this marker. |
+| `{{TEMPLATE_PATH}}` | The absolute path of `assets/architecture-template.md` in the design skill, resolved by SKILL.md (Decision #5 -- read in place, not vendored). |
+| `{{AUDIT_RULES_PATH}}` | The absolute path of `references/audit-mode.md` in the architecture-doc skill -- the canonical Audit-mode rules. AUDIT block only; the CREATE block does not use this marker. |
 | `{{SCRATCH_DIR}}` | `{{TARGET_PATH}}/docs/.architecture-doc` -- the scratch directory created in Step 4.1. The synthesis agent does not write to any path; it returns document content inline and the orchestrator writes. |
 
 Everything between a `--- BEGIN <variant> ---` and `--- END <variant> ---`
-marker is the literal prompt body for that variant. The orchestrator
-strips this preamble before passing the body to the Agent tool.
+marker is the prompt body for that variant; this preamble is
+orchestrator-facing documentation.
 
 ## --- BEGIN CREATE ---
 
@@ -365,18 +365,17 @@ In strict order:
    Internalise the HARD RULES, the Audit Findings block format,
    and the contradiction taxonomy before doing anything else. If
    this Read fails, return the `error` status with reason
-   `audit_rules_unreadable` and STOP. Do not Edit anything.
+   `audit_rules_unreadable` and STOP. Return nothing else.
 2. `Read {{FINDINGS_PATH}}` -- the structured scan findings.
 3. `Read {{OUTPUT_DOC_PATH}}` -- the existing architecture
    document, in full. You MUST hold the entire current contents
-   in context before making any edit, so that your Edit calls'
-   `old_string` arguments are exact matches against the live
-   file.
+   in context before composing the update, so that every section
+   you return unchanged is reproduced exactly from the live file.
 4. `Read {{TEMPLATE_PATH}}` -- the canonical template, for the
    six-section reference list.
 
 If any of Reads 2-4 fails, return the `error` status with a
-concise reason. Do not Edit anything.
+concise reason. Return nothing else.
 
 ### Step 2 -- Compare and classify
 

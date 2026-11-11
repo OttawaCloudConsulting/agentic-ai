@@ -43,9 +43,9 @@ The discriminator is the test; the axes name the *kind* of unjustified complexit
 
 Apply the gate to what you produce, not to everything. If running the discriminator on an element would cost more than the complexity it might catch, skip it. One discriminator pass per element — not a parallel subsystem per concern. The gate serves the build, it does not consume the budget given to it.
 
-### Bias Reminder
+### Standard
 
-The failure mode is inflation: ambiguous asks become "production-ready" output because RLHF rewards thoroughness. The discriminator does not ask "is this good practice?" — it asks "does a concrete justification exist for this specific element?" Good practice without a concrete justification is still a flag.
+The discriminator does not ask "is this good practice?" — it asks "does a concrete justification exist for this specific element?" Good practice without a concrete justification is still a flag. An ambiguous ask gets the minimal deliverable.
 
 ### Pre-Build Procedure
 

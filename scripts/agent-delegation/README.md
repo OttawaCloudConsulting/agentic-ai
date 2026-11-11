@@ -7,14 +7,15 @@ Installs the `agent-delegation` rule and its companion `UserPromptSubmit` hook i
 ## Quick Start
 
 ```bash
-bash scripts/agent-delegation/install.sh <target-repo-path>
+bash scripts/agent-delegation/install.sh [--accept-local|--force] <target-repo-path>
 ```
 
 The installer:
 
-1. Copies `rules/agent-delegation.md` to `<target>/.claude/rules/agent-delegation.md` (added | updated | unchanged).
+1. Copies `rules/agent-delegation.md` to `<target>/.claude/rules/agent-delegation.md` (added | updated | unchanged). A copy you edited since it was installed is kept: the upstream version is written beside it as `agent-delegation.md.upstream` and the installer exits 3 (`--accept-local` keeps yours, `--force` takes upstream; see [docs/OVERLAYS.md](../../docs/OVERLAYS.md)).
 2. Merges a `UserPromptSubmit` hook into `<target>/.claude/settings.json` (added | already installed). Existing keys are preserved; the file is created with `{}` if missing.
-3. Is idempotent — re-running does not duplicate the hook entry. Idempotency is keyed off the marker `# agent-delegation-hook v1` on the first line of the hook command.
+3. Is idempotent — re-running does not duplicate the hook entry. Idempotency is keyed off the marker `# agent-delegation-hook v1` on the first line of the hook command, checked in both `settings.json` and `settings.local.json`.
+4. Records the rule in `.claude/.toolkit-manifest.json` and creates `.claude/toolkit.config.json` from the template if absent.
 
 Restart Claude Code in the target repo after install — settings are loaded once per session.
 

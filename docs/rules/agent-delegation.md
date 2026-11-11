@@ -14,76 +14,29 @@ This rule defines which sub-agent should handle which class of work. The delegat
 
 **Plugin availability:** `cavecrew-*` agents come from the `caveman` plugin and `codex:codex-rescue` from the `codex` plugin. The rule includes fallback routing to built-ins (`Explore`, `general-purpose`, `Agent + model`) for harnesses without those plugins.
 
-The rule ships with a companion `UserPromptSubmit` hook because field testing showed that loading the matrix into context is not enough. Without a forcing function, the agent reads the rule but routes around it: by the time a bulk task arrives, "act now" beats "consult the matrix" on every iteration. The hook injects a one-line reminder when the user's prompt matches bulk-work keywords, raising the trigger card to the agent's attention at the moment it is about to pick its first tool.
+The rule ships with a companion `UserPromptSubmit` hook because field testing showed that loading the matrix into context is not enough. Without a forcing function, the agent reads the rule but routes around it: by the time a bulk task arrives, "act now" beats "consult the matrix" on every iteration. The hook injects a one-line reminder when the user's prompt matches bulk-work keywords, raising the entry condition to the agent's attention at the moment it is about to pick its first tool.
 
 Adopt this rule on any project where Claude Code is the primary development agent. The hook is harmless on solo workflows (it only fires on bulk-work keywords) and load-bearing on workflows that actually use sub-agents.
 
 ## Sections
 
-### Trigger Card
-
-A fast-path table at the top of the rule. Maps task shape to agent: bulk discovery → Explore, locate code → cavecrew-investigator, multi-step search → general-purpose, architecture/planning → Plan, surgical 1–2 file edit → cavecrew-builder, diff review → cavecrew-reviewer, terminal/second-opinion → codex:codex-rescue, cheap localized task → Agent + model: haiku, deep reasoning → Agent + model: opus, default → main thread. Designed to drop consultation cost from "re-read the matrix" to "scan a few lines."
+The rule is kept short on purpose: it loads into every session, so each routing decision is stated once.
 
 ### Entry Condition
 
-A single forcing sentence: "Before starting any task with more than five read-only tool calls, multi-file enumeration, or repo-wide search, state which agent should run it — including 'me'." Converts the rule from passive matrix to active checklist. The hook (Setup / Installation, below) is what makes this fire reliably.
+A single forcing sentence: "Before starting any task with more than five read-only tool calls, multi-file enumeration, or repo-wide search, state which agent should run it — including 'me'." Converts the rule from passive table to active checklist. The hook (Setup / Installation, below) is what makes this fire reliably.
 
-### Philosophy
+### Routing Table
 
-Establishes that delegation is a deliberate optimization for context efficiency, iteration speed, token cost, specialization, and reduced cognitive fragmentation — not a way to offload responsibility. The coordinating agent retains architectural ownership even when subtasks are delegated.
+One table, ten rows — agent, delegate-when (with an example trigger phrase), strengths, weaknesses: main thread (default), Explore (bulk read-only discovery), cavecrew-investigator (compressed code-locate), general-purpose (open-ended multi-step search), Plan (architecture), cavecrew-builder (1–2 file surgical edit), cavecrew-reviewer (diff/PR review), codex:codex-rescue (scripting, second opinion), Agent + `model: haiku` (cheap localized work), Agent + `model: opus` (hard failures, security design).
 
-### Primary Coordinator (main thread)
+### Plugin availability
 
-The main thread is the default development and orchestration agent. Responsibilities: multi-step coordination, architectural consistency, `CLAUDE.md` enforcement, integration of delegated outputs, correctness validation, and nuanced refactoring. Even when delegation occurs, the main thread remains responsible for final integration, consistency validation, project-wide reasoning, and implementation cohesion.
+Fallback routing to built-ins (`cavecrew-investigator` → `Explore`, `cavecrew-builder` → `Agent + model: haiku` or the main thread, `cavecrew-reviewer` / `codex:codex-rescue` → `general-purpose`) for harnesses without the `caveman` / `codex` plugins.
 
-### Delegation Matrix
+### Principles
 
-Ten rows. Each lists the agent, when to delegate to it, its strengths, and its weaknesses:
-
-- **main thread (me)** — default for feature development, refactoring, debugging, coordinated multi-file changes. Holds architectural context. Consumes the primary context window on bulk work.
-- **Explore** — bulk read-only discovery, multi-file enumeration, "where is X defined" questions, initial codebase reconnaissance. Built-in subagent; preserves the main context window. Read-only; reads excerpts, not whole files.
-- **cavecrew-investigator** — locate code ("where is X defined", "what calls Y", map a directory). Read-only locator with compressed output (~60% fewer tokens back to the main thread). Refuses to suggest fixes.
-- **general-purpose** — multi-step search/research, open-ended discovery, repo-wide dependency tracing. Full toolset; heavier than Explore; validate output before merge.
-- **Plan** — architecture decisions and implementation-strategy design. Returns step-by-step plans and critical files. Read-only, planning only.
-- **cavecrew-builder** — surgical 1–2 file edits: typo fixes, single-function rewrites, mechanical renames. Hard-refuses 3+ file scope.
-- **cavecrew-reviewer** — diff / branch / file review with severity-tagged one-line findings. Review only.
-- **codex:codex-rescue** — terminal/scripting workflows, second implementation or diagnosis pass, deep root-cause. Independent engine; validate before merge.
-- **Agent + `model: haiku`** — cheap localized tasks: tests, docs, schema mappings, repetitive CRUD, log parsing. Weak at deep architectural reasoning.
-- **Agent + `model: opus`** — unresolved failures, security design, hard debugging, core architecture. Maximum reasoning depth; highest latency and cost.
-
-A plugin-availability paragraph follows the matrix with fallback routing (`cavecrew-investigator` → `Explore`, `cavecrew-builder` → `Agent + model: haiku`, `cavecrew-reviewer` / `codex:codex-rescue` → `general-purpose`) for harnesses without the `caveman` / `codex` plugins.
-
-### Delegation Requirements
-
-When delegating: provide explicit task scope, include architectural constraints, supply relevant interfaces and types, keep tasks focused and bounded, request implementation-ready outputs, avoid open-ended rewrites. All delegated outputs return to the coordinating agent for validation, reconciliation, testing, and integration review.
-
-### Verification Policy
-
-Five mandatory checks on delegated outputs: architectural consistency review, project-convention validation, testing before merge, reconciliation with `CLAUDE.md`, and side-effect evaluation. Do not merge delegated outputs without review.
-
-### Parallel Delegation
-
-When beneficial, fan out to multiple agents simultaneously: Explore/cavecrew-investigator for in-session reads and code-locate, general-purpose for repo-wide discovery, Agent + `model: haiku` for tests/docs, codex:codex-rescue for scripts/tooling, the main thread for orchestration, Agent + `model: opus` for escalation. Parallel delegation should improve throughput without fragmenting architectural ownership.
-
-### Trigger Phrase Routing
-
-A 14-row table mapping common user phrasings to target agents. Examples: "Generate exhaustive unit tests for…" → Agent + `model: haiku`. "Find where X is defined…" → cavecrew-investigator. "Scan the repository for…" → general-purpose. "Review this diff / PR…" → cavecrew-reviewer. "Design the architecture for…" → Plan. "Refactor this subsystem safely…" → main thread. "Write a shell script to…" → codex:codex-rescue. The table is the matrix's "by example" companion.
-
-### Escalation Logic
-
-Six-step ordering: start on the main thread → use Explore/cavecrew-investigator for bulk reads and code-locate → delegate localized work to Agent + `model: haiku` → use general-purpose for repo-wide or multi-step discovery → use codex:codex-rescue for execution-heavy or second-opinion workflows → escalate to Agent + `model: opus` when blocked, when architectural uncertainty persists, when debugging becomes non-deterministic, or when security/systems reasoning becomes critical. Escalation is intentional, not automatic.
-
-### Repository Discovery Guidance
-
-Splits fast in-session vs. open-ended multi-step discovery. **Explore** (or **cavecrew-investigator** for compressed locate-only output) for searching the current repository, enumerating files, locating definitions, and preserving the main context window. **general-purpose** for open-ended searches where first tries may miss, dependency chains across many files, and multi-step research needing the full toolset. Both are discovery agents; implementation derived from their analysis must be validated on the main thread before merge.
-
-### Avoid Delegation When
-
-Five anti-patterns: small edits solvable in current context, highly coupled changes requiring deep continuity, security-sensitive implementations without review, active merge-conflict areas, and tasks where delegation overhead exceeds implementation effort. Excessive delegation increases fragmentation and integration cost.
-
-### Operational Principles
-
-Six concise rules: prefer focused over broad delegation; preserve architectural ownership in the coordinator; optimize for correctness over token savings; treat specialized agents as force multipliers, not replacements; keep implementation responsibility centralized; minimize context fragmentation.
+Five rules: the coordinator keeps architectural ownership and final integration; delegate with explicit scope, constraints and interfaces; review, validate and test every delegated output before merge; escalate to `model: opus` deliberately when blocked, uncertain or non-deterministic; and do not delegate small in-context edits, tightly coupled changes, unreviewed security work, merge-conflict areas, or tasks where delegation costs more than doing.
 
 ## Setup / Installation
 

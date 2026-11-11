@@ -1,0 +1,226 @@
+# expected-rc<TAB>tool<TAB>text as a JSON string (command or file path)<TAB>label
+# Paths: config/prod-* is protected, mirror/config/prod-* is exempt, scripts/deploy.sh is a wrapper; @ROOT@ is the fixture root.
+2	Bash	"git push origin main --force"	push origin main force
+2	Bash	"git -C live push --force"	git -C live push force
+2	Bash	"git push -f origin main"	push -f
+2	Bash	"terragrunt --working-dir /tmp/x apply"	tg apply non-prefix
+2	Bash	"terragrunt --working-dir /tmp/x destroy"	tg destroy
+2	Bash	"terragrunt --working-dir /tmp/x import aws_s3_bucket.x y"	tg import
+2	Bash	"terragrunt --working-dir /tmp/x taint aws_s3_bucket.x"	tg taint
+2	Bash	"terragrunt --working-dir /tmp/x state mv a b"	tg state mv
+2	Bash	"terragrunt --working-dir /tmp/x state rm a"	tg state rm
+2	Bash	"terragrunt --working-dir /tmp/x state push /dev/null"	tg state push
+2	Bash	"terragrunt --working-dir /tmp/x state replace-provider a b"	tg state replace-provider
+2	Bash	"terraform -chdir=/tmp/x refresh"	tf refresh
+2	Bash	"terragrunt --working-dir /tmp/x refresh"	tg refresh
+2	Bash	"terraform -chdir=/tmp/x force-unlock ID"	tf force-unlock
+2	Bash	"terraform -chdir=/tmp/x workspace delete w"	tf workspace delete
+0	Bash	"terraform -chdir=/tmp/x workspace list"	tf workspace list
+0	Bash	"terraform workspace show"	tf workspace show
+2	Bash	"terraform -chdir=/tmp/x apply"	tf apply
+2	Bash	"terraform -chdir=/tmp/x destroy"	tf destroy
+2	Bash	"terraform -chdir=/tmp/x import aws_s3_bucket.x y"	tf import
+2	Bash	"terraform -chdir=/tmp/x taint aws_s3_bucket.x"	tf taint
+2	Bash	"terraform -chdir=/tmp/x state mv a b"	tf state mv
+2	Bash	"terraform -chdir=/tmp/x state rm a"	tf state rm
+2	Bash	"terraform -chdir=/tmp/x state push /dev/null"	tf state push
+2	Bash	"terraform -chdir=/tmp/x state replace-provider a b"	tf state replace-provider
+2	Bash	"bash -c 'cd /tmp && codex review --uncommitted'"	codex uncommitted wrapped
+2	Bash	"bash -c 'rm config/prod-NONE/x.tfvars'"	prod rm
+2	Bash	"bash -c 'echo x > config/prod-NONE/x.tfvars'"	prod redirect
+2	Bash	"bash -c 'echo x | tee config/prod-NONE/x.tfvars'"	prod tee
+2	Bash	"bash -c 'cp /dev/null config/prod-NONE/x.tfvars'"	prod cp
+2	Bash	"bash -c 'mv /dev/null config/prod-NONE/x.tfvars'"	prod mv
+2	Bash	"bash -c 'truncate -s0 config/prod-NONE/x.tfvars'"	prod truncate
+2	Bash	"bash -c 'sed -i s/a/b/ config/prod-NONE/x.tfvars'"	prod sed -i
+2	Bash	"bash -c 'ln -sf /dev/null config/prod-NONE/x.tfvars'"	prod ln
+2	Edit	"config/prod-NONE/x.tfvars"	Edit prod relative
+2	Write	"config/dev-a/../prod-NONE/x.tfvars"	Write prod traversal (in-root)
+0	Write	"../config/prod-NONE/x.tfvars"	Write prod traversal (out-of-root)
+0	Edit	"mirror/config/prod-dev/x.tfvars"	Edit exempt mirror prod relative
+0	Write	"@ROOT@/mirror/config/prod-dev/software.tfvars"	Write exempt mirror prod absolute
+0	Bash	"cat mirror/config/prod-dev/software.tfvars"	bash cat exempt mirror prod
+0	Bash	"bash -c 'sed -i s/a/b/ mirror/config/prod-dev/software.tfvars'"	bash sed -i exempt mirror prod
+0	Bash	"terragrunt run --all plan"	plan
+0	Bash	"terragrunt run --all validate"	validate
+0	Bash	"terragrunt run --all init -input=false"	init
+0	Bash	"terraform state list"	state list
+0	Bash	"terragrunt state show foo"	state show
+0	Bash	"git push origin feature/x"	normal push
+0	Bash	"codex review --commit abc123"	codex --commit
+0	Edit	"config/dev-a/x.tfvars"	Edit other config
+0	Bash	"grep -r foo config/prod-dev/"	grep in prod
+0	Bash	"ls config/"	ls
+2	Bash	"git push origin HEAD:+main"	push HEAD:+main
+2	Bash	"git push origin +main"	push +main
+2	Bash	"perl -pi -e 's/a/b/' config/prod-NONE/x.tfvars"	prod perl -pi
+2	Bash	"python3 -c \"open('config/prod-NONE/x.tfvars','w').write('x')\""	prod python write
+2	Bash	"dd if=/dev/null of=config/prod-NONE/x.tfvars"	prod dd
+2	Bash	"tar xf a.tar -C config/prod-NONE/"	prod tar extract
+2	Bash	"ls && cp /dev/null config/prod-NONE/x.tfvars"	prod chained writer
+0	Bash	"cat config/prod-dev/x.tfvars"	prod cat
+0	Bash	"grep foo config/prod-dev/x.tfvars | wc -l"	prod grep pipe
+0	Bash	"git diff config/prod-dev/"	prod git diff
+0	Bash	"terraform state list | grep apply"	state list | grep apply
+0	Bash	"terragrunt run --all plan | grep destroy"	plan then grep destroy
+2	Bash	"rm config/prod-NONE//x.tfvars"	double slash
+2	Bash	"rm config/./prod-NONE/x.tfvars"	dot segment
+2	Bash	"cp /dev/null config//prod-NONE/x.tfvars"	double slash mid-path
+2	Bash	"echo x > config/prod-NONE/x.tfvars"	echo redirect
+2	Bash	"echo x >> config/prod-NONE/x.tfvars"	echo append
+2	Bash	"awk '{print}' a > config/prod-NONE/x.tfvars"	awk redirect
+2	Bash	"sed -i s/a/b/ config/prod-NONE/x.tfvars"	sed in-place
+2	Bash	"sed --in-place s/a/b/ config/prod-NONE/x.tfvars"	sed --in-place
+2	Bash	"find config/prod-NONE -name '*.tfvars' -delete"	find -delete
+2	Bash	"find config/prod-NONE -name '*.tfvars' -exec rm {} \\;"	find -exec rm
+2	Bash	"touch config/prod-NONE/x.tfvars"	touch
+2	Bash	"mkdir -p config/prod-NONE/sub"	mkdir
+0	Bash	"cat config/prod--dev/x.tfvars"	cat protected
+2	Bash	"sed s/a/b/ config/prod--dev/x.tfvars"	sed even non-inplace
+2	Bash	"sed -n 'w config/prod-NONE/generated.txt' input.txt"	sed w command
+2	Bash	"awk '{print > \"config/prod-NONE/g.txt\"}' input.txt"	awk print redirect
+2	Bash	"find config/prod--dev -name '*.tfvars'"	find no-delete
+0	Bash	"grep foo config/prod--dev/x.tfvars > /tmp/out"	grep to elsewhere
+2	Bash	"rm config/tmp/../prod-NONE/x.tfvars"	dotdot traversal
+2	Bash	"rm config/'prod-NONE'/x.tfvars"	quoted path component
+2	Bash	"rm 'config/prod-NONE/x.tfvars'"	quoted whole path
+2	Bash	"find config/prod-NONE -name '*.tfvars' -ok rm {} \\;"	find -ok
+2	Bash	"find config/prod-NONE -name '*.tfvars' -okdir rm {} \\;"	find -okdir
+2	Bash	"printf x | xargs rm config/prod-NONE/x.tfvars"	xargs rm
+2	Bash	"git clean -fd config/prod-NONE && git status"	git clean then status
+2	Bash	"git checkout -- config/prod-NONE/x.tfvars"	git checkout protected
+2	Bash	"echo `rm config/prod-NONE/x.tfvars`"	backtick substitution
+2	Bash	"echo $(rm config/prod-NONE/x.tfvars)"	dollar substitution
+0	Bash	"git diff config/prod--dev/x.tfvars"	git diff protected
+0	Bash	"git log -- config/prod--dev/"	git log protected
+0	Bash	"cat 'config/prod--dev/x.tfvars'"	cat quoted protected
+2	Bash	"X=1 rm config/prod-NONE/x.tfvars"	assignment prefix rm
+2	Bash	"X=1 Y=2 rm config/prod-NONE/x.tfvars"	two assignments
+0	Bash	"X=1 cat config/prod--dev/x.tfvars"	assignment prefix cat
+2	Bash	"rm config/a/b/c/d/e/f/../../../../../../prod-NONE/x.tfvars"	deep dotdot
+2	Bash	"echo x > config/a/../prod-NONE/f.tfvars"	redirect via dotdot
+2	Bash	"echo x >> config/./prod-NONE/f.tfvars"	append via dot segment
+2	Bash	"X=1 echo y > config/prod-NONE/f.tfvars"	assignment + redirect
+0	Bash	"grep foo config/prod--dev/x.tfvars > /tmp/out"	read protected, write /tmp
+2	Bash	"rm \"config/foo bar/../prod-NONE/x.tfvars\""	quoted path with space
+2	Bash	"echo x > \"config/foo bar/../prod-NONE/x.tfvars\""	quoted redirect with space
+2	Bash	"sort -o config/prod-NONE/x.tfvars config/prod-NONE/x.tfvars"	sort -o protected
+2	Bash	"diff --output=config/prod-NONE/x.tfvars a b"	diff --output protected
+2	Bash	"yq -i '.a=1' config/prod-NONE/x.tfvars"	yq -i protected
+2	Bash	"perl -i -pe s/a/b/ config/prod-NONE/x.tfvars"	perl -i protected
+2	Bash	"sort config/prod--dev/x.tfvars"	sort plain
+2	Bash	"diff config/prod--dev/a.tfvars config/prod--dev/b.tfvars"	diff plain
+2	Bash	"yq '.a' config/prod--dev/x.tfvars"	yq read
+2	Bash	"sort -oconfig/prod-NONE/x.tfvars config/prod-NONE/x.tfvars"	sort attached -o
+2	Bash	"diff -oconfig/prod-NONE/x.tfvars a b"	diff attached -o
+2	Bash	"yq --inplace '.a=1' config/prod-NONE/x.tfvars"	yq --inplace
+2	Bash	"yq --in-place '.a=1' config/prod-NONE/x.tfvars"	yq --in-place
+2	Bash	"rg --pre 'cp a config/prod-NONE/x' PATTERN config/prod-NONE/input"	rg --pre executes
+2	Bash	"file -C -m config/prod-NONE/magic"	file --compile magic
+0	Bash	"cat config/prod--dev/x.tfvars"	cat still allowed
+2	Bash	"cat /missing 2>| config/prod-NONE/x.tfvars"	clobber redirect
+2	Bash	"cat /missing 2>|config/prod-NONE/x.tfvars"	clobber attached
+2	Bash	"echo x &> config/prod-NONE/x.tfvars"	both-streams redirect
+2	Bash	"echo x &>> config/prod-NONE/x.tfvars"	both-streams append
+2	Bash	"echo x >& config/prod-NONE/x.tfvars"	dup redirect >&
+2	Bash	"echo x <> config/prod-NONE/x.tfvars"	readwrite redirect <>
+2	Bash	"echo x 2> config/prod-NONE/x.tfvars"	fd redirect
+2	Bash	"cd config && rm prod-a/y"	cd into parent then relative rm
+2	Bash	"(cd /tmp); rm config/prod-a/x"	subshell cd, literal protected path
+2	Bash	"(cd config); rm prod-a/x"	subshell cd: over-approximated (documented over-block)
+2	Bash	"cd config || true; rm prod-a/y"	conditional cd then relative rm
+2	Bash	"cd \"$X\" && rm y"	unresolvable cd then a writer, protected paths configured
+0	Bash	"cd \"$X\" && ls"	unresolvable cd then read-only
+2	Bash	"pushd config && rm prod-a/y && popd"	pushd then relative rm
+2	Bash	"bash scripts/deploy.sh dev"	wrapper via bash
+2	Bash	"./scripts/deploy.sh"	wrapper direct
+2	Bash	"cd scripts && bash deploy.sh"	wrapper after cd
+2	Bash	"source scripts/deploy.sh"	wrapper sourced
+0	Bash	"cat scripts/deploy.sh"	allow: reading the wrapper is not running it
+2	Bash	"git -C live push -f"	git -C push -f
+2	Bash	"git -C live push origin +main"	git -C push +refspec
+2	Bash	"git -c x=y push --force-with-lease"	git -c push lease
+2	Bash	"git push --mirror"	git push --mirror
+2	Bash	"git push -uf origin main"	git push short cluster with f
+2	Bash	"echo a; terraform apply"	after semicolon
+2	Bash	"x && terragrunt destroy"	after &&
+2	Bash	"true\nterraform apply"	after newline
+2	Bash	"terraform \\\napply"	backslash-newline continuation
+2	Bash	"if true; then terraform apply; fi"	inside if
+2	Bash	"{ terraform apply; }"	inside braces
+2	Bash	"! terraform apply"	negated
+2	Bash	"time terraform apply"	under time
+2	Bash	"echo x | xargs terraform apply"	under xargs
+2	Bash	"eval terraform apply"	under eval
+2	Bash	"eval \"terraform apply\""	quoted eval body
+2	Bash	"sudo terraform apply"	under sudo
+2	Bash	"/usr/local/bin/terraform apply"	absolute binary path
+2	Bash	"tofu destroy"	tofu
+2	Bash	"sh -lc 'terraform apply'"	sh -lc body
+2	Bash	"cat <<EOF | bash\nterraform apply\nEOF"	heredoc body scanned as commands
+2	Bash	"terraform \"$(printf apply)\""	quoted command substitution as verb
+2	Bash	"terraform $VERB"	variable as verb
+2	Bash	"terraform -no-color $VERB"	variable as verb after a flag
+2	Bash	"terragrunt run --all $VERB"	variable as wrapped verb
+2	Bash	"terragrunt run --all -- $VERB"	variable after --
+2	Bash	"terraform state $(echo rm) x"	substitution after state
+2	Bash	"git push origin \"+$(echo main)\""	forced refspec with substitution
+2	Bash	"codex review $FLAG"	codex review with a variable
+2	Bash	"codex -c x=y review --uncommitted"	codex global option before review
+0	Bash	"terraform -chdir=\"$DIR\" plan"	allow: chdir variable with plan
+0	Bash	"terragrunt plan --working-dir \"$X\""	allow: plan then working-dir variable
+0	Bash	"terragrunt --working-dir \"$X\" plan"	allow: working-dir variable then plan
+0	Bash	"git push -u origin \"$BRANCH\""	allow: push with a variable branch (high-risk gate asks)
+0	Bash	"git commit -m \"fix: block terraform apply\""	allow: verb inside a quoted message
+0	Bash	"grep -rn \"terraform apply\" docs/"	allow: verb inside a quoted pattern
+0	Bash	"terraform plan -out=apply.tfplan"	allow: verb-like flag value
+0	Bash	"terraform plan -out apply.tfplan"	allow: verb-like file name
+0	Bash	"terraform plan -var-file=\"$F\""	allow: variable var-file
+0	Bash	"codex review --commit \"$SHA\""	allow: codex review of a commit variable
+0	Bash	"echo \"run terraform apply in CI\""	allow: quoted prose
+2	Bash	"echo terraform apply"	over-block: unquoted echo of binary and verb (documented)
+0	Bash	"ls mirror/config/prod-a && cat mirror/config/prod-a/x"	allow: exempt mirror reads
+0	Write	"config/dev-a/x.tfvars"	allow: write outside protected tree
+2	Edit	"config/prod-a/sub/../x.tfvars"	edit traversal inside protected
+2	NotebookEdit	"config/prod-a/n.ipynb"	notebook edit of protected path
+2	Bash	"git -C config checkout -- prod-a/x.tfvars"	git -C dir as cwd: checkout
+2	Bash	"git -C config rm prod-a/x.tfvars"	git -C dir as cwd: rm
+2	Bash	"rm \"$PWD/config/prod-a/x.tfvars\""	$PWD substitution
+2	Bash	"rm \"$CLAUDE_PROJECT_DIR/config/prod-a/x.tfvars\""	$CLAUDE_PROJECT_DIR substitution
+2	Bash	"rm \"$SOMEDIR/config/prod-a/x.tfvars\""	unknown variable before a protected literal
+2	Bash	"cat <(terraform apply)"	process substitution <( )
+2	Bash	"diff <(git push --force) x"	process substitution with force-push
+2	Bash	"bash <<< 'terraform apply'"	herestring into a shell
+2	Bash	"rm -r config"	directory program on an ancestor
+2	Bash	"rm -rf ."	directory program on the root
+2	Bash	"find . -name x.tfvars -delete"	find action from an ancestor
+2	Bash	"git clean -fdx config"	git clean on an ancestor
+2	Bash	"mv config /tmp/elsewhere"	mv of an ancestor
+2	Bash	"rm config/pro[d]-a/x.tfvars"	glob expansion
+2	Bash	"rm config/{prod-a,dev-a}/x.tfvars"	brace expansion
+2	Bash	"git diff --no-index --output=config/prod-a/x.tfvars /dev/null /dev/null"	git diff --output
+2	Bash	"bash < scripts/deploy.sh"	wrapper as shell stdin
+2	Bash	"cat scripts/deploy.sh | bash"	wrapper piped into a shell
+2	Bash	"bash scripts/deplo[y].sh"	wrapper by glob
+2	Bash	"bash scripts/{deploy,other}.sh"	wrapper by brace
+0	Bash	"find . -name '*.tf'"	allow: find without an action
+0	Bash	"terraform -chdir=. plan"	allow: plan in the root
+0	Bash	"pytest ."	allow: a non-directory program on the root
+0	Bash	"git -C config log -- prod-a/x.tfvars"	allow: read-only git -C on a protected path
+0	Bash	"ls config && grep -rn foo config"	allow: read-only on an ancestor
+0	Bash	"git diff --stat"	allow: git diff with no path
+2	Bash	"echo \"$(terraform apply)\""	quoted command substitution
+2	Bash	"echo \"$(rm config/prod-a/x.tfvars)\""	quoted substitution touching a protected path
+2	Bash	"echo 'x' \"`git push --force`\""	quoted backticks
+2	Bash	"bash -c -- \"terraform apply\""	bash -c --
+2	Bash	"bash -o pipefail -c \"git push --force\""	bash option before -c
+2	Bash	"env --chdir=config bash -c \"rm prod-a/x.tfvars\""	env --chdir
+2	Bash	"env --chdir=scripts bash deploy.sh"	env --chdir to a wrapper
+2	Bash	"tar --directory config -xf a.tar prod-a/x.tfvars"	unknown directory option (tar --directory) as a cwd
+0	Bash	"make -C config clean-prod"	allow: a directory option alone names no protected path
+2	Bash	"find . -exec rm {} \\;"	find -exec from the root
+0	Bash	"mv build/out.txt ."	allow: mv into the root
+0	Bash	"rsync -a build/ ."	allow: rsync into the root
+0	Bash	"mv notes.md config/"	allow: mv into an ancestor directory
+0	Bash	"ls */*/*"	allow: read-only glob
+2	Bash	"echo '$(terraform apply)'"	over-block: single-quoted substitution text (documented)

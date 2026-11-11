@@ -255,7 +255,7 @@ Run the checker, which catches the mechanical failures that have actually
 occurred in this corpus:
 
 ```bash
-python3 skills/narrative/scripts/check_narrative.py DailyReports/narratives/<file>.md
+python3 <skill>/scripts/check_narrative.py DailyReports/narratives/<file>.md   # <skill>: this skill's directory, e.g. .claude/skills/narrative
 ```
 
 Run it from the workspace root. It reports em-dash characters, emojis, a
@@ -268,11 +268,13 @@ The first run asks where this workspace's git repos live (the project root
 itself, its first-level sub-directories, or another location such as a
 bundled `git-repos/`) and remembers the answer in
 `scripts/repo_config.json`. Delete that file to be asked again, for example
-after moving to a new workspace layout.
+after moving to a new workspace layout. `--mode root|subdirs|other` and
+`--location PATH` set it for one run; a run without a terminal (a hook, a
+detached fork) never asks and assumes `subdirs`.
 
-The 21 narratives written before the Summary and commit list were adopted will
-fail the structure checks. That is expected: they predate the shape, and the
-checker is for the file you are about to file, not for the archive.
+Narratives written before the current shape will fail the structure checks.
+That is expected: the checker is for the file you are about to file, not for
+the archive.
 
 Then do the part a script cannot: re-check every file and line citation against
 the source at the point of filing, not at the point of writing. Line numbers

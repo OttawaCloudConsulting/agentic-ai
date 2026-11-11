@@ -240,7 +240,7 @@ in a soft way" (that's `stale`). Strict opposition.
 
 - The existing Decision #4 says "scan heuristics are vendored",
   but the current code reads them in place from
-  `skills/project/design/`.
+  the design skill's directory.
 - The existing Component Inventory lists `legacy-auth.ts` as the
   auth surface, but the scan finds `auth/middleware.ts` is the
   current implementation and `legacy-auth.ts` no longer exists.

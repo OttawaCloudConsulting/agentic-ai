@@ -21,7 +21,7 @@ independent of the `/project → /define → /design` flow. Two modes:
 - **Create** -- the document does not exist (or the user opted to overwrite).
   A scan sub-agent reads the code; a synthesis sub-agent writes a fresh
   document conforming to the canonical template at
-  `skills/project/design/assets/architecture-template.md`.
+  `<design_dir>/assets/architecture-template.md`.
 - **Audit** -- the document already exists. The same scan runs, but the
   synthesis sub-agent preserves user-authored content by returning the full
   updated document inline for the orchestrator to write.
@@ -62,11 +62,22 @@ former.
 - A directory containing source code, supplied as `target_path` or defaulted
   to the current working directory.
 - The canonical template at
-  `skills/project/design/assets/architecture-template.md` and the canonical
+  `<design_dir>/assets/architecture-template.md` and the canonical
   scan heuristics at
-  `skills/project/design/references/gate-2-design.md` must be readable from
+  `<design_dir>/references/gate-2-design.md` must be readable from
   the running session. The skill aborts with an explicit error if either is
   missing -- there is no vendored fallback (Decision #4, Decision #5).
+- **Resolve `<design_dir>` once, before Step 4:** from this skill's base
+  directory, the first of `../design` (an installed project, where
+  `bash scripts/claude-toolkit/install.sh` puts `architecture-doc` and
+  `design` side by side under `.claude/skills/`) and `../project/design`
+  (the toolkit repository's own layout) that exists, as an absolute path.
+  Every `<design_dir>/...` path below uses it, and every
+  `references/...` path means this skill's own `references/` directory,
+  resolved to an absolute path before it is passed to an agent.
+- The `architecture-scanner` and `architecture-synthesizer` agents
+  (installed to `.claude/agents/` by the same installer) must be
+  available; see `docs/AGENTS.md` in the toolkit repository.
 
 ## Step 1 -- Resolve and validate `target_path`
 
@@ -130,7 +141,7 @@ Implementation notes:
   fails the heuristic because its first non-blank line is `---`, not a
   Markdown ATX heading. Such files are routed to the **Not plausibly
   Markdown** branch and Audit is not offered. This is intentional: the
-  canonical template at `skills/project/design/assets/architecture-template.md`
+  canonical template at `<design_dir>/assets/architecture-template.md`
   does not use frontmatter, so the common case is unaffected. If a user needs
   Audit on a frontmatter-bearing doc, they can strip the frontmatter and
   re-run, or choose Overwrite.
@@ -224,10 +235,10 @@ preflight aborts and monorepo confirmation, runs a post-hoc
 path-boundary check, and runs a secrets redaction pass over
 `findings.md` before handing off to synthesis.
 
-The scan sub-agent itself follows
-`skills/architecture-doc/references/scan-agent-prompt.md`. The
-orchestrator constructs the spawn prompt from that file and never
-in-lines the scan logic itself.
+The scan sub-agent is the `architecture-scanner` agent, which reads
+its specification from `references/scan-agent-prompt.md` itself. The
+orchestrator passes only input values and never in-lines the scan
+logic itself.
 
 ### Step 4.0 -- Language-server enrichment opt-in (conditional)
 
@@ -240,7 +251,7 @@ Decision #17 (per-run opt-in) and use the canonical prompt copy in
 The language-server opt-in MUST fire **here**, before Step 4.5
 constructs the scan agent spawn prompt, because the opt-in result
 gates whether language-server tool names are passed to the scan
-agent via the `{{MCP_TOOLS_LIST}}` substitution marker.
+agent via the `MCP_TOOLS_LIST` spawn input.
 
 1. Inspect `probe.categories.language_server` from Step 3.
 2. If the list is empty (no language-server MCP detected), set
@@ -259,7 +270,7 @@ agent via the `{{MCP_TOOLS_LIST}}` substitution marker.
 5. Branch on the user's choice:
    - **Use LSP**: set `enrichment_choices.language_server = true`.
      Hold the comma-separated list of detected language-server tool
-     names in orchestrator state for Step 4.5's substitution.
+     names in orchestrator state for Step 4.5's spawn prompt.
    - **Skip**: set `enrichment_choices.language_server = false`. The
      scan agent will run with its baseline tool allowlist only.
 6. The result is **not** written to `run.log` here -- `run.log` does
@@ -339,56 +350,55 @@ pattern Step 3 uses for the probe itself:
   shown), do not write any line for this enrichment. The
   `none-detected` summary line above already conveys the absence.
 
-### Step 4.4 -- Read prompt template and canonical heuristics
+### Step 4.4 -- Verify the scan spec and canonical heuristics exist
 
-Read both files:
+Confirm both files are readable (e.g. `test -r`); do not read their
+contents into the orchestrator context -- the scan agent reads them:
 
-1. `skills/architecture-doc/references/scan-agent-prompt.md` -- the
-   scan sub-agent prompt template.
-2. `skills/project/design/references/gate-2-design.md` -- the canonical
-   scan heuristics referenced by the prompt (Decision #4 -- read in
+1. `references/scan-agent-prompt.md` in this skill's directory -- the
+   scan sub-agent specification.
+2. `<design_dir>/references/gate-2-design.md` -- the canonical
+   scan heuristics referenced by the spec (Decision #4 -- read in
    place, no vendored fallback).
 
-If either read fails, abort with an explicit error naming the missing
+If either check fails, abort with an explicit error naming the missing
 file. The skill aborts with an explicit error if either canonical file
 is missing -- there is no vendored fallback (Decisions #4 and #5).
 
 ### Step 4.5 -- Construct the scan agent spawn prompt
 
-Take the contents of `scan-agent-prompt.md`, strip the preamble (the
-"Substitution markers" section above the `--- BEGIN PROMPT ---`
-marker), keep only the body between `--- BEGIN PROMPT ---` and
-`--- END PROMPT ---`, and substitute these tokens:
+The spawn prompt is a list of `KEY: value` lines; the agent reads the
+spec itself and resolves each `{{KEY}}` marker from these values:
 
-| Marker | Value |
+| Key | Value |
 |--------|-------|
-| `{{TARGET_PATH}}` | The absolute, canonical `target_path` resolved in Step 1. |
-| `{{MCP_TOOLS_LIST}}` | Comma-separated names of the language-server MCP tools the user opted in to in Step 4.0 -- i.e. the contents of `probe.categories.language_server` IF `enrichment_choices.language_server == true`, otherwise the literal `none`. **Diagram MCPs and other categories are NEVER passed to the scan agent**, even if detected: scan-side enrichment is language-server-only by design (Decision #17, Feature 9 acceptance criteria). The diagram MCP is consumed later in Step 8, in the orchestrator context, after synthesis and before the review loop. |
-| `{{MONOREPO_ACKNOWLEDGED}}` | The literal `false` on first spawn. On a re-spawn after the user confirmed the monorepo warning in Step 4.7, the literal `true`. |
-| `{{SCRATCH_DIR}}` | `<target_path>/docs/.architecture-doc` (no trailing slash). |
+| `spec_path` | Absolute path of `references/scan-agent-prompt.md` in this skill's directory. |
+| `HEURISTICS_PATH` | Absolute path of `<design_dir>/references/gate-2-design.md`, checked in Step 4.4. |
+| `TARGET_PATH` | The absolute, canonical `target_path` resolved in Step 1. |
+| `MCP_TOOLS_LIST` | Comma-separated names of the language-server MCP tools the user opted in to in Step 4.0 -- i.e. the contents of `probe.categories.language_server` IF `enrichment_choices.language_server == true`, otherwise the literal `none`. **Diagram MCPs and other categories are NEVER passed to the scan agent**, even if detected: scan-side enrichment is language-server-only by design (Decision #17, Feature 9 acceptance criteria). The diagram MCP is consumed later in Step 8, in the orchestrator context, after synthesis and before the review loop. |
+| `MONOREPO_ACKNOWLEDGED` | The literal `false` on first spawn. On a re-spawn after the user confirmed the monorepo warning in Step 4.7, the literal `true`. |
+| `SCRATCH_DIR` | `<target_path>/docs/.architecture-doc` (no trailing slash). |
 
-After substitution, no marker may remain in the prompt body. Verify by
-searching for the literal `{{` -- if any remain, abort with an
-internal error.
+Every key is required; the agent returns `STATUS: error reason=missing
+input <KEY>` if one is absent.
 
 ### Step 4.6 -- Spawn the scan sub-agent
 
 Spawn the scan sub-agent via the `Agent` tool:
 
-- `subagent_type`: `general-purpose`. The Claude Code Agent tool does
-  not expose per-spawn tool allowlists, so the scan agent's tool
-  restrictions are enforced by **prompt-level discipline** -- the
-  prompt forbids `Edit`, `Write` outside the scratch path, `Agent`,
-  network tools, and any `Bash` command other than `ls -R` and
-  `git log --oneline -20`. This matches the house pattern in
-  `skills/project/design/`.
+- `subagent_type`: `architecture-scanner`. Do not pass `model`; the
+  agent's frontmatter sets model, effort and tools. Its
+  `disallowedTools` blocks `Write`, `Edit`, `NotebookEdit`, `Agent`,
+  `WebFetch` and `WebSearch`; the spec's HARD RULEs (only `ls -R` and
+  `git log --oneline -20` via `Bash`, only opted-in MCP tools, path
+  boundary) remain as prompt-level defence in depth.
 - `description`: `Architecture scan of <basename(target_path)>`.
-- `prompt`: the constructed prompt body from Step 4.5.
+- `prompt`: the `KEY: value` lines from Step 4.5.
 
 Log the spawn to `run.log`:
 
 ```
-<ISO8601> INFO scan spawn subagent_type=general-purpose monorepo_acknowledged=<true|false>
+<ISO8601> INFO scan spawn subagent_type=architecture-scanner monorepo_acknowledged=<true|false>
 ```
 
 ### Step 4.7 -- Handle agent return and write findings.md
@@ -430,7 +440,7 @@ first line of the return and branch:
     10 (cleanup), and exit.
   - On **Continue**: log `<ISO8601> INFO scan monorepo acknowledged`,
     re-spawn the scan agent by repeating Steps 4.5 through 4.7 with
-    `{{MONOREPO_ACKNOWLEDGED}}` set to `true`. The re-spawned agent will
+    `MONOREPO_ACKNOWLEDGED` set to `true`. The re-spawned agent will
     skip the monorepo check and proceed.
 
 - **`STATUS: error reason=<description>`** (or any unparseable return,
@@ -447,9 +457,11 @@ at the tail of the file (the scan agent's prompt requires every cited
 file to appear there exactly once, one path per line, with no leading
 bullet, backtick, or commentary). For each path in that section:
 
-1. Resolve to its absolute, canonical form via `realpath` (using `Bash`,
-   the one place the orchestrator uses `Bash` for filesystem operations
-   outside the scan agent).
+1. Resolve `<target_path>/<cited path>` (cited paths are relative to
+   `target_path`; an absolute cited path is used as is) to its absolute,
+   canonical form via `realpath -m` (using `Bash`, the one place the
+   orchestrator uses `Bash` for filesystem operations outside the scan
+   agent).
 2. Verify the resolved absolute path begins with `<target_path>/`
    (with the trailing slash, to prevent prefix-matching escapes like
    `<target>foo/`).
@@ -467,7 +479,7 @@ security control; the cost of post-hoc validation is acceptable.
 
 ### Step 4.9 -- Secrets redaction pass
 
-Read `skills/architecture-doc/references/redaction-patterns.md` for the
+Read `references/redaction-patterns.md` for the
 canonical pattern list and the application rules. For each pattern in
 the listed order, apply a regex replace over `findings.md`, replacing
 matches with the literal string `[REDACTED]`. Track the per-pattern hit
@@ -534,11 +546,10 @@ This step runs only when `mode = Create` (resolved by Step 2). When
 Step 6 spawns a synthesis sub-agent that reads `findings.md` (the
 Step 4 output, already redacted by Step 4.9) plus the canonical
 template, and writes a fresh `docs/ARCHITECTURE_AND_DESIGN.md` from
-scratch via a single `Write` call. The synthesis sub-agent prompt
-template lives at
-`skills/architecture-doc/references/synthesis-agent-prompt.md`; the
-orchestrator selects the `BEGIN CREATE` / `END CREATE` block,
-substitutes tokens, and passes the body to the Agent tool.
+scratch, returned inline for the orchestrator to `Write`. The
+synthesis sub-agent is the `architecture-synthesizer` agent, which
+reads `references/synthesis-agent-prompt.md` itself and follows the
+`BEGIN CREATE` / `END CREATE` block when given `MODE: CREATE`.
 
 After the agent returns, the orchestrator runs the post-synthesis
 secrets redaction pass (Decision #8) and a structural validation
@@ -550,12 +561,10 @@ Decision #5 makes the canonical template a hard runtime dependency
 with no vendored fallback. Verify before paying any synthesis cost:
 
 1. Resolve the absolute path to
-   `skills/project/design/assets/architecture-template.md` relative
-   to the running session's location of the `agentic-ai` repo
-   hosting this skill.
+   `<design_dir>/assets/architecture-template.md`.
 2. `Read` the file. If the read fails for any reason, abort with
    the explicit error:
-   `Canonical architecture template missing: <resolved path>. The architecture-doc skill requires skills/project/design/assets/architecture-template.md to be readable; there is no vendored fallback (Decision #5).`
+   `Canonical architecture template missing: <resolved path>. The architecture-doc skill requires <design_dir>/assets/architecture-template.md to be readable; there is no vendored fallback (Decision #5).`
 3. Log to `run.log`:
    ```
    <ISO8601> INFO synthesis template_ok path=<resolved path>
@@ -566,49 +575,43 @@ synthesis sub-agent will Read it itself. The orchestrator only
 verifies existence so the run fails fast rather than after the
 scan.
 
-### Step 6.2 -- Read the synthesis prompt template and select the CREATE block
+### Step 6.2 -- Verify the synthesis spec exists
 
-1. `Read skills/architecture-doc/references/synthesis-agent-prompt.md`.
-2. Locate the literal markers `## --- BEGIN CREATE ---` and
-   `## --- END CREATE ---`. Keep only the body between them; discard
-   everything before `## --- BEGIN CREATE ---` (the substitution-marker
-   preamble) and everything from `## --- END CREATE ---` onward
-   (which includes the Audit block stub).
-3. If either marker is missing, abort with an internal error naming
-   the missing marker.
+Confirm `references/synthesis-agent-prompt.md` in this skill's
+directory is readable (e.g. `test -r`); do not read it into the
+orchestrator context. If the check fails, abort with an explicit error
+naming the missing file.
 
-### Step 6.3 -- Substitute tokens
+### Step 6.3 -- Construct the spawn prompt
 
-Apply token replacement to the CREATE block body:
+The spawn prompt is a list of `KEY: value` lines; the agent resolves
+each `{{KEY}}` marker in the CREATE block from these values:
 
-| Marker | Value |
+| Key | Value |
 |--------|-------|
-| `{{TARGET_PATH}}` | The absolute, canonical `target_path` from Step 1. |
-| `{{OUTPUT_DOC_PATH}}` | `<target_path>/docs/ARCHITECTURE_AND_DESIGN.md`. |
-| `{{FINDINGS_PATH}}` | `<scratch_dir>/findings.md`. |
-| `{{TEMPLATE_PATH}}` | The absolute path resolved in Step 6.1. |
-| `{{SCRATCH_DIR}}` | `<target_path>/docs/.architecture-doc` (no trailing slash). |
-
-After substitution, search for the literal `{{` in the prompt body.
-If any markers remain, abort with an internal error -- the spawn
-prompt is malformed.
+| `spec_path` | Absolute path of `references/synthesis-agent-prompt.md` in this skill's directory. |
+| `MODE` | `CREATE` |
+| `TARGET_PATH` | The absolute, canonical `target_path` from Step 1. |
+| `OUTPUT_DOC_PATH` | `<target_path>/docs/ARCHITECTURE_AND_DESIGN.md`. |
+| `FINDINGS_PATH` | `<scratch_dir>/findings.md`. |
+| `TEMPLATE_PATH` | The absolute path resolved in Step 6.1. |
+| `SCRATCH_DIR` | `<target_path>/docs/.architecture-doc` (no trailing slash). |
 
 ### Step 6.4 -- Spawn the synthesis sub-agent
 
 Spawn via the `Agent` tool:
 
-- `subagent_type`: `general-purpose`. Same rationale as Step 4.6 --
-  Claude Code's Agent tool does not expose per-spawn tool allowlists,
-  so the synthesis agent's tool restrictions are enforced by
-  prompt-level discipline (the HARD RULE blocks in
-  `synthesis-agent-prompt.md`).
+- `subagent_type`: `architecture-synthesizer`. Do not pass `model`;
+  the agent's frontmatter sets model, effort and a `Read`, `Glob`,
+  `Grep` tool allowlist. The spec's HARD RULE blocks remain as
+  prompt-level defence in depth.
 - `description`: `Architecture synthesis (Create) for <basename(target_path)>`.
-- `prompt`: the substituted CREATE block body from Step 6.3.
+- `prompt`: the `KEY: value` lines from Step 6.3.
 
 Log the spawn to `run.log`:
 
 ```
-<ISO8601> INFO synthesis spawn mode=Create subagent_type=general-purpose
+<ISO8601> INFO synthesis spawn mode=Create subagent_type=architecture-synthesizer
 ```
 
 ### Step 6.5 -- Handle agent return and write output document
@@ -649,7 +652,7 @@ print `Synthesis produced an empty document.`, and jump to Step 10.
 
 ### Step 6.7 -- Secrets redaction pass over the output document
 
-Read `skills/architecture-doc/references/redaction-patterns.md` for
+Read `references/redaction-patterns.md` for
 the canonical pattern list and the application rules (Step 4.9 of
 this orchestrator already uses the same file). For each pattern in
 the listed order, apply a regex replace over the output document,
@@ -723,13 +726,13 @@ This step runs only when `mode = Audit` (resolved by Step 2). When
 
 Step 7 spawns a synthesis sub-agent that reads `findings.md` (the
 Step 4 output, already redacted by Step 4.9), reads the existing
-`docs/ARCHITECTURE_AND_DESIGN.md` in full, and updates that file
-**in place** via `Edit` calls. The agent never uses `Write`. The
-substance of every Audit-mode rule lives in
-`skills/architecture-doc/references/audit-mode.md`; the synthesis
-prompt's AUDIT block is a thin caller. The orchestrator selects the
-`BEGIN AUDIT` / `END AUDIT` block, substitutes tokens, and passes
-the body to the Agent tool.
+`docs/ARCHITECTURE_AND_DESIGN.md` in full, and returns the complete
+updated document inline for the orchestrator to write; it has no
+write tools. The substance of every Audit-mode rule lives in
+`references/audit-mode.md`; the synthesis
+spec's AUDIT block is a thin caller. The `architecture-synthesizer`
+agent follows the `BEGIN AUDIT` / `END AUDIT` block when given
+`MODE: AUDIT`.
 
 After the agent returns, the orchestrator runs the post-synthesis
 secrets redaction pass (Decision #8 -- defence-in-depth) and a
@@ -743,17 +746,15 @@ class of dependency for Audit mode. Verify both before paying any
 synthesis cost:
 
 1. Resolve the absolute path to
-   `skills/project/design/assets/architecture-template.md` relative
-   to the running session's location of the `agentic-ai` repo
-   hosting this skill.
+   `<design_dir>/assets/architecture-template.md`.
 2. `Read` the template. If the read fails for any reason, abort
    with the explicit error:
-   `Canonical architecture template missing: <resolved path>. The architecture-doc skill requires skills/project/design/assets/architecture-template.md to be readable; there is no vendored fallback (Decision #5).`
+   `Canonical architecture template missing: <resolved path>. The architecture-doc skill requires <design_dir>/assets/architecture-template.md to be readable; there is no vendored fallback (Decision #5).`
 3. Resolve the absolute path to
-   `skills/architecture-doc/references/audit-mode.md`.
+   `references/audit-mode.md`.
 4. `Read` the audit-mode rules. If the read fails for any reason,
    abort with the explicit error:
-   `Audit-mode rules file missing: <resolved path>. Audit mode requires skills/architecture-doc/references/audit-mode.md to be readable.`
+   `Audit-mode rules file missing: <resolved path>. Audit mode requires references/audit-mode.md to be readable.`
 5. Log to `run.log`:
    ```
    <ISO8601> INFO synthesis template_ok path=<resolved template path>
@@ -765,53 +766,41 @@ synthesis sub-agent will Read them itself. The orchestrator only
 verifies existence so the run fails fast rather than after the
 scan.
 
-### Step 7.2 -- Read the synthesis prompt template and select the AUDIT block
+### Step 7.2 -- Verify the synthesis spec exists
 
-1. `Read skills/architecture-doc/references/synthesis-agent-prompt.md`.
-2. Locate the literal markers `## --- BEGIN AUDIT ---` and
-   `## --- END AUDIT ---`. Keep only the body between them; discard
-   everything before `## --- BEGIN AUDIT ---` (the substitution-marker
-   preamble plus the entire CREATE block) and everything from
-   `## --- END AUDIT ---` onward.
-3. If either marker is missing, abort with an internal error naming
-   the missing marker.
+Same check as Step 6.2: `references/synthesis-agent-prompt.md` must be
+readable; abort naming the file if not.
 
-This is the mirror of Step 6.2, which selects the CREATE block.
+### Step 7.3 -- Construct the spawn prompt
 
-### Step 7.3 -- Substitute tokens
-
-Apply token replacement to the AUDIT block body:
-
-| Marker | Value |
+| Key | Value |
 |--------|-------|
-| `{{TARGET_PATH}}` | The absolute, canonical `target_path` from Step 1. |
-| `{{OUTPUT_DOC_PATH}}` | `<target_path>/docs/ARCHITECTURE_AND_DESIGN.md` -- the existing doc (must already exist; mode = Audit was set in Step 2 because it does). |
-| `{{FINDINGS_PATH}}` | `<scratch_dir>/findings.md`. |
-| `{{TEMPLATE_PATH}}` | The absolute path resolved in Step 7.1. |
-| `{{AUDIT_RULES_PATH}}` | The absolute path to `skills/architecture-doc/references/audit-mode.md` resolved in Step 7.1. |
-| `{{SCRATCH_DIR}}` | `<target_path>/docs/.architecture-doc` (no trailing slash). |
+| `spec_path` | Absolute path of `references/synthesis-agent-prompt.md` in this skill's directory. |
+| `MODE` | `AUDIT` |
+| `TARGET_PATH` | The absolute, canonical `target_path` from Step 1. |
+| `OUTPUT_DOC_PATH` | `<target_path>/docs/ARCHITECTURE_AND_DESIGN.md` -- the existing doc (must already exist; mode = Audit was set in Step 2 because it does). |
+| `FINDINGS_PATH` | `<scratch_dir>/findings.md`. |
+| `TEMPLATE_PATH` | The absolute path resolved in Step 7.1. |
+| `AUDIT_RULES_PATH` | The absolute path to `references/audit-mode.md` resolved in Step 7.1. |
+| `SCRATCH_DIR` | `<target_path>/docs/.architecture-doc` (no trailing slash). |
 
-After substitution, search for the literal `{{` in the prompt body.
-If any markers remain, abort with an internal error -- the spawn
-prompt is malformed.
+This is the mirror of Step 6.3.
 
 ### Step 7.4 -- Spawn the synthesis sub-agent
 
 Spawn via the `Agent` tool:
 
-- `subagent_type`: `general-purpose`. Same rationale as Step 6.4 --
-  Claude Code's Agent tool does not expose per-spawn tool
-  allowlists, so the synthesis agent's tool restrictions are
-  enforced by prompt-level discipline (the HARD RULE blocks in
-  the AUDIT block of `synthesis-agent-prompt.md` plus the rules in
-  `audit-mode.md`).
+- `subagent_type`: `architecture-synthesizer`, no `model` parameter.
+  Tool restrictions come from its frontmatter; the HARD RULE blocks
+  in the AUDIT block and the rules in `audit-mode.md` remain as
+  prompt-level defence in depth.
 - `description`: `Architecture synthesis (Audit) for <basename(target_path)>`.
-- `prompt`: the substituted AUDIT block body from Step 7.3.
+- `prompt`: the `KEY: value` lines from Step 7.3.
 
 Log the spawn to `run.log`:
 
 ```
-<ISO8601> INFO synthesis spawn mode=Audit subagent_type=general-purpose
+<ISO8601> INFO synthesis spawn mode=Audit subagent_type=architecture-synthesizer
 ```
 
 ### Step 7.5 -- Handle agent return and write output document
@@ -833,9 +822,15 @@ Parse the first line and branch:
     Extract everything between these markers (excluding the markers
     themselves). If either marker is missing or malformed, treat this as
     an error (see error branch below).
-  - **Write the output document.** Use the `Write` tool to write the
-    extracted content to `<output_doc_path>`. Log:
-    `<ISO8601> INFO synthesis document_written path=<output_doc_path> mode=Audit`.
+  - **Write the output document.** First write the extracted content to
+    `<scratch_dir>/ARCHITECTURE_AND_DESIGN.audit.md`. Then use the `Write`
+    tool to replace `<output_doc_path>` with it. If that `Write` is denied
+    with a `PLAN-DOC` reason (the optional `plan-doc-guard.sh` hook, which
+    blocks full-file writes to existing plan documents), do not work
+    around it: leave the updated document at the scratch path, tell the
+    user where it is and that the hook blocked the replacement, and
+    continue with Step 8 against the scratch copy. Log:
+    `<ISO8601> INFO synthesis document_written path=<output_doc_path or scratch path> mode=Audit`.
   - All three counts are surfaced in the final session summary
     printed by Step 10. The contradictions count is highlighted in
     the Step 9 review prompt because it is the most actionable
@@ -871,7 +866,7 @@ print `Audit synthesis produced an empty document.`, and jump to Step 10.
 
 ### Step 7.7 -- Secrets redaction pass over the output document
 
-Read `skills/architecture-doc/references/redaction-patterns.md` for
+Read `references/redaction-patterns.md` for
 the canonical pattern list and the application rules (Steps 4.9 and
 6.7 of this orchestrator already use the same file). For each
 pattern in the listed order, apply a regex replace over the output
@@ -1022,7 +1017,7 @@ prompt to fire when the relevant MCP is actually present.
 
 ### Step 8.2 -- Read the canonical opt-in prompt copy
 
-`Read skills/architecture-doc/references/mcp-probe.md` and locate the
+`Read references/mcp-probe.md` and locate the
 heading `### \`diagram\` enrichment prompt`. Extract the question
 text and the two listed options (`Embed` and `Skip`) verbatim. The
 reference file is the **single source of truth** for prompt wording
@@ -1427,7 +1422,7 @@ the summary.
 ### Step 9.3 -- Parse Design Decisions and select tradeoff callouts
 
 PRD Feature 7 requires 2-4 tradeoff callouts using the heuristic from
-`skills/project/design/references/gate-2-design.md` "Tradeoff Callouts"
+`<design_dir>/references/gate-2-design.md` "Tradeoff Callouts"
 section. The orchestrator parses the produced doc itself rather than
 re-spawning the synthesis sub-agent (Decision #13's "orchestrator runs
 the review" implies the orchestrator is the actor; re-spawning would

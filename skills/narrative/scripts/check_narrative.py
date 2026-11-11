@@ -6,11 +6,15 @@ resolve. Everything else -- whether the title is a finding, whether a section
 earns its place, whether the numbers are real -- is the writer's job.
 
 Usage:
-    python3 skills/narrative/scripts/check_narrative.py <file.md>
+    python3 skills/narrative/scripts/check_narrative.py [--mode root|subdirs|other]
+                                                     [--location PATH] <file.md>
 
 Run from the workspace root (the directory narrative paths are relative to).
-The first run asks where your git repos live and remembers the answer in
-`repo_config.json` next to this script; see `configure_repos()`.
+Where the git repos live comes from, in order: --mode/--location, then
+`repo_config.json` next to this script, then -- on the first interactive run --
+a question whose answer is saved there (see `configure_repos()`). A
+non-interactive run (stdin not a terminal, e.g. a SessionEnd hook) never asks:
+it uses "subdirs" for that run and saves nothing.
 
 Exit 0 when clean, 1 when findings, 2 on a usage error.
 """
@@ -93,9 +97,16 @@ def discover_repos(config: dict) -> list[Path]:
     return [d for d in base.iterdir() if d.is_dir() and (d / ".git").exists()]
 
 
-def load_repos() -> list[Path]:
-    config = json.loads(CONFIG_PATH.read_text(encoding="utf-8")) if CONFIG_PATH.exists() else configure_repos()
-    return discover_repos(config)
+def load_repos(override: dict | None = None) -> list[Path]:
+    if override:
+        return discover_repos(override)
+    if CONFIG_PATH.exists():
+        return discover_repos(json.loads(CONFIG_PATH.read_text(encoding="utf-8")))
+    if not sys.stdin.isatty():
+        print("Narrative checker: no repo_config.json and no terminal to ask; "
+              "assuming git repos are first-level sub-directories (--mode subdirs).", file=sys.stderr)
+        return discover_repos({"mode": "subdirs"})
+    return discover_repos(configure_repos())
 
 FILENAME_RE = re.compile(r"^\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
 BACKTICK_RE = re.compile(r"`([^`\n]+)`")
@@ -222,12 +233,51 @@ def check_paths(lines: list[str], out: list[str], repos: list[Path]) -> None:
                 out.append(f"line {n}: cited path does not resolve: {candidate}")
 
 
+def parse_args(argv: list[str]) -> tuple[dict | None, str] | None:
+    override: dict | None = None
+    mode = location = None
+    files: list[str] = []
+    args = argv[1:]
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("--mode", "--location"):
+            if i + 1 >= len(args):
+                return None
+            if a == "--mode":
+                mode = args[i + 1]
+            else:
+                location = args[i + 1]
+            i += 2
+            continue
+        if a.startswith("--mode="):
+            mode = a.split("=", 1)[1]
+        elif a.startswith("--location="):
+            location = a.split("=", 1)[1]
+        elif a.startswith("-"):
+            return None
+        else:
+            files.append(a)
+        i += 1
+    if len(files) != 1 or mode not in (None, "root", "subdirs", "other"):
+        return None
+    if mode == "other" and not location:
+        return None
+    if mode:
+        override = {"mode": mode}
+        if location:
+            override["location"] = location
+    return override, files[0]
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) != 2:
+    parsed = parse_args(argv)
+    if parsed is None:
         print(__doc__.strip(), file=sys.stderr)
         return 2
+    override, target = parsed
 
-    path = Path(argv[1]).resolve()
+    path = Path(target).resolve()
     if not path.is_file():
         print(f"not a file: {path}", file=sys.stderr)
         return 2
@@ -238,7 +288,7 @@ def main(argv: list[str]) -> int:
     check_characters(lines, findings)
     check_shape(lines, findings)
     check_length(lines, findings)
-    check_paths(lines, findings, load_repos())
+    check_paths(lines, findings, load_repos(override))
 
     if not findings:
         print(f"OK  {path.name}: {len(lines)} lines, no mechanical findings.")

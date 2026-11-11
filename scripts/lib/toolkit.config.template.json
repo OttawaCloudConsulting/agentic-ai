@@ -1,0 +1,10 @@
+{
+  "$comment": "Project values for the toolkit's hooks and installers. Created once by the installers and never overwritten; edit freely. Every section is optional. See docs/OVERLAYS.md.",
+  "hardBlock": {},
+  "commitHook": {},
+  "claudeMdGate": {},
+  "planDocGuard": {},
+  "skillFrontmatter": {},
+  "agents": {},
+  "narrativeHook": {}
+}

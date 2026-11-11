@@ -19,7 +19,8 @@ critique worth anything.
 
 ## Tool access
 
-`Read`, `Bash`, `Glob`, `Grep`, `WebFetch`, and `WebSearch` where available —
+`Read`, `Bash`, `Glob`, `Grep`, `WebFetch`, `WebSearch`, and the Context7
+MCP tools where available —
 the same access the research agent had. This is deliberate. A critic who can
 only reason about the research agent's sources is limited to catching
 internal inconsistency, and internal inconsistency is the least dangerous

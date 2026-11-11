@@ -7,14 +7,19 @@ All scripts are invoked with an explicit interpreter (`bash <script>`) — nothi
 ## install.sh
 
 ```bash
-bash scripts/claude-toolkit/install.sh [--base-branch NAME] [--no-skills] <target-repo-path>
+bash scripts/claude-toolkit/install.sh [--base-branch NAME] [--no-skills] [--no-agents]
+     [--accept-local|--force] [--with claude-md-gate] [--with narrative-hook] <target-repo-path>
 ```
 
 | Aspect | Detail |
 |---|---|
-| Copies | Six scripts → `<target>/.claude/scripts/`; two hooks → `<target>/.claude/hooks/`; the gated project suite → `<target>/.claude/skills/` (flattened, see below) |
-| `--no-skills` | Skip the skill suite; install scripts and hooks only |
-| settings.json | jq-merges two hook entries with versioned markers; migrates pre-existing unmarked entries invoking the same hook scripts |
+| Copies | Seven scripts → `<target>/.claude/scripts/`; two hooks → `<target>/.claude/hooks/`; the gated project suite plus `architecture-doc` and `research` → `<target>/.claude/skills/` (flattened, see below); the subagents in `subagents/` → `<target>/.claude/agents/` |
+| `--no-skills` | Skip the skills; scripts, hooks and agents are still installed (`--with narrative-hook` still installs the narrative skill it needs) |
+| `--no-agents` | Skip the subagents |
+| `--with claude-md-gate` | Register `verify-claude-md.sh --hook` as a PostToolUse hook |
+| `--with narrative-hook` | Install the narrative skill and its SessionEnd hook |
+| Local edits | Recorded in `<target>/.claude/.toolkit-manifest.json`; a file edited since install is kept, the upstream version is written beside it as `<file>.upstream`, and the installer exits 3 (`--accept-local` keeps the local version, `--force` overwrites); see [OVERLAYS.md](../../OVERLAYS.md) |
+| settings.json | jq-merges the hook entries with versioned markers, checking `settings.json` and `settings.local.json`; migrates pre-existing unmarked entries invoking the same hook scripts |
 | CLAUDE.md | Appends the `<!-- BEGIN CLAUDE-TOOLKIT -->` sentinel block; hard-fails on a malformed (unpaired) sentinel |
 | `--base-branch NAME` | Writes `<target>/.cc-base-branch` only if the file is absent; a differing existing file is warned about and left unchanged |
 | Hard prerequisites | `jq`, `node` |
@@ -75,7 +80,7 @@ Base-branch resolution order:
 Hardened wrapper for Codex code review: closed stdin (an open stdin hangs `codex exec`), enforced timeout, `-s read-only` sandbox, and a machine-readable final `VERDICT: PASS` / `VERDICT: FAIL` line.
 
 ```bash
-bash .claude/scripts/codex-review.sh --diff              # working diff + untracked files
+bash .claude/scripts/codex-review.sh --diff              # working diff; untracked files only with --include-untracked
 bash .claude/scripts/codex-review.sh --staged            # staged changes
 bash .claude/scripts/codex-review.sh --commits A..B      # commit range
 bash .claude/scripts/codex-review.sh FILE [FILE...]      # explicit files
@@ -114,7 +119,7 @@ bash .claude/scripts/state-status.sh --check-buildable "Feature NN.M"   # exit 0
 
 ## check.sh
 
-Self-test harness for the whole toolkit: `bash -n` on every shell script, `node --check` on the hooks, jq verdict-parsing fixtures for codex-review, state-status fixtures in both layouts, heredoc-hook deny/allow fixtures, run-quiet exit-code tests, and branch-sync base-resolution tests.
+Self-test harness for the whole toolkit: `bash -n` on every shell script, `node --check` on `block-heredoc-commit.js`, jq verdict-parsing fixtures for codex-review, state-status fixtures in both layouts, heredoc-hook deny/allow fixtures, run-quiet exit-code tests, and branch-sync base-resolution tests.
 
 ```bash
 bash scripts/claude-toolkit/check.sh   # bundle layout (this repository)

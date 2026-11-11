@@ -9,17 +9,41 @@ set -euo pipefail
 # before its first tool call.
 #
 # Usage:
-#   bash scripts/agent-delegation/install.sh <target-repo-path>
+#   bash scripts/agent-delegation/install.sh [--accept-local|--force] <target-repo-path>
 #
 # Effects on the target:
-#   - <target>/.claude/rules/agent-delegation.md      copied (added | updated | unchanged)
+#   - <target>/.claude/rules/agent-delegation.md      copied (added | updated | unchanged |
+#                                                     modified: kept, .upstream written, exit 3)
 #   - <target>/.claude/settings.json                  hook merged (added | already installed)
+#   - <target>/.claude/.toolkit-manifest.json         install manifest
+#   - <target>/.claude/toolkit.config.json            created once from the template
 #
-# Idempotent: re-running does not duplicate the hook entry.
+# Idempotent: re-running does not duplicate the hook entry (settings.json and
+# settings.local.json are both checked).
 # Dependencies: jq
 
-if [[ $# -ne 1 ]]; then
-  echo "Usage: bash scripts/agent-delegation/install.sh <target-repo-path>" >&2
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+COMMON="$REPO_ROOT/scripts/lib/install-common.sh"
+if [[ ! -f "$COMMON" ]]; then
+  echo "ERROR: $COMMON not found. Run this installer from a full checkout of the library." >&2
+  exit 1
+fi
+# shellcheck source-path=SCRIPTDIR source=../lib/install-common.sh
+source "$COMMON"
+
+USAGE="Usage: bash scripts/agent-delegation/install.sh [--accept-local|--force] <target-repo-path>"
+TARGET_INPUT=""
+while [[ $# -gt 0 ]]; do
+  if ic_parse_mode_flag "$1"; then shift; continue; fi
+  case "$1" in
+    -*) echo "ERROR: Unknown option: $1" >&2; echo "$USAGE" >&2; exit 1 ;;
+    *)
+      [[ -z "$TARGET_INPUT" ]] || { echo "$USAGE" >&2; exit 1; }
+      TARGET_INPUT="$1"; shift ;;
+  esac
+done
+if [[ -z "$TARGET_INPUT" ]]; then
+  echo "$USAGE" >&2
   exit 1
 fi
 
@@ -30,52 +54,32 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
-REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-TARGET_INPUT="$1"
-
 if [[ ! -d "$TARGET_INPUT" ]]; then
   echo "ERROR: Target is not a directory: $TARGET_INPUT" >&2
   exit 1
 fi
 
 TARGET="$(cd "$TARGET_INPUT" && pwd)"
-RULE_SRC="$REPO_ROOT/rules/agent-delegation.md"
-RULE_DST="$TARGET/.claude/rules/agent-delegation.md"
 SETTINGS="$TARGET/.claude/settings.json"
 
-if [[ ! -f "$RULE_SRC" ]]; then
-  echo "ERROR: Source rule missing: $RULE_SRC" >&2
-  exit 1
-fi
-
 echo "==> Installing agent-delegation rule into $TARGET"
+ic_init "$TARGET" "agent-delegation" "$REPO_ROOT"
+ic_ensure_config
 
-# 1. Copy the rule file
+# 1. Copy the rule file (a locally edited copy is kept; see install-common.sh)
 mkdir -p "$TARGET/.claude/rules"
-if [[ ! -f "$RULE_DST" ]]; then
-  cp "$RULE_SRC" "$RULE_DST"
-  RULE_STATE="added"
-elif cmp -s "$RULE_SRC" "$RULE_DST"; then
-  RULE_STATE="unchanged"
-else
-  cp "$RULE_SRC" "$RULE_DST"
-  RULE_STATE="updated"
-fi
-echo "==> Rule file:   $RULE_STATE ($RULE_DST)"
+ic_install_file "rules/agent-delegation.md" "$TARGET/.claude/rules/agent-delegation.md" "Rule"
 
-# 2. Ensure settings.json exists and is valid JSON before any merge attempt.
-#    Validating up front gives a clean error rather than a cryptic jq parse
-#    failure halfway through, and lets us trust the file for subsequent reads.
-if [[ ! -f "$SETTINGS" ]]; then
-  echo '{}' > "$SETTINGS"
-elif ! jq empty "$SETTINGS" >/dev/null 2>&1; then
-  echo "ERROR: $SETTINGS is not valid JSON. Fix the file or remove it before re-running." >&2
-  exit 1
+# 2. Ensure the settings files are valid JSON before any merge attempt.
+ic_settings_ensure "$SETTINGS"
+if [[ -f "$TARGET/.claude/settings.local.json" ]]; then
+  ic_settings_ensure "$TARGET/.claude/settings.local.json"
 fi
 
 # 3. Hook command (literal — heredoc is single-quoted, no expansion).
 #    First line must contain the marker used for idempotency. Bumping the
-#    marker (v1 → v2) re-installs even if a v1 entry already exists.
+#    marker (v1 → v2) replaces the v1 entry, which the unversioned marker
+#    prefix identifies (the hook is inline, so there is no script name).
 #    To change the keyword set, edit the heredoc below and bump the marker.
 HOOK_MARKER="agent-delegation-hook v1"
 HOOK_COMMAND=$(cat <<'EOF'
@@ -88,32 +92,9 @@ exit 0
 EOF
 )
 
-# 4. Idempotency check: scan every .command string in the JSON for the marker.
-if jq -e --arg marker "$HOOK_MARKER" \
-     '[.. | objects | .command? // empty | select(type == "string" and contains($marker))] | length > 0' \
-     "$SETTINGS" >/dev/null 2>&1; then
-  HOOK_STATE="already installed"
-else
-  # Use mktemp + trap so a partial write or jq failure never leaves a stale
-  # *.tmp behind in the consumer's .claude/ directory.
-  TMP="$(mktemp "$TARGET/.claude/settings.json.XXXXXX")"
-  trap 'rm -f "$TMP"' EXIT
-  jq --arg cmd "$HOOK_COMMAND" '
-    .hooks = (.hooks // {}) |
-    .hooks.UserPromptSubmit = (.hooks.UserPromptSubmit // []) |
-    .hooks.UserPromptSubmit += [{
-      matcher: "*",
-      hooks: [{
-        type: "command",
-        command: $cmd,
-        timeout: 5
-      }]
-    }]
-  ' "$SETTINGS" > "$TMP"
-  mv "$TMP" "$SETTINGS"
-  trap - EXIT
-  HOOK_STATE="added"
-fi
-echo "==> Hook:        $HOOK_STATE ($SETTINGS)"
+# 4. Merge (idempotent across settings.json and settings.local.json).
+ic_merge_hook "$HOOK_MARKER" "UserPromptSubmit" "*" "$HOOK_COMMAND" 5 "" \
+  "# agent-delegation-hook " "agent-delegation (UserPromptSubmit/*)"
 
 echo "==> Done. Restart Claude Code in $TARGET to pick up changes."
+ic_finish

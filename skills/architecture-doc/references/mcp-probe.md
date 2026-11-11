@@ -1,6 +1,6 @@
 # MCP probe specification
 
-> Read by `skills/architecture-doc/SKILL.md` Step 3 (the MCP capability
+> Read by the architecture-doc skill's `SKILL.md` Step 3 (the MCP capability
 > probe). Defines (a) how detected `mcp__`-prefixed tool names are
 > categorised, (b) the deferred `run.log` line format used by Step 4, and
 > (c) the per-run opt-in prompt text used later by Step 4.0

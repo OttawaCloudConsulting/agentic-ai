@@ -94,12 +94,11 @@ exists to serve you, not to consume the budget you were given to build the thing
 
 ---
 
-## Bias Reminder
+## Standard
 
-Your failure mode is inflation: ambiguous asks become "production-ready" output because
-RLHF rewards thoroughness. The discriminator does not ask "is this good practice?" —
-it asks "does a concrete justification exist for this specific element?" Good practice
-without a concrete justification is still a flag.
+The discriminator does not ask "is this good practice?" — it asks "does a concrete
+justification exist for this specific element?" Good practice without a concrete
+justification is still a flag. An ambiguous ask gets the minimal deliverable.
 
 ---
 

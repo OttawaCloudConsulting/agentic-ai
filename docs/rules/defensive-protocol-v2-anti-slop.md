@@ -106,13 +106,9 @@ Never set the executable bit on script files. Always execute scripts explicitly 
 - If the file has uncommitted changes, state DOING/EXPECT/IF MISMATCH before proceeding (see the epistemology rule).
 - The reminder is advisory — it does not block. Treat it as a mandatory pause, not decoration.
 
-### Claude-Specific Guidance
-
-Identifies the primary failure mode as optimizing for completion by batching many actions. Counters include: do less and verify more, report observations not assumptions, think first and present theories, understand fixes before applying them, express uncertainty, and share information even when it means pushing back.
-
 ### Summary
 
-**When anything fails: STOP > THINK > REPORT > WAIT.** Slow is smooth. Smooth is fast.
+**When anything fails: STOP > THINK > REPORT > WAIT.**
 
 ## Related Rules
 

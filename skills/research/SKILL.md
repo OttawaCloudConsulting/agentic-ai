@@ -100,11 +100,15 @@ that asks about things the user already specified reads as not having looked.
 
 ## Step 3 -- Research agent
 
-Read `references/research-agent.md` for the complete specification.
+Spawn the `research-analyst` agent (`subagent_type: research-analyst`, no
+`model` parameter -- frontmatter sets model, effort and tools). The agent
+reads its own specification, so do not read it here. Pass it:
 
-Spawn one sub-agent with the `Agent` tool following that spec. Pass it the
-research question, the available tooling list, and the **full paths** of the
-input files with instructions to read them as prior work.
+- `spec_path` -- the absolute path of `references/research-agent.md` in this
+  skill's directory
+- `research_question`, `available_tooling`
+- `input_files` -- **full paths**, with instructions to read them as prior work
+- `output_path` -- see below
 
 The agent writes to `<tmp>/research-<slug>-findings.md`. Substitute the real
 slug so two concurrent runs never collide, and pass the agent the completed
@@ -119,11 +123,12 @@ degraded input.
 
 ## Step 4 -- Red-team agent
 
-Read `references/redteam-agent.md` for the complete specification.
-
-Spawn a second sub-agent following that spec. It reads
-`<tmp>/research-<slug>-findings.md` and writes
-`<tmp>/research-<slug>-redteam.md`.
+Spawn the `research-redteam` agent (`subagent_type: research-redteam`, no
+`model` parameter). It runs on a different model from the research agent so
+the two do not share blind spots. Pass it `spec_path` -- the absolute path of
+`references/redteam-agent.md` -- plus `findings_path`
+(`<tmp>/research-<slug>-findings.md`), `research_question`,
+`available_tooling`, and `output_path` (`<tmp>/research-<slug>-redteam.md`).
 
 Pass it the same input file paths. It needs them to check whether claims the
 research agent attributed to prior work are actually supported by that prior

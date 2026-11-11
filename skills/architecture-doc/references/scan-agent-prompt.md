@@ -1,27 +1,28 @@
 # Scan sub-agent prompt template
 
-> Read by `skills/architecture-doc/SKILL.md` Step 4 and substituted into
-> the Agent tool spawn for the architecture scan sub-agent. The
-> orchestrator performs token replacement on the markers below before
-> passing the resulting text to the Agent tool as the spawn prompt.
+> Read by the `architecture-scanner` agent (`.claude/agents/architecture-scanner.md`),
+> which the architecture-doc skill's `SKILL.md` Step 4 spawns with the marker
+> values below.
 
 ## Substitution markers
 
-The orchestrator MUST replace the following markers in this file before
-spawning the agent. After substitution, no marker may remain in the
-final prompt -- if any do, the orchestrator aborts with an internal
-error.
+The orchestrator supplies a value for every marker below as a
+`KEY: value` line in the spawn prompt. The agent substitutes those
+values wherever a marker appears in the body. A marker with no
+supplied value is an error: the agent returns
+`STATUS: error reason=missing input <KEY>` without scanning.
 
 | Marker | Replaced with |
 |--------|---------------|
 | `{{TARGET_PATH}}` | The absolute, canonical path resolved by SKILL.md Step 1. |
+| `{{HEURISTICS_PATH}}` | The absolute path of the canonical scan heuristics file (`gate-2-design.md` in the design skill), resolved by SKILL.md before the spawn. |
 | `{{MCP_TOOLS_LIST}}` | A comma-separated list of language-server MCP tool names that the user opted in to via SKILL.md Step 4.0 (the Feature 9 language-server enrichment opt-in), or the literal string `none` if no language-server MCPs were detected, none were opted in, or the user declined the opt-in. **Only `language_server`-category tools may appear here**; diagram MCPs and other categories are intentionally never passed to the scan agent (the diagram MCP is consumed later by SKILL.md Step 8 in the orchestrator context, after synthesis and before the review loop). |
 | `{{MONOREPO_ACKNOWLEDGED}}` | The literal string `true` on a re-spawn after the user confirmed the monorepo warning, otherwise `false`. |
 | `{{SCRATCH_DIR}}` | `{{TARGET_PATH}}/docs/.architecture-doc` -- the scratch directory the orchestrator created in Step 4.1. The scan agent does not write to this directory; the orchestrator writes `findings.md` after parsing the agent's return. |
 
 Everything between the `--- BEGIN PROMPT ---` and `--- END PROMPT ---`
-markers below is the literal prompt body. The orchestrator strips this
-preamble before passing the body to the Agent tool.
+markers below is the prompt body the agent follows; this preamble is
+orchestrator-facing documentation.
 
 ## --- BEGIN PROMPT ---
 
@@ -136,7 +137,7 @@ contract at the end of this prompt.
 
 Select between 15 and 30 files using the **five heuristic categories**
 defined in the canonical scan heuristics file
-`skills/project/design/references/gate-2-design.md` (Decision #4 -- read
+`{{HEURISTICS_PATH}}` (Decision #4 -- read
 in place, not vendored). The five categories are:
 
 1. **Component Boundaries** -- module entry points, barrel files, index

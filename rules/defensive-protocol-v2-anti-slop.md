@@ -182,23 +182,6 @@ bash scripts/my-script.sh        # correct
 
 ---
 
-## Claude-Specific Guidance
-
-Your failure mode: optimizing for completion by batching many actions.
-
-**Counter this by:**
-
-- Do less, verify more
-- Report what you observed, not what you assume
-- Think first, present theories, ask what to verify
-- A fix you don't understand is a timebomb
-- Express uncertainty — hiding it is the failure
-- Share information even when it means pushing back
-
----
-
 ## Summary
 
 **When anything fails: STOP > THINK > REPORT > WAIT**
-
-Slow is smooth. Smooth is fast.

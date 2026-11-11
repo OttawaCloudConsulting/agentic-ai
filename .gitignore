@@ -20,3 +20,7 @@ __pycache__/
 # Workspace-specific repo locations for the narrative/daily-report skills
 skills/narrative/scripts/repo_config.json
 skills/daily-report/scripts/repo_config.json
+
+# Generated locally from the CCCS Annex B spreadsheet (Crown copyright; see skills/itsg-assessment/references/official-references.md)
+skills/itsg-assessment/references/cccs-medium-profile.md
+skills/itsg-assessment/assets/cccs-medium-controls.json

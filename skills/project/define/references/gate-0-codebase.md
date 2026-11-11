@@ -29,6 +29,9 @@ Proceed directly to Gate WB.
 
 ### Gemini Detection and Consent (GEM-01, GEM-08)
 
+This optional path targets the **Gemini CLI** (`gemini`) specifically: its invocation flags and `-o json` output parsing (`.response`) have no equivalent in Google's Antigravity agent (`agy`), so an `agy`-only machine takes the Claude path.
+Porting this path to `agy` is deferred.
+
 Before spawning any sub-agent, detect whether the Gemini CLI is available:
 
 ```bash
@@ -307,13 +310,17 @@ Record the gate approval in progress.txt:
 1. Read `references/progress-format.md` for the exact gate entry format.
 
 2. Update the Gate 0 line in progress.txt from:
+
    ```
    [ ] Gate 0: Codebase Alignment
    ```
+
    to:
+
    ```
    [x] Gate 0: Codebase Alignment  Approved: <YYYY-MM-DD>  .project/{slug}/docs/codebase-assessment.md
    ```
+
    where `<YYYY-MM-DD>` is the current date.
 
 3. Only progress.txt is updated at this step -- no other state files are modified.
