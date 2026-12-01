@@ -1,0 +1,16 @@
+# Local checkouts and agent sessions. Shipped agents live inside solution and skill bundles.
+/temp/
+/scratch/
+/agents/
+/.claude/
+/.codex/
+/.gemini/
+/.obsidian/
+
+# Runtime workspaces and benchmark output.
+/solutions/workspace/
+/benchmark/runs/
+
+# These papers have Markdown editions alongside them. Keep future PDF-only papers eligible.
+/whitepapers/2607.00038v1-Engineering_the_Loops_that_Replace_Step-by_Step_Prompting.pdf
+/whitepapers/2608.21690v1_Context-as-an-Environment.pdf

@@ -1,0 +1,17 @@
+# Host-specific state, credentials and material produced by the acceptance harness.
+/workspace/
+/.build-scratch/
+/exports/
+/compose/generated/
+/mediator/identity/*
+!/mediator/identity/README.md
+/tests/fixtures/tls/
+/references/.*env_keys
+
+# Index the Markdown editions in references/ and the Docker Benchmark Markdown in docs/artifacts/.
+/docs/artifacts/CIS_Controls_v8.1_*_Companion_Guide_April_2026.md
+/docs/artifacts/CIS_Controls_v8.1_*_Companion_Guide_April_2026.pdf
+/docs/artifacts/CIS_Docker_Benchmark_v1.8.0.pdf
+/docs/artifacts/careful_adoption_of_agentic_ai_services.md
+/docs/artifacts/careful_adoption_of_agentic_ai_services.pdf
+/docs/artifacts/CAREFUL_ADOPTION_OF_AGENTIC_AI_SERVICES_FINAL.PDF
