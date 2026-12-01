@@ -15,7 +15,6 @@ Rules are always-on behavioral guidelines loaded automatically via `.claude/rule
 | Crossplane v1 Best Practices | `rules/crossplane-v1-best-practices.md` | Crossplane/Upbound guidelines: XR design, compositions, managed resources | [View](rules/crossplane-v1-best-practices.md) |
 | Crossplane v2 Best Practices | `rules/crossplane-v2-best-practices.md` | Crossplane v2 specifics: namespaced XRs, spec.crossplane, Configuration packages | [View](rules/crossplane-v2-best-practices.md) |
 | Kubernetes Best Practices | `rules/kubernetes-best-practices.md` | Kubernetes guidelines: resource management, security, RBAC, networking | [View](rules/kubernetes-best-practices.md) |
-| Agent Delegation | `rules/agent-delegation.md` | Delegation matrix routing to real spawnable harness agents (Explore, cavecrew-*, general-purpose, Plan, codex:codex-rescue, Agent+model overrides), with a `UserPromptSubmit` hook to force consultation before bulk tasks | [View](rules/agent-delegation.md) |
 
 ## How Rules Work
 
@@ -63,7 +62,6 @@ cp rules/terraform-best-practices.md                 <target-repo>/.claude/rules
 cp rules/crossplane-v1-best-practices.md             <target-repo>/.claude/rules/
 cp rules/crossplane-v2-best-practices.md             <target-repo>/.claude/rules/
 cp rules/kubernetes-best-practices.md                <target-repo>/.claude/rules/
-cp rules/agent-delegation.md                         <target-repo>/.claude/rules/   # or use installer (below)
 ```
 
 **Note on the Defensive Protocol v2 family:** The v2 rules ship with a hook enforcement layer — `chmod +x` hard-block, destructive-command gate, native-tool overwrite reminder, a post-failure reminder, and an over-engineering pre-build reminder — wired into `.claude/settings.json`. The bare `cp` lines above install the rule *text* only, leaving the guardrails self-applied with no hooks. To install the rules **and** the enforcing hooks, use the installer:
@@ -74,21 +72,13 @@ bash scripts/defensive-protocol/install.sh <target-repo-path>
 
 It copies the rule files (the anti-slop/epistemology/session-management trio **plus** `defensive-protocol-v2-over-engineering.md`) and the hook scripts, merges the hook entries idempotently, appends the CLAUDE.md Active-Rules block, and creates the `agents/` state directories. The over-engineering rule's companion `UserPromptSubmit` hook injects the 3-clause discriminator reminder on build/implement intent. See [scripts/defensive-protocol/README.md](scripts/defensive-protocol/README.md) and [SCRIPTS.md](SCRIPTS.md#defensive-protocol-v2).
 
-**Note on `agent-delegation.md`:** This rule depends on a `UserPromptSubmit` hook in `.claude/settings.json` to be reliably consulted (see § Setup / Installation in the rule file). Prefer the installer over a bare `cp`:
-
-```bash
-bash scripts/agent-delegation/install.sh <target-repo-path>
-```
-
-The installer copies the rule and merges the hook idempotently.
-
 Rules take effect immediately on the next Claude Code conversation in that repository.
 
 ### Choosing Rules
 
 | Project Type | Recommended Rules |
 |---|---|
-| Any project | Defensive v2 (all 3) + `agent-delegation.md` (install via `scripts/agent-delegation/install.sh`) |
+| Any project | Defensive v2 (all 3) |
 | AWS CDK projects | Defensive v2 (all 3) + `cdk-best-practices.md` |
 | Terraform projects | Defensive v2 (all 3) + `terraform-best-practices.md` |
 | Crossplane v1 projects | Defensive v2 (all 3) + `crossplane-v1-best-practices.md` + `kubernetes-best-practices.md` |
