@@ -2572,10 +2572,24 @@
    "path": "/bankaccounts/matchfilters",
    "operation_type": "read",
    "scope": "ZohoBooks.banking.READ",
-   "arguments": [],
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "query",
+     "wire": "account_id"
+    }
+   ],
    "input_schema": {
     "type": "object",
-    "properties": {}
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "ID of the bank account whose match filters to list."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
    }
   },
   {

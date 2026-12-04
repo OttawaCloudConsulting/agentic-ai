@@ -7,7 +7,7 @@ The split and the per-role process flows are in [docs/source/server-roles-and-pr
 | Server | Modules | Tools |
 | --- | --- | --- |
 | `bank-reconciliation` | Bank accounts, bank rules, bank transactions | 56 |
-| `purchase-ledger` | Expenses, bills, vendor payments, vendor credits, journals | 23 |
+| `purchase-ledger` | Expenses, bills, vendor payments, vendor credits, journals | 22 |
 | `sales-ledger` | Invoices, credit notes, customer payments, contact persons | 82 |
 | `projects-and-time` | Projects, tasks, time entries | 46 |
 | `controller` | Chart of accounts, fixed assets, opening balance, transaction locking, CRM integration | 33 |
@@ -125,7 +125,12 @@ Point `ZOHO_LIVE_CREDENTIALS` at a JSON file outside the repository with one ref
 ZOHO_LIVE_CREDENTIALS=/path/to/credentials.json uv run pytest -m live -rsx
 ```
 
-Without the variable, the live tests are skipped. A read by ID is skipped when the organization has no records of that type. Two tools are marked as expected failures because Zoho's live API disagrees with its spec: `list_bank_account_match_filters` needs an `account_id` query parameter the spec omits, and `get_employee` is rejected with HTTP 405. If either starts passing, the test fails so the mark can be removed.
+Without the variable, the live tests are skipped. A read by ID is skipped when the organization has no records of that type.
+
+The live checks found two places where Zoho's API differs from its spec. The generator corrects both, so they survive regeneration:
+
+- `list_bank_account_match_filters` needs an `account_id` query parameter the spec omits. `MISSING_PARAMS` adds it.
+- `get_employee` is rejected with HTTP 405. `UNSUPPORTED_OPERATIONS` leaves it out, so `purchase-ledger` has 22 tools rather than the 23 on the checklist. Use `list_employees` instead.
 
 ## Known limits
 

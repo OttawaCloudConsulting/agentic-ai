@@ -26,21 +26,8 @@ pytestmark = [
 MANIFESTS = {s: load_manifest(s) for s in server_names()}
 SPECS = {(s, t["name"]): t for s, m in MANIFESTS.items() for t in m["tools"]}
 
-# Tools that fail against the live API although the spec documents them.
-KNOWN_DEFECTS = {
-    "list_bank_account_match_filters": "Zoho requires an account_id query parameter the spec omits",
-    "get_employee": "Zoho answers GET /employees/{employee_id} with HTTP 405",
-}
-
-
-def known_defect(server: str, tool: str):
-    reason = KNOWN_DEFECTS.get(tool)
-    marks = [pytest.mark.xfail(reason=reason, strict=True)] if reason else []
-    return pytest.param(server, tool, marks=marks, id=f"{server}:{tool}")
-
-
 NO_ARGUMENT_READS = [
-    known_defect(s, t["name"])
+    (s, t["name"])
     for s, m in MANIFESTS.items()
     for t in m["tools"]
     if t["operation_type"] == "read" and not t["input_schema"].get("required")
@@ -54,6 +41,7 @@ BANKING_NATIVE = {"transaction_type": {"transfer_fund", "card_payment", "owner_d
 READS_BY_ID = [
     ("bank-reconciliation", "list_bank_accounts", "account_id", "get_bank_account", "account_id"),
     ("bank-reconciliation", "list_bank_accounts", "account_id", "list_bank_account_transactions", "account_id"),
+    ("bank-reconciliation", "list_bank_accounts", "account_id", "list_bank_account_match_filters", "account_id"),
     ("bank-reconciliation", "list_bank_transactions", "transaction_id", "get_bank_transaction", "bank_transaction_id", BANKING_NATIVE),
     ("controller", "list_chart_of_accounts", "account_id", "get_chart_of_account", "account_id"),
     ("controller", "list_fixed_assets", "fixed_asset_id", "get_fixed_asset", "fixed_asset_id"),
@@ -65,7 +53,6 @@ READS_BY_ID = [
     ("purchase-ledger", "list_expenses", "expense_id", "get_expense", "expense_id"),
     ("purchase-ledger", "list_vendor_payments", "payment_id", "get_vendor_payment", "payment_id"),
     ("purchase-ledger", "list_vendor_credits", "vendor_credit_id", "get_vendor_credit", "vendor_credit_id"),
-    ("purchase-ledger", "list_employees", "employee_id", "get_employee", "employee_id"),
     ("sales-ledger", "list_invoices", "invoice_id", "get_invoice", "invoice_id"),
     ("sales-ledger", "list_invoices", "invoice_id", "list_invoice_payments", "invoice_id"),
     ("sales-ledger", "list_credit_notes", "creditnote_id", "get_credit_note", "creditnote_id"),
@@ -135,14 +122,14 @@ def first_record(payload: dict, where: dict | None = None) -> dict | None:
     return None
 
 
-@pytest.mark.parametrize(("server", "tool"), NO_ARGUMENT_READS)
+@pytest.mark.parametrize(("server", "tool"), NO_ARGUMENT_READS, ids=[f"{s}:{t}" for s, t in NO_ARGUMENT_READS])
 async def test_read_without_arguments_succeeds(clients, server, tool):
     await read(clients, server, tool)
 
 
 @pytest.mark.parametrize(
     ("server", "list_tool", "field", "tool", "argument", "where"),
-    [pytest.param(*r[:5], r[5] if len(r) > 5 else None, marks=known_defect(r[0], r[3]).marks, id=f"{r[0]}:{r[3]}") for r in READS_BY_ID],
+    [pytest.param(*r[:5], r[5] if len(r) > 5 else None, id=f"{r[0]}:{r[3]}") for r in READS_BY_ID],
 )
 async def test_read_by_id_succeeds_for_a_listed_record(clients, server, list_tool, field, tool, argument, where):
     record = first_record((await read(clients, server, list_tool)).structured_content, where)

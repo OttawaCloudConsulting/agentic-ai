@@ -28,7 +28,7 @@ SERVERS = {
     "purchase-ledger": {
         "title": "Zoho Books: Purchase ledger (AP)",
         "modules": ["Expenses", "Bills", "Vendor Payments", "Vendor Credits", "Journals"],
-        "expected": 23,
+        "expected": 22,
         "instructions": (
             "Makes sure every purchase has its supporting document and is recorded against the "
             "right supplier. Attach receipts to the expense, bill or journal a transaction became, "
@@ -85,6 +85,24 @@ UNTAGGED_OPERATION_TYPES = {
     "get_expense_receipt": "read",
     "get_invoice_document_details": "read",
     "create_expense_receipt": "create",
+}
+
+# Checklist operations left out because the live API rejects them as documented.
+UNSUPPORTED_OPERATIONS = {
+    "get_employee": "Zoho answers GET /employees/{employee_id} with HTTP 405; list_employees covers it",
+}
+
+# Parameters the live API requires that the specs omit.
+MISSING_PARAMS = {
+    "list_bank_account_match_filters": [
+        {
+            "name": "account_id",
+            "in": "query",
+            "required": True,
+            "description": "ID of the bank account whose match filters to list.",
+            "schema": {"type": "string"},
+        }
+    ],
 }
 
 DROPPED_PARAMS = {"organization_id"}
@@ -146,7 +164,7 @@ def is_binary(schema: dict) -> bool:
 
 def build_tool(spec: Spec, method: str, route: str, op: dict, shared: list, row: dict) -> dict:
     params: dict[tuple[str, str], dict] = {}
-    for raw in shared + op.get("parameters", []):
+    for raw in shared + op.get("parameters", []) + MISSING_PARAMS.get(op["operationId"], []):
         p = spec.resolve(raw)
         params[(p["name"], p["in"])] = p
 
@@ -224,7 +242,7 @@ def build_manifests() -> dict[str, dict]:
     tools: dict[str, list[dict]] = {s: [] for s in SERVERS}
 
     with CHECKLIST.open() as f:
-        rows = [r for r in csv.DictReader(f) if r["need"] == "Yes"]
+        rows = [r for r in csv.DictReader(f) if r["need"] == "Yes" and r["operationId"] not in UNSUPPORTED_OPERATIONS]
 
     for row in rows:
         server = module_to_server.get(row["module"])

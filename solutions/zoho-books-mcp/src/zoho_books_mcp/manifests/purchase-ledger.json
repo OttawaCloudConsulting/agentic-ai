@@ -706,34 +706,6 @@
    }
   },
   {
-   "name": "get_employee",
-   "title": "Get an employee",
-   "description": "Get an employee. Get the details of the employee. [GET /employees/{employee_id}]",
-   "method": "GET",
-   "path": "/employees/{employee_id}",
-   "operation_type": "read",
-   "scope": "ZohoBooks.expenses.READ",
-   "arguments": [
-    {
-     "name": "employee_id",
-     "in": "path",
-     "wire": "employee_id"
-    }
-   ],
-   "input_schema": {
-    "type": "object",
-    "properties": {
-     "employee_id": {
-      "type": "string",
-      "description": "Unique identifier of the expense. Note: This value is a set of numeric characters."
-     }
-    },
-    "required": [
-     "employee_id"
-    ]
-   }
-  },
-  {
    "name": "get_expense",
    "title": "Get an Expense",
    "description": "Get an Expense. Get the details of the Expense. [GET /expenses/{expense_id}]",
