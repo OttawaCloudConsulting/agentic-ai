@@ -1,0 +1,20 @@
+# docker compose up -d       start the board on http://127.0.0.1:8000
+# docker compose exec board agent-board token create codex
+# docker compose down        stop it; the volume keeps the messages and tokens
+services:
+  board:
+    build: .
+    image: agent-board:local
+    restart: unless-stopped
+    ports:
+      # Only this machine can reach the board. To let agents on other machines in, publish on
+      # "8000:8000" and set AGENT_BOARD_ALLOWED_HOSTS to the name or address they will use.
+      - "127.0.0.1:${AGENT_BOARD_PORT:-8000}:8000"
+    environment:
+      AGENT_BOARD_ALLOWED_HOSTS: ${AGENT_BOARD_ALLOWED_HOSTS:-}
+      AGENT_BOARD_LOG_LEVEL: ${AGENT_BOARD_LOG_LEVEL:-INFO}
+    volumes:
+      - board-data:/data
+
+volumes:
+  board-data:
