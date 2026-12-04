@@ -182,16 +182,8 @@ class Board:
 
     def join(self, author: Author, group: GroupName) -> JoinResult:
         # A read's cursor carries a position for every group the handle is in, so the number of
-        # groups is capped at what a cursor may hold.
-        if (
-            self._store.membership(author, group) is None
-            and len(self._store.memberships(author)) >= MAX_CURSOR_GROUPS
-        ):
-            raise BoardError(
-                ErrorCode.INVALID_ARGUMENT,
-                f"a handle can be in at most {MAX_CURSOR_GROUPS} groups; leave one first",
-            )
-        joined = self._store.join(author, group)
+        # groups is capped at what a cursor may hold. The store checks it in the same write.
+        joined = self._store.join(author, group, max_groups=MAX_CURSOR_GROUPS)
         recent = self._store.recent(group, joined.head, author)
         position = joined.head
         if joined.already_member:

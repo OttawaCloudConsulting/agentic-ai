@@ -232,10 +232,11 @@ class Store:
             self._db.execute("BEGIN IMMEDIATE")
             try:
                 yield self._db
+                self._db.execute("COMMIT")
             except BaseException:
-                self._db.execute("ROLLBACK")
+                if self._db.in_transaction:
+                    self._db.execute("ROLLBACK")
                 raise
-            self._db.execute("COMMIT")
 
     def _one(self, sql: str, *params: object) -> sqlite3.Row | None:
         with self._lock:
@@ -329,11 +330,22 @@ class Store:
             GroupName(row["name"]) for row in self._all("SELECT name FROM groups ORDER BY name")
         ]
 
-    def join(self, author: Author, group: GroupName) -> Joined:
+    def join(self, author: Author, group: GroupName, *, max_groups: int) -> Joined:
         """Add `author` to the group, creating the group first if needed. Joining again changes
-        nothing, so the acknowledged position survives a re-join."""
+        nothing, so the acknowledged position survives a re-join. A handle already in
+        `max_groups` groups cannot join another."""
         now = format_time(self._now())
         with self._write() as db:
+            if not self._is_member(db, author, group):
+                count = db.execute(
+                    "SELECT COUNT(*) FROM members WHERE principal = ? AND handle = ?",
+                    (author.principal, author.handle),
+                ).fetchone()[0]
+                if count >= max_groups:
+                    raise BoardError(
+                        ErrorCode.INVALID_ARGUMENT,
+                        f"a handle can be in at most {max_groups} groups; leave one first",
+                    )
             head = self._ensure_group(db, group, author, now) - 1
             inserted = db.execute(
                 "INSERT INTO members (principal, handle, grp, joined_at, last_seq) "
@@ -421,13 +433,14 @@ class Store:
             "UPDATE groups SET next_seq = ? WHERE name = ?", (message.seq + 1, message.group)
         )
 
-    @staticmethod
-    def _root(db: sqlite3.Connection, group: GroupName, thread: int) -> sqlite3.Row | None:
-        """The first message of a discussion, or None when `thread` is not one."""
+    def _root(self, db: sqlite3.Connection, group: GroupName, thread: int) -> sqlite3.Row | None:
+        """The first message of a discussion, or None when `thread` is not one. A root past the
+        retention period counts as gone even before the purge deletes it, so nothing can reply to
+        or close a discussion that is about to disappear."""
         return db.execute(
             f"SELECT {MESSAGE_COLUMNS} FROM messages "
-            "WHERE grp = ? AND seq = ? AND thread_status IS NOT NULL",
-            (group, thread),
+            "WHERE grp = ? AND seq = ? AND thread_status IS NOT NULL AND created_at >= ?",
+            (group, thread, format_time(self._now() - RETENTION)),
         ).fetchone()
 
     def append(

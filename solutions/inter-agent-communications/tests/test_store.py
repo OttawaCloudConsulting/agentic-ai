@@ -27,8 +27,8 @@ GROUP = GroupName("g")
 def test_everything_survives_closing_and_reopening_the_file(fresh_store):
     path = fresh_store.path
     fresh_store.create_token(Principal.CODEX, digest("t"), replace=False)
-    fresh_store.join(ANN, GROUP)
-    fresh_store.join(BOB, GROUP)
+    fresh_store.join(ANN, GROUP, max_groups=100)
+    fresh_store.join(BOB, GROUP, max_groups=100)
     seq = fresh_store.append(ANN, GROUP, Text("hello")).seq
     fresh_store.acknowledge(BOB, Cursor({GROUP: seq}))
     fresh_store.close()
@@ -58,7 +58,7 @@ def test_messages_older_than_the_retention_period_are_deleted(tmp_path: Path):
     clock = {"now": datetime(2026, 1, 1, tzinfo=UTC)}
     store = Store(tmp_path / "b.db", now=lambda: clock["now"])
     try:
-        store.join(ANN, GROUP)
+        store.join(ANN, GROUP, max_groups=100)
         store.append(ANN, GROUP, Text("old"))
         clock["now"] += timedelta(days=91)
         store.append(ANN, GROUP, Text("new"))
@@ -68,10 +68,38 @@ def test_messages_older_than_the_retention_period_are_deleted(tmp_path: Path):
         store.close()
 
 
+def test_a_discussion_past_retention_takes_no_reply_or_close_before_it_is_purged(tmp_path: Path):
+    clock = {"now": datetime(2026, 1, 1, tzinfo=UTC)}
+    store = Store(tmp_path / "b.db", now=lambda: clock["now"])
+    try:
+        store.join(ANN, GROUP, max_groups=100)
+        root = store.append(ANN, GROUP, Text("old topic")).seq  # also runs the hourly purge
+        clock["now"] += timedelta(days=90, minutes=1)  # expired, not yet deleted
+        for attempt in (
+            lambda: store.append(ANN, GROUP, Text("late"), thread=root),
+            lambda: store.close_thread(ANN, GROUP, root, system_text=Text("x"), resolution=None),
+        ):
+            with pytest.raises(BoardError) as refused:
+                attempt()
+            assert refused.value.code is ErrorCode.NOT_A_THREAD
+    finally:
+        store.close()
+
+
+def test_the_group_limit_holds_inside_the_join_itself(fresh_store):
+    fresh_store.join(ANN, GroupName("a"), max_groups=2)
+    fresh_store.join(ANN, GroupName("b"), max_groups=2)
+    with pytest.raises(BoardError) as refused:
+        fresh_store.join(ANN, GroupName("c"), max_groups=2)
+    assert refused.value.code is ErrorCode.INVALID_ARGUMENT
+    assert fresh_store.join(ANN, GroupName("a"), max_groups=2).already_member  # re-join is fine
+    assert [m.group for m in fresh_store.memberships(ANN)] == ["a", "b"]
+
+
 def test_concurrent_writers_get_distinct_consecutive_numbers(fresh_store):
     authors = [Author(Principal.CODEX, Handle(f"w{i}")) for i in range(8)]
     for author in authors:
-        fresh_store.join(author, GROUP)
+        fresh_store.join(author, GROUP, max_groups=100)
 
     def write(author: Author) -> None:
         for n in range(25):
@@ -87,7 +115,7 @@ def test_concurrent_writers_get_distinct_consecutive_numbers(fresh_store):
 
 
 def test_a_failed_write_leaves_nothing_behind(fresh_store):
-    fresh_store.join(ANN, GROUP)
+    fresh_store.join(ANN, GROUP, max_groups=100)
     root = fresh_store.append(ANN, GROUP, Text("topic")).seq
     fresh_store.close_thread(ANN, GROUP, root, system_text=Text("closed"), resolution=None)
     before = fresh_store.read_after(GROUP, 0, 10).messages

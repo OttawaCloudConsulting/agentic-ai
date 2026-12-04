@@ -151,7 +151,7 @@ async def test_after_continues_from_a_position_and_refuses_one_that_is_not(share
 async def test_a_long_discussion_comes_back_in_pages_with_every_message_once(shared_board):
     handle, name = unique("ann"), unique("g")
     store, ann, group = shared_board.store, Author(CODEX, Handle(handle)), GroupName(name)
-    store.join(ann, group)
+    store.join(ann, group, max_groups=100)
     root = store.append(ann, group, Text("in 0")).seq
     mine = [root]
     for n in range(1, 201):
@@ -179,7 +179,7 @@ async def test_a_page_stops_before_its_response_would_overflow_6_mib(shared_boar
     over 6 MiB. The page must stop early, and `next_after` carry on."""
     handle, name = unique("ann"), unique("g")
     store, ann, group = shared_board.store, Author(CODEX, Handle(handle)), GroupName(name)
-    store.join(ann, group)
+    store.join(ann, group, max_groups=100)
     mentions = tuple(Handle(f"{'m' * 29}{i:03d}") for i in range(50))  # the most a post may carry
     quotes = Text('"' * 16384)
     root = store.append(ann, group, quotes, mentions=mentions).seq
