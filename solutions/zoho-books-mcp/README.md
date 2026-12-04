@@ -25,26 +25,63 @@ The runtime is the same for every server. `zoho-books-mcp <server>` loads that s
 
 ## Setup
 
-1. In the [Zoho API console](https://api-console.zoho.com/), create a Self Client in the data center your organization uses.
-2. Generate a grant code with the scopes your servers need, then exchange it for a refresh token. Each manifest's `scopes` field lists the scopes for that server. To print the full set for all six servers, run:
+1. In the [Zoho API console](https://api-console.zoho.com/), create a Self Client in the data center your organization uses. The **Client Secret** tab shows its client ID and secret.
+2. On the Self Client's **Generate Code** tab, fill in the form:
+
+   | Field | What to enter |
+   | --- | --- |
+   | Scope | The scopes for the server, comma-separated with no spaces. Copy them from the table below. |
+   | Code expiry duration | Any value. The code only needs to last until you run the exchange in step 3, so pick the longest if you need time to set up the command. |
+   | Description | A label for the token, for example `zoho-books-mcp sales-ledger`. It shows in Zoho's list of connected apps, which is where you revoke it later. |
+
+   Select **Create**, choose your organization's Zoho Books portal if asked, and copy the grant code.
+
+   For least privilege, give each server its own refresh token: repeat steps 2 and 3 once per server, pasting only that server's scopes. Scopes for each server:
+
+   | Server | Scope |
+   | --- | --- |
+   | `bank-reconciliation` | `ZohoBooks.banking.CREATE,ZohoBooks.banking.DELETE,ZohoBooks.banking.READ,ZohoBooks.banking.UPDATE,ZohoBooks.settings.UPDATE` |
+   | `purchase-ledger` | `ZohoBooks.accountants.CREATE,ZohoBooks.bills.CREATE,ZohoBooks.bills.READ,ZohoBooks.debitnotes.READ,ZohoBooks.expenses.CREATE,ZohoBooks.expenses.DELETE,ZohoBooks.expenses.READ,ZohoBooks.expenses.UPDATE,ZohoBooks.vendorpayments.READ` |
+   | `sales-ledger` | `ZohoBooks.contacts.CREATE,ZohoBooks.contacts.DELETE,ZohoBooks.contacts.READ,ZohoBooks.contacts.UPDATE,ZohoBooks.creditnotes.CREATE,ZohoBooks.creditnotes.DELETE,ZohoBooks.creditnotes.READ,ZohoBooks.creditnotes.UPDATE,ZohoBooks.customerpayments.READ,ZohoBooks.invoices.CREATE,ZohoBooks.invoices.DELETE,ZohoBooks.invoices.READ,ZohoBooks.invoices.UPDATE,ZohoBooks.settings.READ` |
+   | `projects-and-time` | `ZohoBooks.projects.CREATE,ZohoBooks.projects.DELETE,ZohoBooks.projects.READ,ZohoBooks.projects.UPDATE,ZohoBooks.settings.CREATE,ZohoBooks.settings.DELETE,ZohoBooks.settings.READ,ZohoBooks.settings.UPDATE` |
+   | `controller` | `ZohoBooks.accountants.CREATE,ZohoBooks.accountants.READ,ZohoBooks.accountants.UPDATE,ZohoBooks.contacts.CREATE,ZohoBooks.fixedasset.CREATE,ZohoBooks.fixedasset.DELETE,ZohoBooks.fixedasset.READ,ZohoBooks.fixedasset.UPDATE,ZohoBooks.settings.CREATE,ZohoBooks.settings.READ` |
+   | `shared-reference` | `ZohoBooks.contacts.CREATE,ZohoBooks.contacts.READ,ZohoBooks.settings.READ` |
+
+   These come from each manifest's `scopes` field. If you change the checklist and regenerate, print the current list for a server with:
+
+   ```sh
+   uv run python -c "import json,sys; print(','.join(json.load(open(f'src/zoho_books_mcp/manifests/{sys.argv[1]}.json'))['scopes']))" sales-ledger
+   ```
+
+   To use one token for all six servers instead, combine the scopes with:
 
    ```sh
    uv run python -c "import json,glob; print(','.join(sorted({s for f in glob.glob('src/zoho_books_mcp/manifests/*.json') for s in json.load(open(f))['scopes']})))"
    ```
 
-   For least privilege, give each server its own refresh token, generated with only that server's scopes.
+3. Before the code expires, exchange it for a refresh token. Send the request to the accounts host for your data center: `accounts.zoho.com`, `accounts.zoho.eu`, `accounts.zoho.in`, `accounts.zoho.com.au`, `accounts.zoho.jp`, `accounts.zohocloud.ca`, `accounts.zoho.sa` or `accounts.zoho.ae`. For example, in Canada:
 
-3. Set these environment variables for each server:
+   ```sh
+   curl -s https://accounts.zohocloud.ca/oauth/v2/token \
+     --data-urlencode grant_type=authorization_code \
+     --data-urlencode "client_id=$ZOHO_CLIENT_ID" \
+     --data-urlencode "client_secret=$ZOHO_CLIENT_SECRET" \
+     --data-urlencode "code=<grant code>"
+   ```
+
+   Copy `refresh_token` from the response. A response of `{"error":"invalid_code"}` means the code expired or was already used, so generate a new one. The refresh token does not expire, so store it like a password.
+
+4. Set these environment variables for each server:
 
    | Variable | Value |
    | --- | --- |
    | `ZOHO_CLIENT_ID` | Self Client ID |
    | `ZOHO_CLIENT_SECRET` | Self Client secret |
-   | `ZOHO_REFRESH_TOKEN` | Refresh token from step 2 |
+   | `ZOHO_REFRESH_TOKEN` | Refresh token from step 3 |
    | `ZOHO_ORGANIZATION_ID` | Organization ID, shown under Settings > Organization Profile in Zoho Books |
    | `ZOHO_DATA_CENTER` | One of `com`, `eu`, `in`, `com.au`, `jp`, `ca`, `sa`, `ae`. China (`com.cn`) is not supported because its accounts host is unconfirmed. |
 
-4. Register the servers with Claude Code. Pass the variables with `-e`:
+5. Register the servers with Claude Code. Pass the variables with `-e`:
 
    ```sh
    uv sync
