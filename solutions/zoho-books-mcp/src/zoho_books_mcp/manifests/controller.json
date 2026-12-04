@@ -1,0 +1,1831 @@
+{
+ "server": "controller",
+ "title": "Zoho Books: Controller",
+ "instructions": "Looks after the structure of the books: chart of accounts, fixed assets and depreciation, opening balances, and period lock status (read only), and brings CRM records across when needed.",
+ "scopes": [
+  "ZohoBooks.accountants.CREATE",
+  "ZohoBooks.accountants.READ",
+  "ZohoBooks.accountants.UPDATE",
+  "ZohoBooks.contacts.CREATE",
+  "ZohoBooks.fixedasset.CREATE",
+  "ZohoBooks.fixedasset.DELETE",
+  "ZohoBooks.fixedasset.READ",
+  "ZohoBooks.fixedasset.UPDATE",
+  "ZohoBooks.settings.CREATE",
+  "ZohoBooks.settings.READ"
+ ],
+ "tools": [
+  {
+   "name": "create_chart_of_account",
+   "title": "Create an account",
+   "description": "Create an account. Creates an account with the given account type. [POST /chartofaccounts]",
+   "method": "POST",
+   "path": "/chartofaccounts",
+   "operation_type": "create",
+   "scope": "ZohoBooks.accountants.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "object",
+      "properties": {
+       "account_name": {
+        "description": "Name of the account",
+        "type": "string"
+       },
+       "account_code": {
+        "description": "Code Associated with the Account",
+        "type": "string"
+       },
+       "account_type": {
+        "description": "Type of the account. Allowed Values: other_asset, other_current_asset, cash, bank, fixed_asset, other_current_liability, credit_card, long_term_liability, equity, income, other_income, expense, cost_of_goods_sold, other_expense, accounts_receivable, accounts_payable and more.",
+        "type": "string"
+       },
+       "currency_id": {
+        "description": "ID of the account currency.",
+        "type": "string"
+       },
+       "description": {
+        "description": "Description of the account",
+        "type": "string"
+       },
+       "show_on_dashboard": {
+        "description": "Whether to show the account balance on the dashboard.",
+        "type": "boolean"
+       },
+       "can_show_in_ze": {
+        "description": "Whether the account can be shown in Zoho Expense.",
+        "type": "boolean"
+       },
+       "include_in_vat_return": {
+        "description": "Boolean to include an account in VAT returns.",
+        "type": "boolean"
+       },
+       "custom_fields": {
+        "description": "List of custom fields for the account.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "customfield_id": {
+           "description": "ID of the Custom Field",
+           "type": "string"
+          },
+          "value": {
+           "description": "Value of the Custom Field",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "parent_account_id": {
+        "description": "ID of the Parent Account",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "create_fixed_asset",
+   "title": "Create a fixed asset",
+   "description": "Create a fixed asset [POST /fixedassets]",
+   "method": "POST",
+   "path": "/fixedassets",
+   "operation_type": "create",
+   "scope": "ZohoBooks.fixedasset.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "object",
+      "required": [
+       "asset_name",
+       "fixed_asset_type_id",
+       "asset_account_id",
+       "asset_cost",
+       "asset_purchase_date"
+      ],
+      "properties": {
+       "asset_name": {
+        "description": "Enter the name of the fixed asset.",
+        "type": "string"
+       },
+       "fixed_asset_type_id": {
+        "description": "Associate the fixed asset with a fixed asset type by specifying fixed asset type id.",
+        "type": "string"
+       },
+       "asset_account_id": {
+        "description": "Enter the account id to track the fixed asset.",
+        "type": "string"
+       },
+       "expense_account_id": {
+        "description": "Enter the account id to track the expenses associated with the asset's depreciation.The available account types are Expense and Other Expense",
+        "type": "string"
+       },
+       "depreciation_account_id": {
+        "description": "Enter the account id to track the asset's depreciation over time.",
+        "type": "string"
+       },
+       "depreciation_method": {
+        "description": "Enter the depreciation method for your asset.The available methods are: declining_method and straight_line. For US and GLobal Edition: declining_method, straight_line, 200_declining_method and 150_declining_method",
+        "type": "string"
+       },
+       "depreciation_frequency": {
+        "description": "Enter the frequency of depreciation. The available frequencies are: yearly and monthly",
+        "type": "string"
+       },
+       "depreciation_percentage": {
+        "description": "Enter the depreciation percentage only if the entered depreciation method is a declining method. The entered percentage should be within the range of 0 to 100",
+        "type": "number",
+        "format": "double"
+       },
+       "total_life": {
+        "description": "Enter the total life of the asset (in months)",
+        "type": "number"
+       },
+       "salvage_value": {
+        "description": "Enter the remaining amount of the asset after its useful life or the value after it's fully depreciated",
+        "type": "string",
+        "format": "double"
+       },
+       "depreciation_start_date": {
+        "description": "Enter the depreciation start date of the asset",
+        "type": "string"
+       },
+       "description": {
+        "description": "Description of the asset",
+        "type": "string"
+       },
+       "asset_cost": {
+        "description": "Enter the purchase cost of the asset",
+        "type": "number",
+        "format": "double"
+       },
+       "computation_type": {
+        "description": "Enter the computation types of assets. The available types are: prorata_basis and no_prorata",
+        "type": "string"
+       },
+       "warranty_expiry_date": {
+        "description": "Enter the warranty expiration date of the asset",
+        "type": "string"
+       },
+       "asset_purchase_date": {
+        "description": "Enter the Purchase date of the asset",
+        "type": "string"
+       },
+       "serial_no": {
+        "description": "serial number of the asset",
+        "type": "string"
+       },
+       "dep_start_value": {
+        "description": "Enter the value from which depreciation will be calculated.",
+        "type": "number",
+        "format": "double"
+       },
+       "notes": {
+        "description": "Provide notes for the asset, if required",
+        "type": "string"
+       },
+       "tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "custom_fields": {
+        "description": "Custom fields for the fixed asset.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "customfield_id": {
+           "description": "ID of the Custom Field",
+           "type": "string"
+          },
+          "value": {
+           "description": "Value of the Custom Field",
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "create_fixed_asset_comment",
+   "title": "Add a comment",
+   "description": "Add a comment. Add a comment to the fixed asset. [POST /fixedassets/{fixed_asset_id}/comments]",
+   "method": "POST",
+   "path": "/fixedassets/{fixed_asset_id}/comments",
+   "operation_type": "create",
+   "scope": "ZohoBooks.fixedasset.CREATE",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "description": {
+        "type": "string",
+        "description": "It displays the description of the comment added for the fixed asset"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "fixed_asset_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "create_fixed_asset_type",
+   "title": "Create a fixed asset type",
+   "description": "Create a fixed asset type [POST /fixedassettypes]",
+   "method": "POST",
+   "path": "/fixedassettypes",
+   "operation_type": "create",
+   "scope": "ZohoBooks.fixedasset.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "required": [
+       "fixed_asset_type_name",
+       "expense_account_id",
+       "depreciation_account_id",
+       "depreciation_method",
+       "depreciation_frequency",
+       "depreciation_percentage",
+       "total_life",
+       "computation_type"
+      ],
+      "type": "object",
+      "properties": {
+       "fixed_asset_type_name": {
+        "description": "Enter the name of fixed asset type",
+        "type": "string"
+       },
+       "expense_account_id": {
+        "description": "Enter the account id to track the expenses associated with the asset's depreciation.The available account types are Expense and Other Expense",
+        "type": "string"
+       },
+       "depreciation_account_id": {
+        "description": "Enter the account id to track the asset's depreciation over time.",
+        "type": "string"
+       },
+       "depreciation_method": {
+        "description": "Enter the depreciation method for your asset.The available methods are: declining_method and straight_line. For US and GLobal Edition: declining_method, straight_line, 200_declining_method and 150_declining_method",
+        "type": "string"
+       },
+       "depreciation_frequency": {
+        "description": "Enter the frequency of depreciation. The available frequencies are: yearly and monthly",
+        "type": "string"
+       },
+       "depreciation_percentage": {
+        "description": "Enter the depreciation percentage only if the entered depreciation method is a declining method. The entered percentage should be within the range of 0 to 100",
+        "type": "number",
+        "format": "double"
+       },
+       "total_life": {
+        "description": "Enter the total life of the asset (in months)",
+        "type": "number"
+       },
+       "computation_type": {
+        "description": "Enter the computation types of assets. The available types are: prorata_basis and no_prorata",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "delete_fixed_asset",
+   "title": "Delete a fixed asset",
+   "description": "Delete a fixed asset. Deletes the given fixed asset. [DELETE /fixedassets/{fixed_asset_id}]",
+   "method": "DELETE",
+   "path": "/fixedassets/{fixed_asset_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.fixedasset.DELETE",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     }
+    },
+    "required": [
+     "fixed_asset_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_fixed_asset_comment",
+   "title": "Delete a comment",
+   "description": "Delete a comment. Delete the comment of the fixed asset. [DELETE /fixedassets/{fixed_asset_id}/comments/{comment_id}]",
+   "method": "DELETE",
+   "path": "/fixedassets/{fixed_asset_id}/comments/{comment_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.fixedasset.DELETE",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    },
+    {
+     "name": "comment_id",
+     "in": "path",
+     "wire": "comment_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     },
+     "comment_id": {
+      "type": "string",
+      "description": "Unique identifier of the comment."
+     }
+    },
+    "required": [
+     "fixed_asset_id",
+     "comment_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_fixed_asset_type",
+   "title": "Delete a fixed asset type",
+   "description": "Delete a fixed asset type. Deletes the given fixed asset type. [DELETE /fixedassettypes/{fixed_asset_type_id}]",
+   "method": "DELETE",
+   "path": "/fixedassettypes/{fixed_asset_type_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.fixedasset.DELETE",
+   "arguments": [
+    {
+     "name": "fixed_asset_type_id",
+     "in": "path",
+     "wire": "fixed_asset_type_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_type_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset type."
+     }
+    },
+    "required": [
+     "fixed_asset_type_id"
+    ]
+   }
+  },
+  {
+   "name": "get_accounting_period_transaction_lock",
+   "title": "Get transaction lock for an accounting period",
+   "description": "Get transaction lock for an accounting period. Get transaction locking details for an accounting period. [GET /accountingperiods/transactionlock]",
+   "method": "GET",
+   "path": "/accountingperiods/transactionlock",
+   "operation_type": "read",
+   "scope": "ZohoBooks.accountants.READ",
+   "arguments": [
+    {
+     "name": "accounting_period_id",
+     "in": "query",
+     "wire": "accounting_period_id"
+    },
+    {
+     "name": "transaction_lock_id",
+     "in": "query",
+     "wire": "transaction_lock_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "accounting_period_id": {
+      "type": "string",
+      "description": "ID of the accounting period."
+     },
+     "transaction_lock_id": {
+      "type": "string",
+      "description": "ID of the transaction lock."
+     }
+    }
+   }
+  },
+  {
+   "name": "get_chart_of_account",
+   "title": "Get an account",
+   "description": "Get an account. Gets the details of an account. [GET /chartofaccounts/{account_id}]",
+   "method": "GET",
+   "path": "/chartofaccounts/{account_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.accountants.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the account."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "get_fixed_asset",
+   "title": "Get fixed asset",
+   "description": "Get fixed asset. Get the details of the fixed asset. [GET /fixedassets/{fixed_asset_id}]",
+   "method": "GET",
+   "path": "/fixedassets/{fixed_asset_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.fixedasset.READ",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     }
+    },
+    "required": [
+     "fixed_asset_id"
+    ]
+   }
+  },
+  {
+   "name": "get_fixed_asset_forecast",
+   "title": "Get fixed asset's forecast depreciation",
+   "description": "Get fixed asset's forecast depreciation. It displays a detailed summary of the asset's future depreciation rates. [GET /fixedassets/{fixed_asset_id}/forecast]",
+   "method": "GET",
+   "path": "/fixedassets/{fixed_asset_id}/forecast",
+   "operation_type": "read",
+   "scope": "ZohoBooks.fixedasset.READ",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     }
+    },
+    "required": [
+     "fixed_asset_id"
+    ]
+   }
+  },
+  {
+   "name": "get_fixed_asset_history",
+   "title": "Get fixed asset history",
+   "description": "Get fixed asset history. It displays a detailed summary of the asset from acquisition till write off. [GET /fixedassets/{fixed_asset_id}/history]",
+   "method": "GET",
+   "path": "/fixedassets/{fixed_asset_id}/history",
+   "operation_type": "read",
+   "scope": "ZohoBooks.fixedasset.READ",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    },
+    "required": [
+     "fixed_asset_id"
+    ]
+   }
+  },
+  {
+   "name": "get_fixed_asset_type_list",
+   "title": "Get fixed asset type list",
+   "description": "Get fixed asset type list. fixed asset type list. [GET /fixedassettypes]",
+   "method": "GET",
+   "path": "/fixedassettypes",
+   "operation_type": "read",
+   "scope": "ZohoBooks.fixedasset.READ",
+   "arguments": [
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "get_opening_balance",
+   "title": "Get opening balance",
+   "description": "Get opening balance [GET /settings/openingbalances]",
+   "method": "GET",
+   "path": "/settings/openingbalances",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [],
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_transaction_lock",
+   "title": "Get transaction lock details",
+   "description": "Get transaction lock details. Get the details of financial transaction locking. [GET /transactionlock]",
+   "method": "GET",
+   "path": "/transactionlock",
+   "operation_type": "read",
+   "scope": "ZohoBooks.accountants.READ",
+   "arguments": [
+    {
+     "name": "accounting_period_id",
+     "in": "query",
+     "wire": "accounting_period_id"
+    },
+    {
+     "name": "transaction_lock_id",
+     "in": "query",
+     "wire": "transaction_lock_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "accounting_period_id": {
+      "type": "string",
+      "description": "ID of the accounting period."
+     },
+     "transaction_lock_id": {
+      "type": "string",
+      "description": "ID of the transaction lock."
+     }
+    }
+   }
+  },
+  {
+   "name": "import_customer_using_crm_account_id",
+   "title": "Import a customer using the CRM account ID",
+   "description": "Import a customer using the CRM account ID. Zoho Books must be integrated with Zoho CRM using Accounts and Contacts sync or using Accounts only sync to import a customer from CRM with its CRM account ID. Note: You can get a contact by CRM account ID by using this API Endpoint [POST /crm/account/{crm_account_id}/import]",
+   "method": "POST",
+   "path": "/crm/account/{crm_account_id}/import",
+   "operation_type": "create",
+   "scope": "ZohoBooks.contacts.CREATE",
+   "arguments": [
+    {
+     "name": "crm_account_id",
+     "in": "path",
+     "wire": "crm_account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "crm_account_id": {
+      "type": "string",
+      "description": "Unique identifier of the zoho crm account."
+     }
+    },
+    "required": [
+     "crm_account_id"
+    ]
+   }
+  },
+  {
+   "name": "import_customer_using_crm_contact_id",
+   "title": "Import a customer using CRM contact ID",
+   "description": "Import a customer using CRM contact ID. Zoho Books must be integrated with Zoho CRM using Contacts only sync or Accounts & their Contacts and Include contacts that are not associated to any accounts sync type contacts that are not associated to any accounts in Zoho CRM to import a customer from CRM with its CRM contact ID. Note: You can get a contact by CRM contact ID by using this API Endpoint [POST /crm/contact/{crm_contact_id}/import]",
+   "method": "POST",
+   "path": "/crm/contact/{crm_contact_id}/import",
+   "operation_type": "create",
+   "scope": "ZohoBooks.contacts.CREATE",
+   "arguments": [
+    {
+     "name": "crm_contact_id",
+     "in": "path",
+     "wire": "crm_contact_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "crm_contact_id": {
+      "type": "string",
+      "description": "Unique identifier of the zoho crm contact."
+     }
+    },
+    "required": [
+     "crm_contact_id"
+    ]
+   }
+  },
+  {
+   "name": "import_item_using_crm_product_id",
+   "title": "Import an item using the CRM product ID",
+   "description": "Import an item using the CRM product ID. Zoho Books must be integrated with Zoho CRM using Products only sync to import an item from CRM with its CRM product ID. [POST /crm/item/{crm_product_id}/import]",
+   "method": "POST",
+   "path": "/crm/item/{crm_product_id}/import",
+   "operation_type": "create",
+   "scope": "ZohoBooks.settings.CREATE",
+   "arguments": [
+    {
+     "name": "crm_product_id",
+     "in": "path",
+     "wire": "crm_product_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "crm_product_id": {
+      "type": "string",
+      "description": "Unique identifier of the zoho crm product."
+     }
+    },
+    "required": [
+     "crm_product_id"
+    ]
+   }
+  },
+  {
+   "name": "import_vendor_using_crm_vendor_id",
+   "title": "Import a vendor using the CRM vendor ID",
+   "description": "Import a vendor using the CRM vendor ID. Zoho Books must be integrated with Zoho CRM using Vendor only sync to import a vendor from CRM with its CRM vendor ID. [POST /crm/vendor/{crm_vendor_id}/import]",
+   "method": "POST",
+   "path": "/crm/vendor/{crm_vendor_id}/import",
+   "operation_type": "create",
+   "scope": "ZohoBooks.contacts.CREATE",
+   "arguments": [
+    {
+     "name": "crm_vendor_id",
+     "in": "path",
+     "wire": "crm_vendor_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "crm_vendor_id": {
+      "type": "string",
+      "description": "Unique identifier of the zoho crm vendor."
+     }
+    },
+    "required": [
+     "crm_vendor_id"
+    ]
+   }
+  },
+  {
+   "name": "list_chart_of_account_transactions",
+   "title": "List of transactions for an account",
+   "description": "List of transactions for an account. List all involved transactions for the given account. [GET /chartofaccounts/accounttransactions]",
+   "method": "GET",
+   "path": "/chartofaccounts/accounttransactions",
+   "operation_type": "read",
+   "scope": "ZohoBooks.accountants.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "query",
+     "wire": "account_id"
+    },
+    {
+     "name": "date",
+     "in": "query",
+     "wire": "date"
+    },
+    {
+     "name": "date_start",
+     "in": "query",
+     "wire": "date_start"
+    },
+    {
+     "name": "date_end",
+     "in": "query",
+     "wire": "date_end"
+    },
+    {
+     "name": "date_before",
+     "in": "query",
+     "wire": "date_before"
+    },
+    {
+     "name": "date_after",
+     "in": "query",
+     "wire": "date_after"
+    },
+    {
+     "name": "amount",
+     "in": "query",
+     "wire": "amount"
+    },
+    {
+     "name": "amount_less_than",
+     "in": "query",
+     "wire": "amount_less_than"
+    },
+    {
+     "name": "amount_less_equals",
+     "in": "query",
+     "wire": "amount_less_equals"
+    },
+    {
+     "name": "amount_greater_than",
+     "in": "query",
+     "wire": "amount_greater_than"
+    },
+    {
+     "name": "amount_greater_equals",
+     "in": "query",
+     "wire": "amount_greater_equals"
+    },
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "transaction_type",
+     "in": "query",
+     "wire": "transaction_type"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "ID of the Account"
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Filter account transactions for an exact transaction date. Returns transactions on the specified date. Use yyyy-mm-dd format."
+     },
+     "date_start": {
+      "type": "string",
+      "format": "date",
+      "description": "Filter account transactions with a transaction date on or after the specified date. Useful for defining the start of a date range. Use yyyy-mm-dd format."
+     },
+     "date_end": {
+      "type": "string",
+      "format": "date",
+      "description": "Filter account transactions with a transaction date on or before the specified date. Useful for defining the end of a date range. Use yyyy-mm-dd format."
+     },
+     "date_before": {
+      "type": "string",
+      "format": "date",
+      "description": "Filter account transactions with a transaction date strictly before the specified date (exclusive). Use yyyy-mm-dd format."
+     },
+     "date_after": {
+      "type": "string",
+      "format": "date",
+      "description": "Filter account transactions with a transaction date strictly after the specified date (exclusive). Use yyyy-mm-dd format."
+     },
+     "amount": {
+      "type": "number",
+      "format": "double",
+      "description": "Filter account transactions for an exact amount."
+     },
+     "amount_less_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Filter account transactions with an amount less than the specified value."
+     },
+     "amount_less_equals": {
+      "type": "number",
+      "format": "double",
+      "description": "Filter account transactions with an amount less than or equal to the specified value."
+     },
+     "amount_greater_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Filter account transactions with an amount greater than the specified value."
+     },
+     "amount_greater_equals": {
+      "type": "number",
+      "format": "double",
+      "description": "Filter account transactions with an amount greater than or equal to the specified value."
+     },
+     "filter_by": {
+      "type": "string",
+      "description": "Filter transactions. Allowed Values: TransactionType.All."
+     },
+     "transaction_type": {
+      "type": "string",
+      "description": "Search transactions based on the given transaction type. Allowed Values: invoice, customer_payment, bills, vendor_payment, credit_notes, creditnote_refund, expense, card_payment, purchase_or_charges, journal, deposit, refund, transfer_fund, base_currency_adjustment, opening_balance, sales_without_invoices, expense_refund, tax_refund, receipt_from_initial_debtors, owner_contribution, interest_income, other_income, owner_drawings and payment_to_initial_creditors."
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort transactions. Allowed Values: transaction_date, payee, glname, transaction_type_formatted, reconcile_status, debit_amount and credit_amount."
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "list_chart_of_accounts",
+   "title": "List chart of accounts",
+   "description": "List chart of accounts. List all chart of accounts along with pagination. [GET /chartofaccounts]",
+   "method": "GET",
+   "path": "/chartofaccounts",
+   "operation_type": "read",
+   "scope": "ZohoBooks.accountants.READ",
+   "arguments": [
+    {
+     "name": "showbalance",
+     "in": "query",
+     "wire": "showbalance"
+    },
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "last_modified_time",
+     "in": "query",
+     "wire": "last_modified_time"
+    },
+    {
+     "name": "customview_id",
+     "in": "query",
+     "wire": "customview_id"
+    },
+    {
+     "name": "account_id",
+     "in": "query",
+     "wire": "account_id"
+    },
+    {
+     "name": "account_code",
+     "in": "query",
+     "wire": "account_code"
+    },
+    {
+     "name": "account_name",
+     "in": "query",
+     "wire": "account_name"
+    },
+    {
+     "name": "search_text",
+     "in": "query",
+     "wire": "search_text"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "showbalance": {
+      "type": "boolean",
+      "description": "Boolean to get current balance of accounts."
+     },
+     "filter_by": {
+      "type": "string",
+      "description": "Filter accounts based on its account type and status. Allowed Values: AccountType.All, AccountType.Active, AccountType.Inactive, AccountType.Asset, AccountType.Liability, AccountType.Equity, AccountType.Income and AccountType.Expense."
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort accounts. Allowed Values: account_name, account_type and account_code."
+     },
+     "last_modified_time": {
+      "type": "string",
+      "description": "List accounts modified after the given date and time."
+     },
+     "customview_id": {
+      "type": "string",
+      "description": "ID of the custom view."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Search by account ID. Variants: account_id_equal, account_id_not_equal."
+     },
+     "account_code": {
+      "type": "string",
+      "description": "Search by account code. Variants: account_code_contains, account_code_starts_with, account_code_ends_with."
+     },
+     "account_name": {
+      "type": "string",
+      "description": "Search by account name. Variants: account_name_contains, account_name_starts_with, account_name_ends_with."
+     },
+     "search_text": {
+      "type": "string",
+      "description": "Search accounts by account name or code."
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_fixed_assets",
+   "title": "Get fixed asset list",
+   "description": "Get fixed asset list. fixed asset list. [GET /fixedassets]",
+   "method": "GET",
+   "path": "/fixedassets",
+   "operation_type": "read",
+   "scope": "ZohoBooks.fixedasset.READ",
+   "arguments": [
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "sort_order",
+     "in": "query",
+     "wire": "sort_order"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "filter_by": {
+      "type": "string",
+      "description": "Filter fixed asset by fixed asset status. Allowed Values: Status.All, Status.Active, Status.Cancel, Status.FullyDepreciated, Status.WriteOff, Status.Sold and Status.Draft"
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort fixed asset list. Allowed Values: asset_name, asset_number, asset_cost, created_time and current_asset_value"
+     },
+     "sort_order": {
+      "type": "string",
+      "description": "Sort fixed asset list in ascendeing or descending order. Allowed Values: A and D"
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_transaction_locks",
+   "title": "List transaction locks",
+   "description": "List transaction locks. List all transaction locks with pagination. [GET /transactionlocks]",
+   "method": "GET",
+   "path": "/transactionlocks",
+   "operation_type": "read",
+   "scope": "ZohoBooks.accountants.READ",
+   "arguments": [
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    },
+    {
+     "name": "accounting_period_id",
+     "in": "query",
+     "wire": "accounting_period_id"
+    },
+    {
+     "name": "lock_scope",
+     "in": "query",
+     "wire": "lock_scope"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     },
+     "accounting_period_id": {
+      "type": "string",
+      "description": "ID of the accounting period to filter by."
+     },
+     "lock_scope": {
+      "type": "integer",
+      "description": "Filter by lock scope. Allowed Values: 0, 1, 2, 3, 4, 5."
+     }
+    }
+   }
+  },
+  {
+   "name": "mark_chart_of_account_active",
+   "title": "Mark an account as active",
+   "description": "Mark an account as active. Updates the account status as active. [POST /chartofaccounts/{account_id}/active]",
+   "method": "POST",
+   "path": "/chartofaccounts/{account_id}/active",
+   "operation_type": "create",
+   "scope": "ZohoBooks.accountants.CREATE",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the account."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "mark_chart_of_account_inactive",
+   "title": "Mark an account as inactive",
+   "description": "Mark an account as inactive. Updates the account status as inactive. [POST /chartofaccounts/{account_id}/inactive]",
+   "method": "POST",
+   "path": "/chartofaccounts/{account_id}/inactive",
+   "operation_type": "create",
+   "scope": "ZohoBooks.accountants.CREATE",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the account."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "mark_fixed_asset_active",
+   "title": "Mark fixed asset as active",
+   "description": "Mark fixed asset as active. Mark the fixed asset as active to start calculating depreciation for the asset. [POST /fixedassets/{fixed_asset_id}/status/active]",
+   "method": "POST",
+   "path": "/fixedassets/{fixed_asset_id}/status/active",
+   "operation_type": "update",
+   "scope": "ZohoBooks.fixedasset.CREATE",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     }
+    },
+    "required": [
+     "fixed_asset_id"
+    ]
+   }
+  },
+  {
+   "name": "mark_fixed_asset_cancel",
+   "title": "Cancel fixed asset",
+   "description": "Cancel fixed asset. Cancel the fixed asset. [POST /fixedassets/{fixed_asset_id}/status/cancel]",
+   "method": "POST",
+   "path": "/fixedassets/{fixed_asset_id}/status/cancel",
+   "operation_type": "update",
+   "scope": "ZohoBooks.fixedasset.CREATE",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     }
+    },
+    "required": [
+     "fixed_asset_id"
+    ]
+   }
+  },
+  {
+   "name": "mark_fixed_asset_draft",
+   "title": "Mark fixed asset as draft",
+   "description": "Mark fixed asset as draft. Mark the fixed asset as draft. [POST /fixedassets/{fixed_asset_id}/status/draft]",
+   "method": "POST",
+   "path": "/fixedassets/{fixed_asset_id}/status/draft",
+   "operation_type": "update",
+   "scope": "ZohoBooks.fixedasset.CREATE",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     }
+    },
+    "required": [
+     "fixed_asset_id"
+    ]
+   }
+  },
+  {
+   "name": "sell_fixed_asset",
+   "title": "Sell fixed asset",
+   "description": "Sell fixed asset. Sell the fixed asset. [POST /fixedassets/{fixed_asset_id}/sell]",
+   "method": "POST",
+   "path": "/fixedassets/{fixed_asset_id}/sell",
+   "operation_type": "update",
+   "scope": "ZohoBooks.fixedasset.CREATE",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     },
+     "body": {
+      "required": [
+       "invoice_id",
+       "line_item_id",
+       "reason",
+       "expense_account_id"
+      ],
+      "type": "object",
+      "properties": {
+       "expense_account_id": {
+        "description": "Enter the account id to track the expenses associated with the asset's depreciation.The available account types are Expense and Other Expense",
+        "type": "string"
+       },
+       "invoice_id": {
+        "type": "string",
+        "description": "Enter the invoice id associated with selling the fixed asset."
+       },
+       "line_item_id": {
+        "type": "string",
+        "description": "Enter the line item id that is associated with the fixed asset account."
+       },
+       "reason": {
+        "type": "string",
+        "description": "Enter the reason for selling the fixed asset"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "fixed_asset_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_chart_of_account",
+   "title": "Update an account",
+   "description": "Update an account. Updates the account information. [PUT /chartofaccounts/{account_id}]",
+   "method": "PUT",
+   "path": "/chartofaccounts/{account_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.accountants.UPDATE",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the account."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "account_name": {
+        "description": "Name of the account",
+        "type": "string"
+       },
+       "account_code": {
+        "description": "Code Associated with the Account",
+        "type": "string"
+       },
+       "account_type": {
+        "description": "Type of the account. Allowed Values: other_asset, other_current_asset, cash, bank, fixed_asset, other_current_liability, credit_card, long_term_liability, equity, income, other_income, expense, cost_of_goods_sold, other_expense, accounts_receivable, accounts_payable and more.",
+        "type": "string"
+       },
+       "currency_id": {
+        "description": "ID of the account currency.",
+        "type": "string"
+       },
+       "description": {
+        "description": "Description of the account",
+        "type": "string"
+       },
+       "show_on_dashboard": {
+        "description": "Whether to show the account balance on the dashboard.",
+        "type": "boolean"
+       },
+       "can_show_in_ze": {
+        "description": "Whether the account can be shown in Zoho Expense.",
+        "type": "boolean"
+       },
+       "include_in_vat_return": {
+        "description": "Boolean to include an account in VAT returns.",
+        "type": "boolean"
+       },
+       "custom_fields": {
+        "description": "List of custom fields for the account.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "customfield_id": {
+           "description": "ID of the Custom Field",
+           "type": "string"
+          },
+          "value": {
+           "description": "Value of the Custom Field",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "parent_account_id": {
+        "description": "ID of the Parent Account",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "account_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_fixed_asset",
+   "title": "Update a fixed asset",
+   "description": "Update a fixed asset. Updates the fixed asset with given information. [PUT /fixedassets/{fixed_asset_id}]",
+   "method": "PUT",
+   "path": "/fixedassets/{fixed_asset_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.fixedasset.UPDATE",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     },
+     "body": {
+      "type": "object",
+      "required": [
+       "asset_name",
+       "fixed_asset_type_id",
+       "asset_account_id",
+       "asset_cost",
+       "asset_purchase_date"
+      ],
+      "properties": {
+       "asset_name": {
+        "description": "Enter the name of the fixed asset.",
+        "type": "string"
+       },
+       "fixed_asset_type_id": {
+        "description": "Associate the fixed asset with a fixed asset type by specifying fixed asset type id.",
+        "type": "string"
+       },
+       "asset_account_id": {
+        "description": "Enter the account id to track the fixed asset.",
+        "type": "string"
+       },
+       "expense_account_id": {
+        "description": "Enter the account id to track the expenses associated with the asset's depreciation.The available account types are Expense and Other Expense",
+        "type": "string"
+       },
+       "depreciation_account_id": {
+        "description": "Enter the account id to track the asset's depreciation over time.",
+        "type": "string"
+       },
+       "depreciation_method": {
+        "description": "Enter the depreciation method for your asset.The available methods are: declining_method and straight_line. For US and GLobal Edition: declining_method, straight_line, 200_declining_method and 150_declining_method",
+        "type": "string"
+       },
+       "depreciation_frequency": {
+        "description": "Enter the frequency of depreciation. The available frequencies are: yearly and monthly",
+        "type": "string"
+       },
+       "depreciation_percentage": {
+        "description": "Enter the depreciation percentage only if the entered depreciation method is a declining method. The entered percentage should be within the range of 0 to 100",
+        "type": "number",
+        "format": "double"
+       },
+       "total_life": {
+        "description": "Enter the total life of the asset (in months)",
+        "type": "number"
+       },
+       "salvage_value": {
+        "description": "Enter the remaining amount of the asset after its useful life or the value after it's fully depreciated",
+        "type": "string",
+        "format": "double"
+       },
+       "depreciation_start_date": {
+        "description": "Enter the depreciation start date of the asset",
+        "type": "string"
+       },
+       "description": {
+        "description": "Description of the asset",
+        "type": "string"
+       },
+       "asset_cost": {
+        "description": "Enter the purchase cost of the asset",
+        "type": "number",
+        "format": "double"
+       },
+       "computation_type": {
+        "description": "Enter the computation types of assets. The available types are: prorata_basis and no_prorata",
+        "type": "string"
+       },
+       "warranty_expiry_date": {
+        "description": "Enter the warranty expiration date of the asset",
+        "type": "string"
+       },
+       "asset_purchase_date": {
+        "description": "Enter the Purchase date of the asset",
+        "type": "string"
+       },
+       "serial_no": {
+        "description": "serial number of the asset",
+        "type": "string"
+       },
+       "dep_start_value": {
+        "description": "Enter the value from which depreciation will be calculated.",
+        "type": "number",
+        "format": "double"
+       },
+       "notes": {
+        "description": "Provide notes for the asset, if required",
+        "type": "string"
+       },
+       "tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "custom_fields": {
+        "description": "Custom fields for the fixed asset.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "customfield_id": {
+           "description": "ID of the Custom Field",
+           "type": "string"
+          },
+          "value": {
+           "description": "Value of the Custom Field",
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "fixed_asset_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_fixed_asset_type",
+   "title": "Update a fixed asset type",
+   "description": "Update a fixed asset type. Updates the fixed asset type with given information. [PUT /fixedassettypes/{fixed_asset_type_id}]",
+   "method": "PUT",
+   "path": "/fixedassettypes/{fixed_asset_type_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.fixedasset.UPDATE",
+   "arguments": [
+    {
+     "name": "fixed_asset_type_id",
+     "in": "path",
+     "wire": "fixed_asset_type_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_type_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset type."
+     },
+     "body": {
+      "required": [
+       "fixed_asset_type_name",
+       "expense_account_id",
+       "depreciation_account_id",
+       "depreciation_method",
+       "depreciation_frequency",
+       "depreciation_percentage",
+       "total_life",
+       "computation_type"
+      ],
+      "type": "object",
+      "properties": {
+       "fixed_asset_type_name": {
+        "description": "Enter the name of fixed asset type",
+        "type": "string"
+       },
+       "expense_account_id": {
+        "description": "Enter the account id to track the expenses associated with the asset's depreciation.The available account types are Expense and Other Expense",
+        "type": "string"
+       },
+       "depreciation_account_id": {
+        "description": "Enter the account id to track the asset's depreciation over time.",
+        "type": "string"
+       },
+       "depreciation_method": {
+        "description": "Enter the depreciation method for your asset.The available methods are: declining_method and straight_line. For US and GLobal Edition: declining_method, straight_line, 200_declining_method and 150_declining_method",
+        "type": "string"
+       },
+       "depreciation_frequency": {
+        "description": "Enter the frequency of depreciation. The available frequencies are: yearly and monthly",
+        "type": "string"
+       },
+       "depreciation_percentage": {
+        "description": "Enter the depreciation percentage only if the entered depreciation method is a declining method. The entered percentage should be within the range of 0 to 100",
+        "type": "number",
+        "format": "double"
+       },
+       "total_life": {
+        "description": "Enter the total life of the asset (in months)",
+        "type": "number"
+       },
+       "computation_type": {
+        "description": "Enter the computation types of assets. The available types are: prorata_basis and no_prorata",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "fixed_asset_type_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "write_off_fixed_asset",
+   "title": "Write off fixed asset",
+   "description": "Write off fixed asset. Write off the fixed asset. [POST /fixedassets/{fixed_asset_id}/writeoff]",
+   "method": "POST",
+   "path": "/fixedassets/{fixed_asset_id}/writeoff",
+   "operation_type": "update",
+   "scope": "ZohoBooks.fixedasset.CREATE",
+   "arguments": [
+    {
+     "name": "fixed_asset_id",
+     "in": "path",
+     "wire": "fixed_asset_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "fixed_asset_id": {
+      "type": "string",
+      "description": "Unique identifier of the fixed asset."
+     },
+     "body": {
+      "required": [
+       "date",
+       "expense_account_id",
+       "reason"
+      ],
+      "type": "object",
+      "properties": {
+       "date": {
+        "type": "string",
+        "description": "Enter the date on which the fixed asset is written off"
+       },
+       "expense_account_id": {
+        "type": "string",
+        "description": "Enter an account id to track the expenses associated with the written-off fixed asset"
+       },
+       "reason": {
+        "type": "string",
+        "description": "Enter the reason for writing off the fixed asset"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "fixed_asset_id",
+     "body"
+    ]
+   }
+  }
+ ]
+}

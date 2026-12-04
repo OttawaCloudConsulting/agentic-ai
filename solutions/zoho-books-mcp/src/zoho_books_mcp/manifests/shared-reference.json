@@ -1,0 +1,1039 @@
+{
+ "server": "shared-reference",
+ "title": "Zoho Books: Shared reference",
+ "instructions": "Answers who, what and when for every other role: the organization and its fiscal year, users, customers and vendors, tax rates and currencies.",
+ "scopes": [
+  "ZohoBooks.contacts.CREATE",
+  "ZohoBooks.contacts.READ",
+  "ZohoBooks.settings.READ"
+ ],
+ "tools": [
+  {
+   "name": "create_contact",
+   "title": "Create a Contact",
+   "description": "Create a Contact. Create a new contact with comprehensive business information. This operation allows you to create a customer or vendor by providing details such as contact name, company information, addresses, contact persons, payment terms, tax settings, and custom fields. The created contact can be used for generating invoices, bills, estimates, and other business transactions. The system automatically assigns a unique contact ID. [POST /contacts]",
+   "method": "POST",
+   "path": "/contacts",
+   "operation_type": "create",
+   "scope": "ZohoBooks.contacts.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "required": [
+       "contact_name"
+      ],
+      "type": "object",
+      "properties": {
+       "contact_name": {
+        "description": "Display name for the contact. It is used for searching and displaying contacts.",
+        "type": "string"
+       },
+       "company_name": {
+        "description": "Legal or registered contact's company name. Used for legal documents and formal communications. Max-length [200].",
+        "type": "string"
+       },
+       "website": {
+        "description": "Official website URL of the contact.",
+        "type": "string"
+       },
+       "language_code": {
+        "description": "Preferred language for the contact. Determines portal language. Allowed values: de,en,es,fr,it,ja,nl,pt,pt_br,sv,zh,en_gb",
+        "type": "string"
+       },
+       "contact_type": {
+        "description": "Determines how the contact is treated in the system. Allowed values: customer, vendor.",
+        "type": "string"
+       },
+       "customer_sub_type": {
+        "description": "For Customer Only : Additional classification for customers. Allowed values: individual, business.",
+        "type": "string"
+       },
+       "credit_limit": {
+        "description": "For Customer Only : The maximum credit amount that can be allowed for the customer. Once the customer's outstanding receivables reach this limit, the system will restrict the customer from creating any further transactions.",
+        "type": "number",
+        "format": "double"
+       },
+       "pricebook_id": {
+        "description": "Pricebook id which is associated with the contact. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "contact_number": {
+        "description": "Contact number associated with the contact for internal tracking and identification purposes. Max-length [50].",
+        "type": "string"
+       },
+       "ignore_auto_number_generation": {
+        "description": "Indicates whether the auto generation contact_number is ignored or not for the contact. Allowed values: true, false.",
+        "type": "boolean"
+       },
+       "tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "is_portal_enabled": {
+        "description": "Indicates whether portal access is enabled for the primary contact person. Allowed value: true and false.",
+        "type": "boolean"
+       },
+       "currency_id": {
+        "description": "Unique identifier for the currency assigned to this contact. The currency_id must correspond to a valid currency configuration in the system. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "payment_terms": {
+        "description": "Number of days allowed for payment after the invoice date.",
+        "type": "integer"
+       },
+       "payment_terms_label": {
+        "description": "Human-readable label of payment terms displayed on invoices and other transactions. Max-length [200].",
+        "type": "string"
+       },
+       "notes": {
+        "description": "Additional comments or notes about the contact.",
+        "type": "string"
+       },
+       "billing_address": {
+        "description": "Billing address information for the contact.",
+        "type": "object",
+        "properties": {
+         "attention": {
+          "description": "Attention for proper delivery and routing of business correspondence. Max-length [100].",
+          "type": "string"
+         },
+         "address": {
+          "description": "Street 1 address for the contact. Max-length [500].",
+          "type": "string"
+         },
+         "street2": {
+          "description": "Street 2 address for the contact. Max-length [255].",
+          "type": "string"
+         },
+         "state_code": {
+          "description": "State or province code for the address. Max-length [100].",
+          "type": "string"
+         },
+         "city": {
+          "description": "City name for the address. Max-length [100].",
+          "type": "string"
+         },
+         "state": {
+          "description": "State for the address. Max-length [100].",
+          "type": "string"
+         },
+         "zip": {
+          "description": "Postal or ZIP code for the address. Max-length [50].",
+          "type": "string"
+         },
+         "country": {
+          "description": "Country name for the address. Max-length [100].",
+          "type": "string"
+         },
+         "fax": {
+          "description": "Fax number for the address. Max-length [50].",
+          "type": "string"
+         },
+         "phone": {
+          "description": "The contact phone number associated with the address. Max-length [50]",
+          "type": "string"
+         }
+        }
+       },
+       "shipping_address": {
+        "description": "Shipping address information for the contact.",
+        "type": "object",
+        "properties": {
+         "attention": {
+          "description": "Attention for proper delivery and routing of business correspondence. Max-length [100].",
+          "type": "string"
+         },
+         "address": {
+          "description": "Street 1 address for the contact. Max-length [500].",
+          "type": "string"
+         },
+         "street2": {
+          "description": "Street 2 address for the contact. Max-length [255].",
+          "type": "string"
+         },
+         "state_code": {
+          "description": "State or province code for the address. Max-length [100].",
+          "type": "string"
+         },
+         "city": {
+          "description": "City name for the address. Max-length [100].",
+          "type": "string"
+         },
+         "state": {
+          "description": "State for the address. Max-length [100].",
+          "type": "string"
+         },
+         "zip": {
+          "description": "Postal or ZIP code for the address. Max-length [50].",
+          "type": "string"
+         },
+         "country": {
+          "description": "Country name for the address. Max-length [100].",
+          "type": "string"
+         },
+         "fax": {
+          "description": "Fax number for the address. Max-length [50].",
+          "type": "string"
+         },
+         "phone": {
+          "description": "The contact phone number associated with the address. Max-length [50]",
+          "type": "string"
+         }
+        }
+       },
+       "contact_persons": {
+        "type": "array",
+        "description": "The list of contact persons associated with the contact.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "salutation": {
+           "description": "Salutation for the contact. Max-length [25]",
+           "type": "string"
+          },
+          "first_name": {
+           "description": "First name of the contact person. Max-length [100].",
+           "type": "string"
+          },
+          "last_name": {
+           "description": "Last name of the contact person. Max-length [100].",
+           "type": "string"
+          },
+          "email": {
+           "description": "Email address of the contact person for business communications. Max-length [100].",
+           "type": "string"
+          },
+          "phone": {
+           "description": "Phone number of the contact person. Max-length [50].",
+           "type": "string"
+          },
+          "mobile": {
+           "description": "Mobile number of the contact person. Max-length [50].",
+           "type": "string"
+          },
+          "designation": {
+           "description": "Designation of the contact person within the contact's company. Max-length [100].",
+           "type": "string"
+          },
+          "department": {
+           "description": "Department of the contact person within the contact's company. Max-length [50].",
+           "type": "string"
+          },
+          "skype": {
+           "description": "Skype username of the contact person. Max-length [50].",
+           "type": "string"
+          },
+          "is_primary_contact": {
+           "description": "Indicates whether this contact person is the primary contact. Only one per contact. Allowed values: true and false.",
+           "type": "boolean"
+          },
+          "communication_preference": {
+           "description": "Preferred modes of communication for the contact person.",
+           "type": "object",
+           "properties": {
+            "is_sms_enabled": {
+             "description": "Whether SMS text messages are allowed for the contact person.",
+             "type": "boolean"
+            },
+            "is_whatsapp_enabled": {
+             "description": "Whether WhatsApp messaging is allowed for the contact person.",
+             "type": "boolean"
+            }
+           }
+          },
+          "enable_portal": {
+           "description": "Indicates whether the contact person should have access to the client portal. Allowed values: true and false.",
+           "type": "boolean"
+          }
+         }
+        }
+       },
+       "default_templates": {
+        "type": "object",
+        "properties": {
+         "invoice_template_id": {
+          "description": "Default invoice template id used for this customer while creating invoice. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "estimate_template_id": {
+          "description": "Default estimate template id used for this customer while creating estimate. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "creditnote_template_id": {
+          "description": "Default credit note template id used for this customer while creating credit note. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "purchaseorder_template_id": {
+          "description": "Default purchase order template id used for this vendor while creating purchase order. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "salesorder_template_id": {
+          "description": "Default sales order template id used for this customer while creating sales order. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "retainerinvoice_template_id": {
+          "description": "Default retainer invoice template id used for this customer while creating retainer invoice. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "paymentthankyou_template_id": {
+          "description": "Default payment thank you template id used for this contact while sending payment acknowledgment. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "retainerinvoice_paymentthankyou_template_id": {
+          "description": "Default retainer invoice payment thank you template id used for this customer while sending payment acknowledgment for retainer invoices. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "invoice_email_template_id": {
+          "description": "Default invoice email template id used for this customer while sending invoices. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "estimate_email_template_id": {
+          "description": "Default estimate email template id used for this customer while sending estimates. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "creditnote_email_template_id": {
+          "description": "Default credit note email template id used for this customer while sending credit notes. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "purchaseorder_email_template_id": {
+          "description": "Default purchase order email template id used for this vendor while sending purchase order. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "salesorder_email_template_id": {
+          "description": "Default sales order email template id used for this customer while sending sales order. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "retainerinvoice_email_template_id": {
+          "description": "Default retainer invoice email template id used for this contact while sending retainer invoice. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "paymentthankyou_email_template_id": {
+          "description": "Default payment thank you email template id used for this contact while sending payment acknowledgment. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "retainerinvoice_paymentthankyou_email_template_id": {
+          "description": "Default retainer invoice payment thank you email template id used for this customer while sending payment acknowledgment for retainer invoices. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "statement_template_id": {
+          "description": "Default statement template id used for this contact while creating statement. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "payment_remittance_email_template_id": {
+          "description": "Default payment remittance email template id used for this contact while sending payment remittances. Note: This value is a set of numeric characters.",
+          "type": "string"
+         },
+         "bill_template_id": {
+          "description": "Default bill template id used for this vendor while creating bill. Note: This value is a set of numeric characters.",
+          "type": "string"
+         }
+        }
+       },
+       "custom_fields": {
+        "description": "Custom fields of the contact.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "index": {
+           "description": "Index of the custom field. It can hold any value from 1 to 10.",
+           "type": "integer"
+          },
+          "value": {
+           "description": "Value of the custom field.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "opening_balances": {
+        "type": "array",
+        "description": "List of opening balances for the contact.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "location_id": {
+           "description": "Unique identifier for the business location associated with this opening balance. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "exchange_rate": {
+           "description": "Currency exchange rate used to convert opening balance to organization's base currency.",
+           "type": "number",
+           "format": "double"
+          },
+          "opening_balance_amount": {
+           "description": "Initial balance amount for the contact at the time of creation.",
+           "type": "number",
+           "format": "double"
+          }
+         }
+        }
+       },
+       "vat_reg_no": {
+        "description": "For UK Edition: VAT Registration number of a contact with length should be between 2 and 12 characters. For Avalara: If you are doing sales in the European Union (EU) then provide VAT Registration Number of your customers here. This is used to calculate VAT for B2B sales, from Avalara.",
+        "type": "string"
+       },
+       "owner_id": {
+        "description": "For Customer Only : Unique identifier for the user assigned as the owner of the contact. This field specifies which user in the organization is responsible for managing the business relationship with this contact. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "tax_reg_no": {
+        "description": "For GCC Edition: 15 digit Tax Registration number of a contact with Tax treatment as vat_registered,gcc_vat_registered,dz_vat_registered.For Mexico Edition: 12 digit Tax Registration number of a contact with Tax treatment as home_country_mexico, border_region_mexico, non_mexico. Consumers generic RFC: XAXX010101000, Overseas generic RFC: XEXX010101000.For Kenya Edition: 11 digit Tax Registration number of a contact with Tax treatment as vat_registeredFor SouthAfrica Edition: 10 digit Tax Registration number of a contact with Tax treatment as vat_registered",
+        "type": "string"
+       },
+       "tax_exemption_certificate_number": {
+        "description": "Tax Exemption Certificate number is issued by the Kenya Revenue Authority (KRA) to organizations or individuals who qualify for tax exemption",
+        "type": "string"
+       },
+       "country_code": {
+        "description": "For UK Edition: Two letter country code of a contact For Avalara: Two letter country code for the customer country, if your customer is not in US. Refer [AvaTax Codes for Countries and States][2]. For GCC Editions : Two Letter country code for the GCC Country or the UAE emirate of the contact which will be considered as place of supply.Supported codes for UAE emirates are : Abu Dhabi - AB,Ajman - AJ,Dubai - DU,Fujairah - FU,Ras al-Khaimah - RA,Sharjah - SH,Umm al-Quwain - UM.Supported codes for the GCC countries are : United Arab Emirates - AE,Saudi Arabia - SA,Bahrain - BH,Kuwait - KW,Oman - OM,Qatar - QA.",
+        "type": "string"
+       },
+       "vat_treatment": {
+        "description": "VAT treatment of the contact.Allowed Values: uk (A business that is located in the UK.),eu_vat_registered (A business that is reg for VAT and trade goods between Northern Ireland and EU. This node is available only for organizations enabled for NI protocal in VAT Settings.) andoverseas (A business that is located outside UK. Pre Brexit, this was split as eu_vat_registered, eu_vat_not_registered and non_eu ).",
+        "type": "string"
+       },
+       "tax_treatment": {
+        "description": "Tax treatment of the contact. Allowed values for GCC/UAE: vat_registered, vat_not_registered, gcc_vat_not_registered, gcc_vat_registered, non_gcc, dz_vat_registered, dz_vat_not_registered, out_of_scope, gcc_non_vat, fz_vat_registered, and fz_vat_not_registered. For Mexico Edition: home_country_mexico, border_region_mexico, and non_mexico. For Kenya Edition: vat_registered, vat_not_registered, and non_kenya. For South Africa Edition: vat_registered, vat_not_registered, and overseas.",
+        "type": "string",
+        "default": "vat_not_registered"
+       },
+       "tax_regime": {
+        "description": "Tax Regime of the contact.Allowed Values: general_legal_person, legal_entities_non_profit, resident_abroad, production_cooperative_societies, agricultural_livestock, optional_group_of_companies, coordinated, simplified_trust, wages_salaries_income, lease, property_disposal_acquisition, other_income, resident_abroad, divident_income, individual_business_professional, interest_income, income_obtaining_price, no_tax_obligation, tax_incorporation, income_through_technology_platform, simplified_trust.",
+        "type": "string"
+       },
+       "legal_name": {
+        "description": "Legal name of the contact as registered with the tax authority.",
+        "type": "string"
+       },
+       "registration_details": {
+        "description": "Registration details for UAE E-Invoicing compliance. Contains buyer identification, tax registration, and legal information required for Peppol E-Invoicing.",
+        "type": "object",
+        "properties": {
+         "company_registration_no": {
+          "description": "Company registration number (Commercial Registration number). Maximum length: 200 characters.",
+          "type": "string"
+         },
+         "indirect_tax_no": {
+          "description": "Tax Identification Number (TIN) of the contact. Used as the VAT registration number for UAE E-Invoicing. Maximum length: 200 characters.",
+          "type": "string"
+         },
+         "zone_type": {
+          "description": "Location code type identifying the economic zone or region. Used for UAE E-Invoicing compliance (e.g. TL for Territory of Land). Maximum length: 200 characters.",
+          "type": "string"
+         },
+         "einvoice_identifier_label": {
+          "description": "Label for the buyer identifier used in E-Invoicing (Buyer ID label). Allowed values: TL, EID, PAS, CD. Maximum length: 200 characters.",
+          "type": "string"
+         },
+         "einvoice_identifier_value": {
+          "description": "Value of the buyer identifier used in E-Invoicing (Buyer ID value). Maximum length: 200 characters.",
+          "type": "string"
+         },
+         "additionalfield1": {
+          "description": "Authority or scheme that issued the buyer identifier (Buyer ID authority, e.g. Department of Economy and Tourism). Maximum length: 200 characters.",
+          "type": "string"
+         },
+         "business_classification_type": {
+          "description": "Type of business classification scheme (e.g. DUNS, GLN). Maximum length: 200 characters.",
+          "type": "string"
+         },
+         "business_classification_value": {
+          "description": "Value of the business classification identifier. Maximum length: 200 characters.",
+          "type": "string"
+         },
+         "trader_name": {
+          "description": "Trade name of the contact. Maximum length: 500 characters.",
+          "type": "string"
+         },
+         "legal_name": {
+          "description": "Legal registered name of the contact. Required for UAE E-Invoicing. Maximum length: 500 characters.",
+          "type": "string"
+         },
+         "location_identifier_value": {
+          "description": "Value of the location identifier used in E-Invoicing. Maximum length: 200 characters.",
+          "type": "string"
+         },
+         "location_identifier_type": {
+          "description": "Type of the location identifier scheme. Maximum length: 200 characters.",
+          "type": "string"
+         },
+         "electronic_address_value": {
+          "description": "Electronic address (Peppol ID or similar) of the contact used for E-Invoicing routing. Maximum length: 200 characters.",
+          "type": "string"
+         }
+        }
+       },
+       "place_of_supply": {
+        "description": "Two-letter GCC country code indicating the place of supply for VAT purposes. Supported codes: United Arab Emirates - AE, Saudi Arabia - SA, Bahrain - BH, Kuwait - KW, Oman - OM, Qatar - QA.",
+        "type": "string"
+       },
+       "is_tds_registered": {
+        "description": "Indicates whether the contact is registered for Tax Deducted at Source (TDS) in Mexico.",
+        "type": "boolean"
+       },
+       "place_of_contact": {
+        "description": "State or union territory code where the contact is located for Indian tax purposes. (This node identifies the place of supply and source of supply when invoices/bills are raised for the customer/vendor respectively. This is not applicable for Overseas contacts)",
+        "type": "string"
+       },
+       "gst_no": {
+        "description": "15-digit GST identification number of the contact as issued by the Indian tax authorities.",
+        "type": "string"
+       },
+       "gst_treatment": {
+        "description": "Choose whether the contact is GST registered/unregistered/consumer/overseas. Allowed values are business_gst , business_none , overseas , consumer .",
+        "type": "string"
+       },
+       "tax_authority_name": {
+        "description": "Display name of the tax authority responsible for the customer's tax jurisdiction.",
+        "type": "string"
+       },
+       "avatax_exempt_no": {
+        "description": "Exemption certificate number of the customer.",
+        "type": "string"
+       },
+       "avatax_use_code": {
+        "description": "Used to group like customers for exemption purposes. It is a custom value that links customers to a tax rule. Select from Avalara [standard codes][1] or enter a custom code.",
+        "type": "string"
+       },
+       "tax_exemption_id": {
+        "description": "Unique identifier for the tax exemption configuration assigned to this contact. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "tax_exemption_code": {
+        "description": "Code identifier for the tax exemption assigned to the contact.",
+        "type": "string"
+       },
+       "tax_authority_id": {
+        "description": "Unique identifier for the tax authority responsible for the customer's tax jurisdiction. Tax authority depends on the location of the customer. For example, if the customer is located in NY, then the tax authority is NY tax authority. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "tax_id": {
+        "description": "Unique identifier for the tax or tax group assigned to the contact. Available only when is_taxable is true. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "tds_tax_id": {
+        "description": "Unique identifier for the Tax Deducted at Source (TDS) tax configuration assigned to the contact. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "is_taxable": {
+        "description": "Indicates whether the customer is subject to tax collection. Tax-related fields are only available when this field is set to true. Allowed values: true and false.",
+        "type": "boolean"
+       },
+       "facebook": {
+        "description": "Facebook profile URL for the contact. Max-length [100].",
+        "type": "string"
+       },
+       "twitter": {
+        "description": "X profile URL for the contact. Max-length [100].",
+        "type": "string"
+       },
+       "track_1099": {
+        "description": "Boolean to track a contact for 1099 reporting.",
+        "type": "boolean"
+       },
+       "tax_id_type": {
+        "description": "Tax ID type of the contact, it can be SSN, ATIN, ITIN or EIN.",
+        "type": "string"
+       },
+       "tax_id_value": {
+        "description": "Tax ID of the contact.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "get_contact",
+   "title": "Get Contact",
+   "description": "Get Contact. Retrieve comprehensive details of a specific contact. This operation provides complete contact details such as basic information, addresses, contact persons, payment terms, tax settings, custom fields, and financial data including outstanding amounts, credit limits, and transaction history. [GET /contacts/{contact_id}]",
+   "method": "GET",
+   "path": "/contacts/{contact_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.contacts.READ",
+   "arguments": [
+    {
+     "name": "contact_id",
+     "in": "path",
+     "wire": "contact_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "contact_id": {
+      "type": "string",
+      "description": "Unique identifier of the contact. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "contact_id"
+    ]
+   }
+  },
+  {
+   "name": "get_currency",
+   "title": "Get a Currency",
+   "description": "Get a Currency. Get the details of a currency. [GET /settings/currencies/{currency_id}]",
+   "method": "GET",
+   "path": "/settings/currencies/{currency_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [
+    {
+     "name": "currency_id",
+     "in": "path",
+     "wire": "currency_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "currency_id": {
+      "type": "string",
+      "description": "Unique identifier of the currency."
+     }
+    },
+    "required": [
+     "currency_id"
+    ]
+   }
+  },
+  {
+   "name": "get_current_user",
+   "title": "Get current user",
+   "description": "Get current user. Get the details of the current user. [GET /users/me]",
+   "method": "GET",
+   "path": "/users/me",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [],
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_organization",
+   "title": "Get an organization",
+   "description": "Get an organization. Get the details of an organization. [GET /organizations/{organization_id}]",
+   "method": "GET",
+   "path": "/organizations/{organization_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [],
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_tax",
+   "title": "Get a tax",
+   "description": "Get a tax. Get the details of a simple or compound tax. Note: You have to enable Sales Tax in order to perform tax related operations. [GET /settings/taxes/{tax_id}]",
+   "method": "GET",
+   "path": "/settings/taxes/{tax_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [
+    {
+     "name": "tax_id",
+     "in": "path",
+     "wire": "tax_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "tax_id": {
+      "type": "string",
+      "description": "Unique identifier of the tax. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "tax_id"
+    ]
+   }
+  },
+  {
+   "name": "get_user",
+   "title": "Get an user details",
+   "description": "Get an user details. Get the details of a user. [GET /users/{user_id}]",
+   "method": "GET",
+   "path": "/users/{user_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [
+    {
+     "name": "user_id",
+     "in": "path",
+     "wire": "user_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "user_id": {
+      "type": "string",
+      "description": "Unique identifier of the user. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "user_id"
+    ]
+   }
+  },
+  {
+   "name": "list_all_contact_persons",
+   "title": "List all contact persons",
+   "description": "List all contact persons. List contact persons across all contacts in the organization. [GET /contacts/contactpersons]",
+   "method": "GET",
+   "path": "/contacts/contactpersons",
+   "operation_type": "read",
+   "scope": "ZohoBooks.contacts.READ",
+   "arguments": [],
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_contacts",
+   "title": "List Contacts",
+   "description": "List Contacts. Retrieve a comprehensive list of all contacts with advanced filters. This operation supports multiple search criteria including contact name, company name, address, email, phone, and general text search. You can filter contacts by status (active, inactive, duplicate, CRM) and sort by various fields. The response includes essential contact information, financial data including outstanding amounts and credit limits, and pagination details for efficient data retrieval. [GET /contacts]",
+   "method": "GET",
+   "path": "/contacts",
+   "operation_type": "read",
+   "scope": "ZohoBooks.contacts.READ",
+   "arguments": [
+    {
+     "name": "contact_type",
+     "in": "query",
+     "wire": "contact_type"
+    },
+    {
+     "name": "contact_name",
+     "in": "query",
+     "wire": "contact_name"
+    },
+    {
+     "name": "company_name",
+     "in": "query",
+     "wire": "company_name"
+    },
+    {
+     "name": "first_name",
+     "in": "query",
+     "wire": "first_name"
+    },
+    {
+     "name": "last_name",
+     "in": "query",
+     "wire": "last_name"
+    },
+    {
+     "name": "address",
+     "in": "query",
+     "wire": "address"
+    },
+    {
+     "name": "email",
+     "in": "query",
+     "wire": "email"
+    },
+    {
+     "name": "phone",
+     "in": "query",
+     "wire": "phone"
+    },
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "search_text",
+     "in": "query",
+     "wire": "search_text"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "zcrm_contact_id",
+     "in": "query",
+     "wire": "zcrm_contact_id"
+    },
+    {
+     "name": "zcrm_account_id",
+     "in": "query",
+     "wire": "zcrm_account_id"
+    },
+    {
+     "name": "zcrm_vendor_id",
+     "in": "query",
+     "wire": "zcrm_vendor_id"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "contact_type": {
+      "type": "string",
+      "description": "Search contacts by contact type. Allowed Values: customer, vendor."
+     },
+     "contact_name": {
+      "type": "string",
+      "description": "Search contacts by contact name. Max-length [100] Variants: contact_name_startswith and contact_name_contains. Max-length [100]"
+     },
+     "company_name": {
+      "type": "string",
+      "description": "Search contacts by company name. Max-length [100] Variants: company_name_startswith and company_name_contains"
+     },
+     "first_name": {
+      "type": "string",
+      "description": "Search contacts by first name of the primary contact person. Max-length [100] Variants: first_name_startswith and first_name_contains"
+     },
+     "last_name": {
+      "type": "string",
+      "description": "Search contacts by last name of the primary contact person. Max-length [100] Variants: last_name_startswith and last_name_contains"
+     },
+     "address": {
+      "type": "string",
+      "description": "Search contacts by any of the address fields. Max-length [100] Variants: address_startswith and address_contains"
+     },
+     "email": {
+      "type": "string",
+      "description": "Search contacts by email of the primary contact person. Max-length [100] Variants: email_startswith and email_contains"
+     },
+     "phone": {
+      "type": "string",
+      "description": "Search contacts by phone number of the primary contact person. Max-length [100] Variants: phone_startswith and phone_contains"
+     },
+     "filter_by": {
+      "type": "string",
+      "description": "Filter contacts by status. Allowed Values: Status.All, Status.Active, Status.Inactive, Status.Duplicate, Status.PortalEnabled, Status.PortalDisabled, Invoice.OverDue, Invoice.Unpaid, Status.CreditLimitExceed and Status.Crm"
+     },
+     "search_text": {
+      "type": "string",
+      "description": "Search contacts by contact name or notes. Max-length [100]"
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort contacts. Allowed Values: contact_name, first_name, last_name, email, outstanding_receivable_amount, created_time and last_modified_time"
+     },
+     "zcrm_contact_id": {
+      "type": "string",
+      "description": "CRM Contact ID for the contact. Note: This value is a set of numeric characters."
+     },
+     "zcrm_account_id": {
+      "type": "string",
+      "description": "CRM Account ID for the contact. Note: This value is a set of numeric characters."
+     },
+     "zcrm_vendor_id": {
+      "type": "string",
+      "description": "CRM Vendor ID for the contact. Note: This value is a set of numeric characters."
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_currencies",
+   "title": "List Currencies",
+   "description": "List Currencies. Get list of currencies configured. [GET /settings/currencies]",
+   "method": "GET",
+   "path": "/settings/currencies",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "filter_by": {
+      "type": "string",
+      "description": "Filter currencies excluding base currency. Allowed Values: Currencies.ExcludeBaseCurrency"
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_organizations",
+   "title": "List organizations",
+   "description": "List organizations. Get the list of organizations. [GET /organizations]",
+   "method": "GET",
+   "path": "/organizations",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [],
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_taxes",
+   "title": "List taxes",
+   "description": "List taxes. List of simple and compound taxes with pagination. Note: You have to enable Sales Tax in order to perform tax related operations. [GET /settings/taxes]",
+   "method": "GET",
+   "path": "/settings/taxes",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_users",
+   "title": "List Users",
+   "description": "List Users. Get the list of all users in the organization. [GET /users]",
+   "method": "GET",
+   "path": "/users",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "filter_by": {
+      "type": "string",
+      "description": "Allowed Values: Status.All, Status.Active, Status.Inactive, Status.Invited and Status.Deleted"
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort users. Allowed Values: name, email, user_role and status"
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  }
+ ]
+}

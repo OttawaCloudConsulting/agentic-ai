@@ -1,0 +1,3420 @@
+{
+ "server": "projects-and-time",
+ "title": "Zoho Books: Projects and time",
+ "instructions": "Ties work, time and cost to projects: set up projects and tasks, log and review time, and prepare reviewed time for billing.",
+ "scopes": [
+  "ZohoBooks.projects.CREATE",
+  "ZohoBooks.projects.DELETE",
+  "ZohoBooks.projects.READ",
+  "ZohoBooks.projects.UPDATE",
+  "ZohoBooks.settings.CREATE",
+  "ZohoBooks.settings.DELETE",
+  "ZohoBooks.settings.READ",
+  "ZohoBooks.settings.UPDATE"
+ ],
+ "tools": [
+  {
+   "name": "add_project_comment",
+   "title": "Post comment",
+   "description": "Post comment. Post comment to a project. [POST /projects/{project_id}/comments]",
+   "method": "POST",
+   "path": "/projects/{project_id}/comments",
+   "operation_type": "create",
+   "scope": "ZohoBooks.projects.CREATE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "body": {
+      "required": [
+       "description"
+      ],
+      "type": "object",
+      "properties": {
+       "description": {
+        "description": "Project description. Max-length [500]",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "project_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "add_project_task",
+   "title": "Add a project task",
+   "description": "Add a project task. The project task has been added. [POST /projects/{project_id}/tasks]",
+   "method": "POST",
+   "path": "/projects/{project_id}/tasks",
+   "operation_type": "create",
+   "scope": "ZohoBooks.projects.CREATE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "body": {
+      "required": [
+       "task_name"
+      ],
+      "type": "object",
+      "properties": {
+       "task_name": {
+        "description": "Name of the task.",
+        "type": "string"
+       },
+       "description": {
+        "description": "Description of the project or task.",
+        "type": "string"
+       },
+       "rate": {
+        "description": "Hourly rate for a task.",
+        "type": "integer"
+       },
+       "budget_hours": {
+        "description": "Task budget hours.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "project_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "add_project_user",
+   "title": "Assign users",
+   "description": "Assign users. Assign a users to a project. [POST /projects/{project_id}/users]",
+   "method": "POST",
+   "path": "/projects/{project_id}/users",
+   "operation_type": "create",
+   "scope": "ZohoBooks.projects.CREATE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "body": {
+      "required": [
+       "cost_rate"
+      ],
+      "type": "object",
+      "properties": {
+       "users": {
+        "description": "List of users associated with the project.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "required": [
+          "user_id"
+         ],
+         "properties": {
+          "user_id": {
+           "description": "ID of the user to be added to the project.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "cost_rate": {
+        "type": "number",
+        "description": "Cost rate per hour for the user or task.",
+        "format": "double"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "project_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "add_task",
+   "title": "Add a task",
+   "description": "Add a task [POST /tasks]",
+   "method": "POST",
+   "path": "/tasks",
+   "operation_type": "create",
+   "scope": "ZohoBooks.settings.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "object",
+      "properties": {
+       "task_id": {
+        "description": "ID of the task.",
+        "type": "string"
+       },
+       "owner_ids": {
+        "description": "Comma separated list of owner IDs of the task.",
+        "type": "string"
+       },
+       "owner_id": {
+        "description": "ID of the owner of the task.",
+        "type": "string"
+       },
+       "task_type": {
+        "description": "Type of the task.",
+        "type": "string"
+       },
+       "title": {
+        "description": "Title of the task.",
+        "type": "string"
+       },
+       "due_date": {
+        "description": "Due date of the task.",
+        "type": "string",
+        "format": "date"
+       },
+       "contact_type": {
+        "description": "Type of the contact associated with the task. Allowed values are customer and vendor",
+        "type": "string"
+       },
+       "contact_id": {
+        "description": "ID of the contact associated with the task.",
+        "type": "string"
+       },
+       "can_push": {
+        "description": "Indicates if the task can be sync to client",
+        "type": "boolean"
+       },
+       "related_entity_type": {
+        "description": "Type of the related entity associated with the task.",
+        "type": "string"
+       },
+       "related_entity_id": {
+        "description": "ID of the related entity associated with the task.",
+        "type": "string"
+       },
+       "related_sub_entity_type": {
+        "description": "Type of the related sub entity associated with the task.",
+        "type": "string"
+       },
+       "related_sub_entity_id": {
+        "description": "ID of the related sub entity associated with the task.",
+        "type": "string"
+       },
+       "status": {
+        "description": "Status of the task.",
+        "type": "string"
+       },
+       "billing_type": {
+        "description": "Billing type of the task.",
+        "type": "string"
+       },
+       "is_billable": {
+        "description": "Indicates whether the task is billable.",
+        "type": "boolean"
+       },
+       "task_rate": {
+        "description": "Rate of the task.",
+        "type": "number",
+        "format": "double"
+       },
+       "completion_percentage": {
+        "description": "Completion percentage of the task.",
+        "type": "integer"
+       },
+       "priority": {
+        "description": "Priority of the task. Allowed values are normal, low, high, lowest and highest",
+        "type": "string"
+       },
+       "send_email_notification": {
+        "description": "Indicates whether to send email notification for the task.",
+        "type": "boolean"
+       },
+       "mail_id": {
+        "description": "Email ID to which the notification has to be sent.",
+        "type": "string"
+       },
+       "email_account_type": {
+        "description": "Email account type to which the notification has to be sent.",
+        "type": "string"
+       },
+       "email_folder_id": {
+        "description": "Folder ID of the email account to which the notification has to be sent.",
+        "type": "string"
+       },
+       "email_account_id": {
+        "description": "Email account ID to which the notification has to be sent.",
+        "type": "string"
+       },
+       "mail_attachments": {
+        "description": "List of attachments to be sent along with the email notification.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "attachment_id": {
+           "description": "ID of the attachment to be sent along with the email notification.",
+           "type": "string"
+          },
+          "file_name": {
+           "description": "Name of the file attached to the email notification.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "reminder": {
+        "description": "Details of the reminder set for the task.",
+        "type": "object",
+        "properties": {
+         "remind_before": {
+          "description": "Number of days, months or years before the task due date to send a reminder.",
+          "type": "integer"
+         },
+         "remind_at": {
+          "description": "Specific date to send the reminder.",
+          "type": "string",
+          "format": "date"
+         },
+         "remind_at_formatted": {
+          "description": "Formatted date to send the reminder.",
+          "type": "string"
+         },
+         "remind_type": {
+          "description": "Type of reminder which can be days, months or years.",
+          "type": "string"
+         },
+         "remind_type_formatted": {
+          "description": "Formatted type of reminder which can be days, months or years.",
+          "type": "string"
+         },
+         "alert_type": {
+          "description": "Type of alert for the reminder.",
+          "type": "string"
+         },
+         "alert_type_formatted": {
+          "description": "Formatted type of alert for the reminder.",
+          "type": "string"
+         }
+        }
+       },
+       "task_description": {
+        "description": "Description of the task.",
+        "type": "string"
+       },
+       "custom_fields": {
+        "type": "array",
+        "description": "Custom fields associated with the task.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "customfield_id": {
+           "description": "ID of the custom field.",
+           "type": "string"
+          },
+          "index": {
+           "description": "Index of the custom field.",
+           "type": "integer"
+          },
+          "label": {
+           "description": "Label of the custom field.",
+           "type": "string"
+          },
+          "value": {
+           "description": "Value of the custom field.",
+           "type": "string"
+          },
+          "value_formatted": {
+           "description": "Formatted value of the custom field.",
+           "type": "string"
+          },
+          "api_name": {
+           "description": "Name of the custom field.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "due_after": {
+        "description": "Number of days after which the task is due.",
+        "type": "integer"
+       },
+       "template_id": {
+        "description": "ID of the template used for the task.",
+        "type": "string"
+       },
+       "task_number": {
+        "description": "Unique number assigned to the task.",
+        "type": "string"
+       },
+       "task_number_prefix": {
+        "description": "Prefix of the task number.",
+        "type": "string"
+       },
+       "task_number_suffix": {
+        "description": "Suffix of the task number.",
+        "type": "string"
+       },
+       "recurring_task_id": {
+        "description": "ID of the recurring task.",
+        "type": "string"
+       },
+       "is_sub_task": {
+        "description": "Indicates whether the task is a sub task.",
+        "type": "boolean"
+       },
+       "parent_id": {
+        "description": "ID of the parent task.",
+        "type": "string"
+       },
+       "dependencies": {
+        "description": "List of dependencies for the task.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "dependency_id": {
+           "description": "ID of the dependency.",
+           "type": "string"
+          },
+          "dependency_type": {
+           "description": "Type of the dependency.",
+           "type": "integer"
+          },
+          "depends_on_id": {
+           "description": "ID of the entity on which the current task depends.",
+           "type": "string"
+          },
+          "depends_on_entity_type": {
+           "description": "Type of the entity on which the current task depends.",
+           "type": "integer"
+          }
+         }
+        }
+       },
+       "entity_tags": {
+        "description": "List of tags to be associated with the task.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "description": "Name of the tag.",
+           "type": "string"
+          },
+          "color": {
+           "description": "Color code of the tag.",
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "add_task_attachment",
+   "title": "Add attachment to task",
+   "description": "Add attachment to task. Add attachment to a task. [POST /tasks/{task_id}/attachment]",
+   "method": "POST",
+   "path": "/tasks/{task_id}/attachment",
+   "operation_type": "create",
+   "scope": "ZohoBooks.settings.CREATE",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    },
+    {
+     "name": "attachment",
+     "in": "file",
+     "wire": "attachment"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     },
+     "attachment": {
+      "type": "string",
+      "description": "Local path of the file to upload. The file to be attached.Allowed Extensions: gif, png, jpeg, jpg, bmp, pdf, xls, xlsx, doc, docx, xml, csv, txt, tif and tiff"
+     }
+    },
+    "required": [
+     "task_id"
+    ]
+   }
+  },
+  {
+   "name": "add_task_comment",
+   "title": "Add comment to task",
+   "description": "Add comment to task. Add comment to a task. [POST /tasks/{task_id}/comments]",
+   "method": "POST",
+   "path": "/tasks/{task_id}/comments",
+   "operation_type": "create",
+   "scope": "ZohoBooks.settings.CREATE",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     },
+     "body": {
+      "required": [
+       "description"
+      ],
+      "type": "object",
+      "properties": {
+       "description": {
+        "description": "Description of the comment.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "task_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "clone_project",
+   "title": "Clone project",
+   "description": "Clone project. Cloning a project. [POST /projects/{project_id}/clone]",
+   "method": "POST",
+   "path": "/projects/{project_id}/clone",
+   "operation_type": "create",
+   "scope": "ZohoBooks.projects.CREATE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "body": {
+      "required": [
+       "project_name"
+      ],
+      "type": "object",
+      "properties": {
+       "project_name": {
+        "description": "Name of the project. Max-length [100]",
+        "type": "string"
+       },
+       "description": {
+        "description": "Project description. Max-length [500]",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "project_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "create_project",
+   "title": "Create a project",
+   "description": "Create a project [POST /projects]",
+   "method": "POST",
+   "path": "/projects",
+   "operation_type": "create",
+   "scope": "ZohoBooks.projects.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "required": [
+       "project_name",
+       "customer_id",
+       "billing_type",
+       "user_id"
+      ],
+      "type": "object",
+      "properties": {
+       "project_name": {
+        "description": "Name of the project. Max-length [100]",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the customer.",
+        "type": "string"
+       },
+       "currency_id": {
+        "type": "string",
+        "description": "The currency id of the currency"
+       },
+       "description": {
+        "description": "Project description. Max-length [500]",
+        "type": "string"
+       },
+       "billing_type": {
+        "description": "The way you bill your customer. Allowed Values: fixed_cost_for_project, based_on_project_hours, based_on_staff_hours and based_on_task_hours",
+        "type": "string"
+       },
+       "rate": {
+        "description": "Hourly rate for a task.",
+        "type": "string"
+       },
+       "budget_type": {
+        "description": "The way you budget. Allowed Values: total_project_cost, total_project_hours, hours_per_task and hours_per_staff",
+        "type": "string"
+       },
+       "budget_hours": {
+        "description": "Task budget hours",
+        "type": "string"
+       },
+       "budget_amount": {
+        "description": "Give value, if you are estimating total project revenue budget.",
+        "type": "string"
+       },
+       "cost_budget_amount": {
+        "description": "Budgeted Cost to complete this project",
+        "type": "number",
+        "format": "double"
+       },
+       "user_id": {
+        "description": "ID of the user to be added to the project.",
+        "type": "string"
+       },
+       "tasks": {
+        "type": "array",
+        "description": "List of tasks associated with the project",
+        "items": {
+         "type": "object",
+         "required": [
+          "task_name"
+         ],
+         "properties": {
+          "task_name": {
+           "description": "Name of the task. Max-length [100]",
+           "type": "string"
+          },
+          "description": {
+           "description": "Task description. Max-length [500]",
+           "type": "string"
+          },
+          "rate": {
+           "description": "Hourly rate of a task.",
+           "type": "string"
+          },
+          "budget_hours": {
+           "description": "Task budgeting.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "users": {
+        "type": "array",
+        "description": "List of users associated with the project",
+        "items": {
+         "type": "object",
+         "properties": {
+          "user_id": {
+           "description": "ID of the user to be added to the project.",
+           "type": "string"
+          },
+          "is_current_user": {
+           "description": "Whether the user is the currently logged-in user.",
+           "type": "boolean"
+          },
+          "user_name": {
+           "description": "Name of the user. Max-length [200]",
+           "type": "string"
+          },
+          "email": {
+           "description": "Email of the user. Max-length [100]",
+           "type": "string"
+          },
+          "user_role": {
+           "description": "Role to be assigned. Allowed Values: staff, admin and timesheetstaff",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "description": "Status of the project"
+          },
+          "rate": {
+           "description": "Hourly rate for a task.",
+           "type": "string"
+          },
+          "budget_hours": {
+           "description": "Task budget hours",
+           "type": "string"
+          },
+          "total_hours": {
+           "description": "Total hours spent on the project or task.",
+           "type": "string"
+          },
+          "billed_hours": {
+           "description": "Hours billed to the client.",
+           "type": "string"
+          },
+          "un_billed_hours": {
+           "description": "Hours not yet billed to the client.",
+           "type": "string"
+          },
+          "cost_rate": {
+           "description": "Cost rate per hour for the user or task.",
+           "type": "number",
+           "format": "double"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "create_time_entries",
+   "title": "Log time entries",
+   "description": "Log time entries. Logging time entries. [POST /projects/timeentries]",
+   "method": "POST",
+   "path": "/projects/timeentries",
+   "operation_type": "create",
+   "scope": "ZohoBooks.projects.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "required": [
+       "project_id",
+       "task_id",
+       "user_id",
+       "log_date"
+      ],
+      "type": "object",
+      "properties": {
+       "project_id": {
+        "description": "ID of the project.",
+        "type": "string"
+       },
+       "task_id": {
+        "description": "ID of the task.",
+        "type": "string"
+       },
+       "user_id": {
+        "description": "ID of the user.",
+        "type": "string"
+       },
+       "log_date": {
+        "description": "Date on which the user spent on the task. Date-Format [HH:mm]",
+        "type": "string"
+       },
+       "log_time": {
+        "description": "Time the user spent on this task. Either send this attribute or begin and end time attributes. Time-Format [HH:mm]",
+        "type": "string"
+       },
+       "begin_time": {
+        "description": "Time the user started working on this task. Time-Format [HH:mm]",
+        "type": "string"
+       },
+       "end_time": {
+        "description": "Time the user stopped working on this task. Time-Format [HH:mm]",
+        "type": "string"
+       },
+       "is_billable": {
+        "description": "Whether it is billable or not.",
+        "type": "boolean"
+       },
+       "notes": {
+        "description": "Description of the work done. Max-length [500]",
+        "type": "string"
+       },
+       "start_timer": {
+        "description": "Start timer.",
+        "type": "string"
+       },
+       "cost_rate": {
+        "description": "Hourly cost rate",
+        "type": "number",
+        "format": "double"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "delete_project",
+   "title": "Delete project",
+   "description": "Delete project. Deleting a existing project. [DELETE /projects/{project_id}]",
+   "method": "DELETE",
+   "path": "/projects/{project_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.projects.DELETE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_project_comment",
+   "title": "Delete comment",
+   "description": "Delete comment. Deleting a comment. [DELETE /projects/{project_id}/comments/{comment_id}]",
+   "method": "DELETE",
+   "path": "/projects/{project_id}/comments/{comment_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.projects.DELETE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "comment_id",
+     "in": "path",
+     "wire": "comment_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "comment_id": {
+      "type": "string",
+      "description": "Unique identifier of the comment."
+     }
+    },
+    "required": [
+     "project_id",
+     "comment_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_project_task",
+   "title": "Delete project Task",
+   "description": "Delete project Task. Delete a task added to a project. [DELETE /projects/{project_id}/tasks/{task_id}]",
+   "method": "DELETE",
+   "path": "/projects/{project_id}/tasks/{task_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.projects.DELETE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     }
+    },
+    "required": [
+     "project_id",
+     "task_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_project_user",
+   "title": "Delete user",
+   "description": "Delete user. Remove user from a project. [DELETE /projects/{project_id}/users/{user_id}]",
+   "method": "DELETE",
+   "path": "/projects/{project_id}/users/{user_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.projects.DELETE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "user_id",
+     "in": "path",
+     "wire": "user_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "user_id": {
+      "type": "string",
+      "description": "Unique identifier of the user."
+     }
+    },
+    "required": [
+     "project_id",
+     "user_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_task",
+   "title": "Delete a tasks",
+   "description": "Delete a tasks [DELETE /tasks/{task_id}]",
+   "method": "DELETE",
+   "path": "/tasks/{task_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.settings.DELETE",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     }
+    },
+    "required": [
+     "task_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_task_comment",
+   "title": "Delete comment of task",
+   "description": "Delete comment of task. Delete a comment of a task. [DELETE /tasks/{task_id}/comments/{comment_id}]",
+   "method": "DELETE",
+   "path": "/tasks/{task_id}/comments/{comment_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.settings.DELETE",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    },
+    {
+     "name": "comment_id",
+     "in": "path",
+     "wire": "comment_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     },
+     "comment_id": {
+      "type": "string",
+      "description": "Unique identifier of the comment associated with the task."
+     }
+    },
+    "required": [
+     "task_id",
+     "comment_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_task_document",
+   "title": "Delete document of task",
+   "description": "Delete document of task. Delete a document of a task. [DELETE /tasks/{task_id}/documents/{document_id}]",
+   "method": "DELETE",
+   "path": "/tasks/{task_id}/documents/{document_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.settings.DELETE",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "wire": "document_id"
+    },
+    {
+     "name": "un_associate",
+     "in": "query",
+     "wire": "un_associate"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     },
+     "document_id": {
+      "type": "string",
+      "description": "Unique identifier of the document attached to the task."
+     },
+     "un_associate": {
+      "type": "boolean",
+      "description": "Indicates whether the document should be unassociated from the task. Allowed values are true and false."
+     }
+    },
+    "required": [
+     "task_id",
+     "document_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_tasks",
+   "title": "Delete tasks",
+   "description": "Delete tasks [DELETE /tasks]",
+   "method": "DELETE",
+   "path": "/tasks",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.settings.DELETE",
+   "arguments": [
+    {
+     "name": "task_ids",
+     "in": "query",
+     "wire": "task_ids"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_ids": {
+      "type": "string",
+      "description": "Comma separated list of task IDs to be deleted."
+     }
+    },
+    "required": [
+     "task_ids"
+    ]
+   }
+  },
+  {
+   "name": "delete_time_entry",
+   "title": "Delete time entry",
+   "description": "Delete time entry. Deleting a logged time entry. [DELETE /projects/timeentries/{time_entry_id}]",
+   "method": "DELETE",
+   "path": "/projects/timeentries/{time_entry_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.projects.DELETE",
+   "arguments": [
+    {
+     "name": "time_entry_id",
+     "in": "path",
+     "wire": "time_entry_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "time_entry_id": {
+      "type": "string",
+      "description": "Unique identifier of the time entry."
+     }
+    },
+    "required": [
+     "time_entry_id"
+    ]
+   }
+  },
+  {
+   "name": "get_project",
+   "title": "Get a project",
+   "description": "Get a project. Get the details of a project. [GET /projects/{project_id}]",
+   "method": "GET",
+   "path": "/projects/{project_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.projects.READ",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   }
+  },
+  {
+   "name": "get_project_task",
+   "title": "Get a project task",
+   "description": "Get a project task. Get the details of a project task. [GET /projects/{project_id}/tasks/{task_id}]",
+   "method": "GET",
+   "path": "/projects/{project_id}/tasks/{task_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.projects.READ",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     }
+    },
+    "required": [
+     "project_id",
+     "task_id"
+    ]
+   }
+  },
+  {
+   "name": "get_project_user",
+   "title": "Get a Project User",
+   "description": "Get a Project User. Get details of a user in project. [GET /projects/{project_id}/users/{user_id}]",
+   "method": "GET",
+   "path": "/projects/{project_id}/users/{user_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.projects.READ",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "user_id",
+     "in": "path",
+     "wire": "user_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "user_id": {
+      "type": "string",
+      "description": "Unique identifier of the user."
+     }
+    },
+    "required": [
+     "project_id",
+     "user_id"
+    ]
+   }
+  },
+  {
+   "name": "get_task",
+   "title": "Get a task",
+   "description": "Get a task [GET /tasks/{task_id}]",
+   "method": "GET",
+   "path": "/tasks/{task_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     }
+    },
+    "required": [
+     "task_id"
+    ]
+   }
+  },
+  {
+   "name": "get_task_document",
+   "title": "Get document of task",
+   "description": "Get document of task. Get a document of a task. [GET /tasks/{task_id}/documents/{document_id}]",
+   "method": "GET",
+   "path": "/tasks/{task_id}/documents/{document_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "wire": "document_id"
+    },
+    {
+     "name": "image_size",
+     "in": "query",
+     "wire": "image_size"
+    },
+    {
+     "name": "inline",
+     "in": "query",
+     "wire": "inline"
+    },
+    {
+     "name": "print",
+     "in": "query",
+     "wire": "print"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     },
+     "document_id": {
+      "type": "string",
+      "description": "Unique identifier of the document attached to the task."
+     },
+     "image_size": {
+      "type": "string",
+      "description": "Size of the image to be fetched. Allowed values are xlarge, large, small and tiny."
+     },
+     "inline": {
+      "type": "boolean",
+      "description": "Indicate whether the document should be displayed inline. Allowed values are true and false."
+     },
+     "print": {
+      "type": "boolean",
+      "description": "Indicates whether the document should be printed. Allowed values are true and false."
+     }
+    },
+    "required": [
+     "task_id",
+     "document_id"
+    ]
+   }
+  },
+  {
+   "name": "get_time_entry",
+   "title": "Get a time entry",
+   "description": "Get a time entry. Get details of a time entry. [GET /projects/timeentries/{time_entry_id}]",
+   "method": "GET",
+   "path": "/projects/timeentries/{time_entry_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.projects.READ",
+   "arguments": [
+    {
+     "name": "time_entry_id",
+     "in": "path",
+     "wire": "time_entry_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "time_entry_id": {
+      "type": "string",
+      "description": "Unique identifier of the time entry."
+     }
+    },
+    "required": [
+     "time_entry_id"
+    ]
+   }
+  },
+  {
+   "name": "invite_project_user",
+   "title": "Invite user",
+   "description": "Invite user. Invite and user to the project. [POST /projects/{project_id}/users/invite]",
+   "method": "POST",
+   "path": "/projects/{project_id}/users/invite",
+   "operation_type": "create",
+   "scope": "ZohoBooks.projects.CREATE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "body": {
+      "required": [
+       "user_name",
+       "email"
+      ],
+      "type": "object",
+      "properties": {
+       "user_name": {
+        "description": "Name of the user. Max-length [200]",
+        "type": "string"
+       },
+       "email": {
+        "description": "Email of the user. Max-length [100]",
+        "type": "string"
+       },
+       "user_role": {
+        "description": "Role to be assigned. Allowed Values: staff, admin and timesheetstaff",
+        "type": "string"
+       },
+       "rate": {
+        "description": "Hourly rate for a task.",
+        "type": "string"
+       },
+       "budget_hours": {
+        "description": "Task budget hours.",
+        "type": "string"
+       },
+       "cost_rate": {
+        "description": "Cost rate per hour for the user or task.",
+        "type": "number",
+        "format": "double"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "project_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "list_project_comments",
+   "title": "List comments",
+   "description": "List comments. Get comments for a project. [GET /projects/{project_id}/comments]",
+   "method": "GET",
+   "path": "/projects/{project_id}/comments",
+   "operation_type": "read",
+   "scope": "ZohoBooks.projects.READ",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   }
+  },
+  {
+   "name": "list_project_invoices",
+   "title": "List invoices",
+   "description": "List invoices. Lists invoices created for this project. [GET /projects/{project_id}/invoices]",
+   "method": "GET",
+   "path": "/projects/{project_id}/invoices",
+   "operation_type": "read",
+   "scope": "ZohoBooks.projects.READ",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort invoices raised. Allowed Values: invoice_number, date, total, balance and created_time"
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   }
+  },
+  {
+   "name": "list_project_tasks",
+   "title": "List project tasks",
+   "description": "List project tasks. Get list of tasks added to a project. [GET /projects/{project_id}/tasks]",
+   "method": "GET",
+   "path": "/projects/{project_id}/tasks",
+   "operation_type": "read",
+   "scope": "ZohoBooks.projects.READ",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   }
+  },
+  {
+   "name": "list_project_users",
+   "title": "List Users",
+   "description": "List Users. Get list of users associated with a project. [GET /projects/{project_id}/users]",
+   "method": "GET",
+   "path": "/projects/{project_id}/users",
+   "operation_type": "read",
+   "scope": "ZohoBooks.projects.READ",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   }
+  },
+  {
+   "name": "list_projects",
+   "title": "List projects",
+   "description": "List projects. List all projects with pagination. [GET /projects]",
+   "method": "GET",
+   "path": "/projects",
+   "operation_type": "read",
+   "scope": "ZohoBooks.projects.READ",
+   "arguments": [
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "customer_id",
+     "in": "query",
+     "wire": "customer_id"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "filter_by": {
+      "type": "string",
+      "description": "Filter projects by any status. Allowed Values: Status.All, Status.Active and Status.Inactive"
+     },
+     "customer_id": {
+      "type": "string",
+      "description": "Search projects by customer id."
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort projects. Allowed Values: project_name, customer_name, rate and created_time"
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_task_comments",
+   "title": "List comments of task",
+   "description": "List comments of task. List comments of a task. [GET /tasks/{task_id}/comments]",
+   "method": "GET",
+   "path": "/tasks/{task_id}/comments",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     }
+    },
+    "required": [
+     "task_id"
+    ]
+   }
+  },
+  {
+   "name": "list_tasks",
+   "title": "List tasks",
+   "description": "List tasks. List a task. [GET /tasks]",
+   "method": "GET",
+   "path": "/tasks",
+   "operation_type": "read",
+   "scope": "ZohoBooks.settings.READ",
+   "arguments": [
+    {
+     "name": "entity_id",
+     "in": "query",
+     "wire": "entity_id"
+    },
+    {
+     "name": "sub_entity_id",
+     "in": "query",
+     "wire": "sub_entity_id"
+    },
+    {
+     "name": "owner_id",
+     "in": "query",
+     "wire": "owner_id"
+    },
+    {
+     "name": "contact_id",
+     "in": "query",
+     "wire": "contact_id"
+    },
+    {
+     "name": "client_id",
+     "in": "query",
+     "wire": "client_id"
+    },
+    {
+     "name": "status",
+     "in": "query",
+     "wire": "status"
+    },
+    {
+     "name": "parent_status",
+     "in": "query",
+     "wire": "parent_status"
+    },
+    {
+     "name": "search_text",
+     "in": "query",
+     "wire": "search_text"
+    },
+    {
+     "name": "priority",
+     "in": "query",
+     "wire": "priority"
+    },
+    {
+     "name": "entity_type",
+     "in": "query",
+     "wire": "entity_type"
+    },
+    {
+     "name": "title",
+     "in": "query",
+     "wire": "title"
+    },
+    {
+     "name": "task_description",
+     "in": "query",
+     "wire": "task_description"
+    },
+    {
+     "name": "is_overdue",
+     "in": "query",
+     "wire": "is_overdue"
+    },
+    {
+     "name": "created_by",
+     "in": "query",
+     "wire": "created_by"
+    },
+    {
+     "name": "is_accountant_task",
+     "in": "query",
+     "wire": "is_accountant_task"
+    },
+    {
+     "name": "contact_ids",
+     "in": "query",
+     "wire": "contact_ids"
+    },
+    {
+     "name": "client_ids",
+     "in": "query",
+     "wire": "client_ids"
+    },
+    {
+     "name": "owner_ids",
+     "in": "query",
+     "wire": "owner_ids"
+    },
+    {
+     "name": "date_start",
+     "in": "query",
+     "wire": "date_start"
+    },
+    {
+     "name": "date_end",
+     "in": "query",
+     "wire": "date_end"
+    },
+    {
+     "name": "task_number",
+     "in": "query",
+     "wire": "task_number"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "entity_id": {
+      "type": "string",
+      "description": "Search tasks by entity ID."
+     },
+     "sub_entity_id": {
+      "type": "string",
+      "description": "Search tasks by sub entity ID."
+     },
+     "owner_id": {
+      "type": "string",
+      "description": "Search tasks by owner ID."
+     },
+     "contact_id": {
+      "type": "string",
+      "description": "Search tasks by contact ID."
+     },
+     "client_id": {
+      "type": "string",
+      "description": "Search tasks by client ID."
+     },
+     "status": {
+      "type": "string",
+      "description": "Search tasks by status. Allowed values are open, ongoing, yet_to_started, in_progress, completed, deferred, waiting_for_input and any custom status"
+     },
+     "parent_status": {
+      "type": "string",
+      "description": "Search tasks by parent status. Allowed formats are parent_status, parent_status_equal and parent_status_not_equal. Allowed values are open, ongoing and completed"
+     },
+     "search_text": {
+      "type": "string",
+      "description": "Search tasks based on a search text."
+     },
+     "priority": {
+      "type": "string",
+      "description": "Search tasks by priority of the task. Allowed values are normal, low, high, lowest and highest."
+     },
+     "entity_type": {
+      "type": "string",
+      "description": "Search tasks by entity type."
+     },
+     "title": {
+      "type": "string",
+      "description": "Search tasks by their title."
+     },
+     "task_description": {
+      "type": "string",
+      "description": "Search tasks their description."
+     },
+     "is_overdue": {
+      "type": "string",
+      "description": "Filter overdue tasks."
+     },
+     "created_by": {
+      "type": "string",
+      "description": "Search tasks by the person who created them."
+     },
+     "is_accountant_task": {
+      "type": "string",
+      "description": "Filter accountant tasks."
+     },
+     "contact_ids": {
+      "type": "string",
+      "description": "Search tasks by contact IDs separated by comma."
+     },
+     "client_ids": {
+      "type": "string",
+      "description": "Search tasks by client IDs separated by comma."
+     },
+     "owner_ids": {
+      "type": "string",
+      "description": "Search tasks by owner IDs separated by comma."
+     },
+     "date_start": {
+      "type": "string",
+      "description": "Search tasks by start date."
+     },
+     "date_end": {
+      "type": "string",
+      "description": "Search tasks by end date."
+     },
+     "task_number": {
+      "type": "string",
+      "description": "Search tasks by task number."
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort tasks. Allowed values are owner_name, contact_name, client_name, due_date, title, created_time, completion_percentage and task_number"
+     },
+     "filter_by": {
+      "type": "string",
+      "description": "Filter tasks by status. Allowed values are TaskStatus.All, TaskStatus.Overdue, TaskStatus.InProgress, TaskStatus.Completed, TaskStatus.YetToStarted, TaskStatus.MyPending, TaskStatus.DueToday, TaskStatus.PriorityOverdue and TaskStatus.Unassigned"
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_time_entries",
+   "title": "List time entries",
+   "description": "List time entries. List all time entries with pagination. [GET /projects/timeentries]",
+   "method": "GET",
+   "path": "/projects/timeentries",
+   "operation_type": "read",
+   "scope": "ZohoBooks.projects.READ",
+   "arguments": [
+    {
+     "name": "from_date",
+     "in": "query",
+     "wire": "from_date"
+    },
+    {
+     "name": "to_date",
+     "in": "query",
+     "wire": "to_date"
+    },
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "project_id",
+     "in": "query",
+     "wire": "project_id"
+    },
+    {
+     "name": "user_id",
+     "in": "query",
+     "wire": "user_id"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "from_date": {
+      "type": "string",
+      "description": "Date from which the time entries logged to be fetched"
+     },
+     "to_date": {
+      "type": "string",
+      "description": "Date up to which the time entries logged to be fetched"
+     },
+     "filter_by": {
+      "type": "string",
+      "description": "Filter time entries by date and status. Allowed Values: Date.All, Date.Today, Date.ThisWeek, Date.ThisMonth, Date.ThisQuarter, Date.ThisYear, Date.PreviousDay, Date.PreviousWeek, Date.PreviousMonth, Date.PreviousQuarter, Date.PreviousYear, Date.CustomDate, Status.Unbilled and Status.Invoiced"
+     },
+     "project_id": {
+      "type": "string",
+      "description": "Search time entries by project_id."
+     },
+     "user_id": {
+      "type": "string",
+      "description": "Search time entries by user_id."
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort time entries. Allowed Values: project_name, task_name, user_name, log_date, timer_started_at and customer_name"
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "mark_project_active",
+   "title": "Activate project",
+   "description": "Activate project. Mark project as active. [POST /projects/{project_id}/active]",
+   "method": "POST",
+   "path": "/projects/{project_id}/active",
+   "operation_type": "update",
+   "scope": "ZohoBooks.projects.CREATE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   }
+  },
+  {
+   "name": "mark_project_inactive",
+   "title": "Inactivate a project",
+   "description": "Inactivate a project. Marking a project as inactive. [POST /projects/{project_id}/inactive]",
+   "method": "POST",
+   "path": "/projects/{project_id}/inactive",
+   "operation_type": "update",
+   "scope": "ZohoBooks.projects.CREATE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     }
+    },
+    "required": [
+     "project_id"
+    ]
+   }
+  },
+  {
+   "name": "mark_task_as_completed",
+   "title": "Mark task as completed",
+   "description": "Mark task as completed. Mark a task as completed. [POST /tasks/{task_id}/markascompleted]",
+   "method": "POST",
+   "path": "/tasks/{task_id}/markascompleted",
+   "operation_type": "update",
+   "scope": "ZohoBooks.settings.CREATE",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     }
+    },
+    "required": [
+     "task_id"
+    ]
+   }
+  },
+  {
+   "name": "mark_task_as_ongoing",
+   "title": "Mark task as ongoing",
+   "description": "Mark task as ongoing. Mark a task as ongoing. [POST /tasks/{task_id}/markasongoing]",
+   "method": "POST",
+   "path": "/tasks/{task_id}/markasongoing",
+   "operation_type": "update",
+   "scope": "ZohoBooks.settings.CREATE",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     }
+    },
+    "required": [
+     "task_id"
+    ]
+   }
+  },
+  {
+   "name": "mark_task_as_open",
+   "title": "Mark task as open",
+   "description": "Mark task as open. Mark a task as open. [POST /tasks/{task_id}/markasopen]",
+   "method": "POST",
+   "path": "/tasks/{task_id}/markasopen",
+   "operation_type": "update",
+   "scope": "ZohoBooks.settings.CREATE",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     }
+    },
+    "required": [
+     "task_id"
+    ]
+   }
+  },
+  {
+   "name": "update_a_task",
+   "title": "Update a tasks",
+   "description": "Update a tasks [PUT /tasks/{task_id}]",
+   "method": "PUT",
+   "path": "/tasks/{task_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.settings.UPDATE",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "task_id": {
+        "description": "ID of the task.",
+        "type": "string"
+       },
+       "owner_ids": {
+        "description": "Comma separated list of owner IDs of the task.",
+        "type": "string"
+       },
+       "owner_id": {
+        "description": "ID of the owner of the task.",
+        "type": "string"
+       },
+       "task_type": {
+        "description": "Type of the task.",
+        "type": "string"
+       },
+       "title": {
+        "description": "Title of the task.",
+        "type": "string"
+       },
+       "due_date": {
+        "description": "Due date of the task.",
+        "type": "string",
+        "format": "date"
+       },
+       "contact_type": {
+        "description": "Type of the contact associated with the task. Allowed values are customer and vendor",
+        "type": "string"
+       },
+       "contact_id": {
+        "description": "ID of the contact associated with the task.",
+        "type": "string"
+       },
+       "can_push": {
+        "description": "Indicates if the task can be sync to client",
+        "type": "boolean"
+       },
+       "related_entity_type": {
+        "description": "Type of the related entity associated with the task.",
+        "type": "string"
+       },
+       "related_entity_id": {
+        "description": "ID of the related entity associated with the task.",
+        "type": "string"
+       },
+       "related_sub_entity_type": {
+        "description": "Type of the related sub entity associated with the task.",
+        "type": "string"
+       },
+       "related_sub_entity_id": {
+        "description": "ID of the related sub entity associated with the task.",
+        "type": "string"
+       },
+       "status": {
+        "description": "Status of the task.",
+        "type": "string"
+       },
+       "billing_type": {
+        "description": "Billing type of the task.",
+        "type": "string"
+       },
+       "is_billable": {
+        "description": "Indicates whether the task is billable.",
+        "type": "boolean"
+       },
+       "task_rate": {
+        "description": "Rate of the task.",
+        "type": "number",
+        "format": "double"
+       },
+       "completion_percentage": {
+        "description": "Completion percentage of the task.",
+        "type": "integer"
+       },
+       "priority": {
+        "description": "Priority of the task. Allowed values are normal, low, high, lowest and highest",
+        "type": "string"
+       },
+       "send_email_notification": {
+        "description": "Indicates whether to send email notification for the task.",
+        "type": "boolean"
+       },
+       "mail_id": {
+        "description": "Email ID to which the notification has to be sent.",
+        "type": "string"
+       },
+       "email_account_type": {
+        "description": "Email account type to which the notification has to be sent.",
+        "type": "string"
+       },
+       "email_folder_id": {
+        "description": "Folder ID of the email account to which the notification has to be sent.",
+        "type": "string"
+       },
+       "email_account_id": {
+        "description": "Email account ID to which the notification has to be sent.",
+        "type": "string"
+       },
+       "mail_attachments": {
+        "description": "List of attachments to be sent along with the email notification.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "attachment_id": {
+           "description": "ID of the attachment to be sent along with the email notification.",
+           "type": "string"
+          },
+          "file_name": {
+           "description": "Name of the file attached to the email notification.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "reminder": {
+        "description": "Details of the reminder set for the task.",
+        "type": "object",
+        "properties": {
+         "remind_before": {
+          "description": "Number of days, months or years before the task due date to send a reminder.",
+          "type": "integer"
+         },
+         "remind_at": {
+          "description": "Specific date to send the reminder.",
+          "type": "string",
+          "format": "date"
+         },
+         "remind_at_formatted": {
+          "description": "Formatted date to send the reminder.",
+          "type": "string"
+         },
+         "remind_type": {
+          "description": "Type of reminder which can be days, months or years.",
+          "type": "string"
+         },
+         "remind_type_formatted": {
+          "description": "Formatted type of reminder which can be days, months or years.",
+          "type": "string"
+         },
+         "alert_type": {
+          "description": "Type of alert for the reminder.",
+          "type": "string"
+         },
+         "alert_type_formatted": {
+          "description": "Formatted type of alert for the reminder.",
+          "type": "string"
+         }
+        }
+       },
+       "task_description": {
+        "description": "Description of the task.",
+        "type": "string"
+       },
+       "custom_fields": {
+        "type": "array",
+        "description": "List of custom fields associated with the task",
+        "items": {
+         "type": "object",
+         "properties": {
+          "customfield_id": {
+           "description": "ID of the custom field.",
+           "type": "string"
+          },
+          "index": {
+           "description": "Index of the custom field.",
+           "type": "integer"
+          },
+          "label": {
+           "description": "Label of the custom field.",
+           "type": "string"
+          },
+          "value": {
+           "description": "Value of the custom field.",
+           "type": "string"
+          },
+          "value_formatted": {
+           "description": "Formatted value of the custom field.",
+           "type": "string"
+          },
+          "api_name": {
+           "description": "Name of the custom field.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "due_after": {
+        "description": "Number of days after which the task is due.",
+        "type": "integer"
+       },
+       "template_id": {
+        "description": "ID of the template used for the task.",
+        "type": "string"
+       },
+       "task_number": {
+        "description": "Unique number assigned to the task.",
+        "type": "string"
+       },
+       "task_number_prefix": {
+        "description": "Prefix of the task number.",
+        "type": "string"
+       },
+       "task_number_suffix": {
+        "description": "Suffix of the task number.",
+        "type": "string"
+       },
+       "recurring_task_id": {
+        "description": "ID of the recurring task.",
+        "type": "string"
+       },
+       "is_sub_task": {
+        "description": "Indicates whether the task is a sub task.",
+        "type": "boolean"
+       },
+       "parent_id": {
+        "description": "ID of the parent task.",
+        "type": "string"
+       },
+       "dependencies": {
+        "description": "List of dependencies for the task.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "dependency_id": {
+           "description": "ID of the dependency.",
+           "type": "string"
+          },
+          "dependency_type": {
+           "description": "Type of the dependency.",
+           "type": "integer"
+          },
+          "depends_on_id": {
+           "description": "ID of the entity on which the current task depends.",
+           "type": "string"
+          },
+          "depends_on_entity_type": {
+           "description": "Type of the entity on which the current task depends.",
+           "type": "integer"
+          }
+         }
+        }
+       },
+       "entity_tags": {
+        "description": "List of tags to be associated with the task.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "description": "Name of the tag.",
+           "type": "string"
+          },
+          "color": {
+           "description": "Color code of the tag.",
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "task_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_percentage_task",
+   "title": "Update completed percentage",
+   "description": "Update completed percentage. Update completed percentage of a task. [POST /tasks/{task_id}/percentage]",
+   "method": "POST",
+   "path": "/tasks/{task_id}/percentage",
+   "operation_type": "update",
+   "scope": "ZohoBooks.settings.CREATE",
+   "arguments": [
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     },
+     "body": {
+      "required": [
+       "completion_percentage"
+      ],
+      "type": "object",
+      "properties": {
+       "completion_percentage": {
+        "description": "Completion percentage of the task.",
+        "type": "integer"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "task_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_project",
+   "title": "Update project",
+   "description": "Update project. Update details of a project. [PUT /projects/{project_id}]",
+   "method": "PUT",
+   "path": "/projects/{project_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.projects.UPDATE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "body": {
+      "required": [
+       "project_name",
+       "customer_id",
+       "billing_type",
+       "user_id"
+      ],
+      "type": "object",
+      "properties": {
+       "project_name": {
+        "description": "Name of the project. Max-length [100]",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the customer.",
+        "type": "string"
+       },
+       "currency_id": {
+        "type": "string",
+        "description": "The currency id of the currency"
+       },
+       "description": {
+        "description": "Project description. Max-length [500]",
+        "type": "string"
+       },
+       "billing_type": {
+        "description": "The way you bill your customer. Allowed Values: fixed_cost_for_project, based_on_project_hours, based_on_staff_hours and based_on_task_hours",
+        "type": "string"
+       },
+       "rate": {
+        "description": "Hourly rate for a task.",
+        "type": "string"
+       },
+       "budget_type": {
+        "description": "The way you budget. Allowed Values: total_project_cost, total_project_hours, hours_per_task and hours_per_staff",
+        "type": "string"
+       },
+       "budget_hours": {
+        "description": "Task budget hours",
+        "type": "string"
+       },
+       "budget_amount": {
+        "description": "Give value, if you are estimating total project revenue.",
+        "type": "string"
+       },
+       "cost_budget_amount": {
+        "description": "Budgeted Cost to complete this project",
+        "type": "number",
+        "format": "double"
+       },
+       "user_id": {
+        "description": "ID of the user to be added to the project.",
+        "type": "string"
+       },
+       "tasks": {
+        "type": "array",
+        "description": "List of tasks associated with the project",
+        "items": {
+         "type": "object",
+         "required": [
+          "task_name"
+         ],
+         "properties": {
+          "task_name": {
+           "description": "Name of the task. Max-length [100]",
+           "type": "string"
+          },
+          "description": {
+           "description": "Task description. Max-length [500]",
+           "type": "string"
+          },
+          "rate": {
+           "description": "Hourly rate of a task.",
+           "type": "string"
+          },
+          "budget_hours": {
+           "description": "Task budgeting.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "users": {
+        "type": "array",
+        "description": "List of users associated with the project",
+        "items": {
+         "type": "object",
+         "properties": {
+          "user_id": {
+           "description": "ID of the user to be added to the project.",
+           "type": "string"
+          },
+          "is_current_user": {
+           "description": "Whether the user is the currently logged-in user.",
+           "type": "boolean"
+          },
+          "user_name": {
+           "description": "Name of the user. Max-length [200]",
+           "type": "string"
+          },
+          "email": {
+           "description": "Email of the user. Max-length [100]",
+           "type": "string"
+          },
+          "user_role": {
+           "description": "Role to be assigned. Allowed Values: staff, admin and timesheetstaff",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "description": "Status of the project"
+          },
+          "rate": {
+           "description": "Hourly rate for a task.",
+           "type": "string"
+          },
+          "budget_hours": {
+           "description": "Task budget hours",
+           "type": "string"
+          },
+          "total_hours": {
+           "description": "Total hours spent on the project or task.",
+           "type": "string"
+          },
+          "billed_hours": {
+           "description": "Hours billed to the client.",
+           "type": "string"
+          },
+          "un_billed_hours": {
+           "description": "Hours not yet billed to the client.",
+           "type": "string"
+          },
+          "cost_rate": {
+           "description": "Cost rate per hour for the user or task.",
+           "type": "number",
+           "format": "double"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "project_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_project_task",
+   "title": "Update a project task",
+   "description": "Update a project task. Update the details of a project task. [PUT /projects/{project_id}/tasks/{task_id}]",
+   "method": "PUT",
+   "path": "/projects/{project_id}/tasks/{task_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.projects.UPDATE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "task_id",
+     "in": "path",
+     "wire": "task_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "task_id": {
+      "type": "string",
+      "description": "Unique identifier of the task."
+     },
+     "body": {
+      "required": [
+       "task_name"
+      ],
+      "type": "object",
+      "properties": {
+       "task_name": {
+        "description": "Name of the task.",
+        "type": "string"
+       },
+       "description": {
+        "description": "Description of the project or task.",
+        "type": "string"
+       },
+       "rate": {
+        "description": "Rate for the task or user in the project.",
+        "type": "number",
+        "format": "float"
+       },
+       "budget_hours": {
+        "description": "Task budget hours.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "project_id",
+     "task_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_project_user",
+   "title": "Update user",
+   "description": "Update user. Update details of a user. [PUT /projects/{project_id}/users/{user_id}]",
+   "method": "PUT",
+   "path": "/projects/{project_id}/users/{user_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.projects.UPDATE",
+   "arguments": [
+    {
+     "name": "project_id",
+     "in": "path",
+     "wire": "project_id"
+    },
+    {
+     "name": "user_id",
+     "in": "path",
+     "wire": "user_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "project_id": {
+      "type": "string",
+      "description": "Unique identifier of the project."
+     },
+     "user_id": {
+      "type": "string",
+      "description": "Unique identifier of the user."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "user_name": {
+        "description": "Name of the user. Max-length [200]",
+        "type": "string"
+       },
+       "user_role": {
+        "description": "Role to be assigned. Allowed Values: staff, admin and timesheetstaff",
+        "type": "string"
+       },
+       "rate": {
+        "description": "Rate for the task or user in the project.",
+        "type": "number",
+        "format": "float"
+       },
+       "budget_hours": {
+        "description": "Task budget hours.",
+        "type": "string"
+       },
+       "cost_rate": {
+        "description": "Cost rate per hour for the user or task.",
+        "type": "number",
+        "format": "double"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "project_id",
+     "user_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_projects_using_custom_field",
+   "title": "Update a project using a custom field's unique value",
+   "description": "Update a project using a custom field's unique value. A custom field will have unique values if it's configured to not accept duplicate values. Now, you can use that custom field's value to update a project by providing its API name in the X-Unique-Identifier-Key header and its value in the X-Unique-Identifier-Value header. Based on this value, the corresponding project will be retrieved and updated. Additionally, there is an optional X-Upsert header. If the X-Upsert header is true and the custom field's unique value is not found in any of the existing projects, a new project will be created if the necessary payload details are available [PUT /projects]",
+   "method": "PUT",
+   "path": "/projects",
+   "operation_type": "update",
+   "scope": "ZohoBooks.projects.UPDATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "required": [
+       "project_name",
+       "customer_id",
+       "billing_type",
+       "user_id"
+      ],
+      "type": "object",
+      "properties": {
+       "project_name": {
+        "description": "Name of the project. Max-length [100]",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the customer.",
+        "type": "string"
+       },
+       "currency_id": {
+        "type": "string",
+        "description": "The currency id of the currency"
+       },
+       "description": {
+        "description": "Project description. Max-length [500]",
+        "type": "string"
+       },
+       "billing_type": {
+        "description": "The way you bill your customer. Allowed Values: fixed_cost_for_project, based_on_project_hours, based_on_staff_hours and based_on_task_hours",
+        "type": "string"
+       },
+       "rate": {
+        "description": "Hourly rate for a task.",
+        "type": "string"
+       },
+       "budget_type": {
+        "description": "The way you budget. Allowed Values: total_project_cost, total_project_hours, hours_per_task and hours_per_staff",
+        "type": "string"
+       },
+       "budget_hours": {
+        "description": "Task budget hours",
+        "type": "string"
+       },
+       "budget_amount": {
+        "description": "Give value, if you are estimating total project revenue.",
+        "type": "string"
+       },
+       "cost_budget_amount": {
+        "description": "Budgeted Cost to complete this project",
+        "type": "number",
+        "format": "double"
+       },
+       "user_id": {
+        "description": "ID of the user to be added to the project.",
+        "type": "string"
+       },
+       "tasks": {
+        "type": "array",
+        "description": "List of tasks associated with the project",
+        "items": {
+         "type": "object",
+         "required": [
+          "task_name"
+         ],
+         "properties": {
+          "task_name": {
+           "description": "Name of the task. Max-length [100]",
+           "type": "string"
+          },
+          "description": {
+           "description": "Task description. Max-length [500]",
+           "type": "string"
+          },
+          "rate": {
+           "description": "Hourly rate of a task.",
+           "type": "string"
+          },
+          "budget_hours": {
+           "description": "Task budgeting.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "users": {
+        "type": "array",
+        "description": "List of users associated with the project",
+        "items": {
+         "type": "object",
+         "properties": {
+          "user_id": {
+           "description": "ID of the user to be added to the project.",
+           "type": "string"
+          },
+          "is_current_user": {
+           "description": "Whether the user is the currently logged-in user.",
+           "type": "boolean"
+          },
+          "user_name": {
+           "description": "Name of the user. Max-length [200]",
+           "type": "string"
+          },
+          "email": {
+           "description": "Email of the user. Max-length [100]",
+           "type": "string"
+          },
+          "user_role": {
+           "description": "Role to be assigned. Allowed Values: staff, admin and timesheetstaff",
+           "type": "string"
+          },
+          "status": {
+           "type": "string",
+           "description": "Status of the project"
+          },
+          "rate": {
+           "description": "Hourly rate for a task.",
+           "type": "string"
+          },
+          "budget_hours": {
+           "description": "Task budget hours",
+           "type": "string"
+          },
+          "total_hours": {
+           "description": "Total hours spent on the project or task.",
+           "type": "string"
+          },
+          "billed_hours": {
+           "description": "Hours billed to the client.",
+           "type": "string"
+          },
+          "un_billed_hours": {
+           "description": "Hours not yet billed to the client.",
+           "type": "string"
+          },
+          "cost_rate": {
+           "description": "Cost rate per hour for the user or task.",
+           "type": "number",
+           "format": "double"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_tasks",
+   "title": "Update tasks",
+   "description": "Update tasks [PUT /tasks]",
+   "method": "PUT",
+   "path": "/tasks",
+   "operation_type": "update",
+   "scope": "ZohoBooks.settings.UPDATE",
+   "arguments": [
+    {
+     "name": "bulk_update",
+     "in": "query",
+     "wire": "bulk_update"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bulk_update": {
+      "type": "boolean",
+      "description": "Indicate whether the request is for bulk update. Allowed values are true and false."
+     },
+     "body": {
+      "type": "array",
+      "description": "JSON request body.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "task_id": {
+         "description": "ID of the task.",
+         "type": "string"
+        },
+        "owner_ids": {
+         "description": "Comma separated list of owner IDs of the task.",
+         "type": "string"
+        },
+        "owner_id": {
+         "description": "ID of the owner of the task.",
+         "type": "string"
+        },
+        "task_type": {
+         "description": "Type of the task.",
+         "type": "string"
+        },
+        "title": {
+         "description": "Title of the task.",
+         "type": "string"
+        },
+        "due_date": {
+         "description": "Due date of the task.",
+         "type": "string",
+         "format": "date"
+        },
+        "contact_type": {
+         "description": "Type of the contact associated with the task. Allowed values are customer and vendor",
+         "type": "string"
+        },
+        "contact_id": {
+         "description": "ID of the contact associated with the task.",
+         "type": "string"
+        },
+        "can_push": {
+         "description": "Indicates if the task can be sync to client",
+         "type": "boolean"
+        },
+        "related_entity_type": {
+         "description": "Type of the related entity associated with the task.",
+         "type": "string"
+        },
+        "related_entity_id": {
+         "description": "ID of the related entity associated with the task.",
+         "type": "string"
+        },
+        "related_sub_entity_type": {
+         "description": "Type of the related sub entity associated with the task.",
+         "type": "string"
+        },
+        "related_sub_entity_id": {
+         "description": "ID of the related sub entity associated with the task.",
+         "type": "string"
+        },
+        "status": {
+         "description": "Status of the task.",
+         "type": "string"
+        },
+        "billing_type": {
+         "description": "Billing type of the task.",
+         "type": "string"
+        },
+        "is_billable": {
+         "description": "Indicates whether the task is billable.",
+         "type": "boolean"
+        },
+        "task_rate": {
+         "description": "Rate of the task.",
+         "type": "number",
+         "format": "double"
+        },
+        "completion_percentage": {
+         "description": "Completion percentage of the task.",
+         "type": "integer"
+        },
+        "priority": {
+         "description": "Priority of the task. Allowed values are normal, low, high, lowest and highest",
+         "type": "string"
+        },
+        "send_email_notification": {
+         "description": "Indicates whether to send email notification for the task.",
+         "type": "boolean"
+        },
+        "mail_id": {
+         "description": "Email ID to which the notification has to be sent.",
+         "type": "string"
+        },
+        "email_account_type": {
+         "description": "Email account type to which the notification has to be sent.",
+         "type": "string"
+        },
+        "email_folder_id": {
+         "description": "Folder ID of the email account to which the notification has to be sent.",
+         "type": "string"
+        },
+        "email_account_id": {
+         "description": "Email account ID to which the notification has to be sent.",
+         "type": "string"
+        },
+        "mail_attachments": {
+         "description": "List of attachments to be sent along with the email notification.",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "attachment_id": {
+            "description": "ID of the attachment to be sent along with the email notification.",
+            "type": "string"
+           },
+           "file_name": {
+            "description": "Name of the file attached to the email notification.",
+            "type": "string"
+           }
+          }
+         }
+        },
+        "reminder": {
+         "description": "Details of the reminder set for the task.",
+         "type": "object",
+         "properties": {
+          "remind_before": {
+           "description": "Number of days, months or years before the task due date to send a reminder.",
+           "type": "integer"
+          },
+          "remind_at": {
+           "description": "Specific date to send the reminder.",
+           "type": "string",
+           "format": "date"
+          },
+          "remind_at_formatted": {
+           "description": "Formatted date to send the reminder.",
+           "type": "string"
+          },
+          "remind_type": {
+           "description": "Type of reminder which can be days, months or years.",
+           "type": "string"
+          },
+          "remind_type_formatted": {
+           "description": "Formatted type of reminder which can be days, months or years.",
+           "type": "string"
+          },
+          "alert_type": {
+           "description": "Type of alert for the reminder.",
+           "type": "string"
+          },
+          "alert_type_formatted": {
+           "description": "Formatted type of alert for the reminder.",
+           "type": "string"
+          }
+         }
+        },
+        "task_description": {
+         "description": "Description of the task.",
+         "type": "string"
+        },
+        "custom_fields": {
+         "type": "array",
+         "description": "List of custom fields associated with the task",
+         "items": {
+          "type": "object",
+          "properties": {
+           "customfield_id": {
+            "description": "ID of the custom field.",
+            "type": "string"
+           },
+           "index": {
+            "description": "Index of the custom field.",
+            "type": "integer"
+           },
+           "label": {
+            "description": "Label of the custom field.",
+            "type": "string"
+           },
+           "value": {
+            "description": "Value of the custom field.",
+            "type": "string"
+           },
+           "value_formatted": {
+            "description": "Formatted value of the custom field.",
+            "type": "string"
+           },
+           "api_name": {
+            "description": "Name of the custom field.",
+            "type": "string"
+           }
+          }
+         }
+        },
+        "due_after": {
+         "description": "Number of days after which the task is due.",
+         "type": "integer"
+        },
+        "template_id": {
+         "description": "ID of the template used for the task.",
+         "type": "string"
+        },
+        "task_number": {
+         "description": "Unique number assigned to the task.",
+         "type": "string"
+        },
+        "task_number_prefix": {
+         "description": "Prefix of the task number.",
+         "type": "string"
+        },
+        "task_number_suffix": {
+         "description": "Suffix of the task number.",
+         "type": "string"
+        },
+        "recurring_task_id": {
+         "description": "ID of the recurring task.",
+         "type": "string"
+        },
+        "is_sub_task": {
+         "description": "Indicates whether the task is a sub task.",
+         "type": "boolean"
+        },
+        "parent_id": {
+         "description": "ID of the parent task.",
+         "type": "string"
+        },
+        "dependencies": {
+         "description": "List of dependencies for the task.",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "dependency_id": {
+            "description": "ID of the dependency.",
+            "type": "string"
+           },
+           "dependency_type": {
+            "description": "Type of the dependency.",
+            "type": "integer"
+           },
+           "depends_on_id": {
+            "description": "ID of the entity on which the current task depends.",
+            "type": "string"
+           },
+           "depends_on_entity_type": {
+            "description": "Type of the entity on which the current task depends.",
+            "type": "integer"
+           }
+          }
+         }
+        },
+        "entity_tags": {
+         "description": "List of tags to be associated with the task.",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "name": {
+            "description": "Name of the tag.",
+            "type": "string"
+           },
+           "color": {
+            "description": "Color code of the tag.",
+            "type": "string"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "required": [
+     "bulk_update",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_time_entry",
+   "title": "Update time entry",
+   "description": "Update time entry. Update logged time entry. [PUT /projects/timeentries/{time_entry_id}]",
+   "method": "PUT",
+   "path": "/projects/timeentries/{time_entry_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.projects.UPDATE",
+   "arguments": [
+    {
+     "name": "time_entry_id",
+     "in": "path",
+     "wire": "time_entry_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "time_entry_id": {
+      "type": "string",
+      "description": "Unique identifier of the time entry."
+     },
+     "body": {
+      "required": [
+       "project_id",
+       "task_id",
+       "user_id",
+       "log_date"
+      ],
+      "type": "object",
+      "properties": {
+       "project_id": {
+        "description": "ID of the project.",
+        "type": "string"
+       },
+       "task_id": {
+        "description": "ID of the task.",
+        "type": "string"
+       },
+       "user_id": {
+        "description": "ID of the user.",
+        "type": "string"
+       },
+       "log_date": {
+        "description": "Date on which the user spent on the task. Date-Format [HH:mm]",
+        "type": "string"
+       },
+       "log_time": {
+        "description": "Time the user spent on this task. Either send this attribute or begin and end time attributes. Time-Format [HH:mm]",
+        "type": "string"
+       },
+       "begin_time": {
+        "description": "Time the user started working on this task. Time-Format [HH:mm]",
+        "type": "string"
+       },
+       "end_time": {
+        "description": "Time the user stopped working on this task. Time-Format [HH:mm]",
+        "type": "string"
+       },
+       "is_billable": {
+        "description": "Whether it is billable or not.",
+        "type": "boolean"
+       },
+       "notes": {
+        "description": "Description of the work done. Max-length [500]",
+        "type": "string"
+       },
+       "start_timer": {
+        "description": "Start timer.",
+        "type": "string"
+       },
+       "cost_rate": {
+        "description": "Hourly cost rate",
+        "type": "number",
+        "format": "double"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "time_entry_id",
+     "body"
+    ]
+   }
+  }
+ ]
+}
