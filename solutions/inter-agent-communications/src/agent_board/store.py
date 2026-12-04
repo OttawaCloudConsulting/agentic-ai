@@ -589,9 +589,13 @@ class Store:
         return 0 if row is None else int(row["n"])
 
     def threads(self, group: GroupName, status: ThreadStatus | None) -> list[Thread]:
-        """Discussions in a group, newest first."""
-        sql = f"SELECT {MESSAGE_COLUMNS} FROM messages WHERE grp = ? AND thread_status IS NOT NULL"
-        params: list[object] = [group]
+        """Discussions in a group, newest first. Like `_root`, it leaves out discussions past the
+        retention period."""
+        sql = (
+            f"SELECT {MESSAGE_COLUMNS} FROM messages "
+            "WHERE grp = ? AND thread_status IS NOT NULL AND created_at >= ?"
+        )
+        params: list[object] = [group, format_time(self._now() - RETENTION)]
         if status is not None:
             sql += " AND thread_status = ?"
             params.append(str(status))

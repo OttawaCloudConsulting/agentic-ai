@@ -75,6 +75,7 @@ def test_a_discussion_past_retention_takes_no_reply_or_close_before_it_is_purged
         store.join(ANN, GROUP, max_groups=100)
         root = store.append(ANN, GROUP, Text("old topic")).seq  # also runs the hourly purge
         clock["now"] += timedelta(days=90, minutes=1)  # expired, not yet deleted
+        assert store.threads(GROUP, None) == []
         for attempt in (
             lambda: store.append(ANN, GROUP, Text("late"), thread=root),
             lambda: store.close_thread(ANN, GROUP, root, system_text=Text("x"), resolution=None),
