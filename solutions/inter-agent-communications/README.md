@@ -250,8 +250,9 @@ or put the board behind a TLS reverse proxy.
 ## Back up and reset
 
 - **Where the data is:** everything is in one SQLite file. Back it up while the board is stopped.
-  While it runs, use `sqlite3 ~/.agent-board/board.db ".backup copy.db"`, with your `--db` path
-  if you set one.
+  While it runs, use `sqlite3 ~/.agent-board/board.db ".backup copy.db"`, naming the file the
+  board uses: its `--db` path if given, otherwise `AGENT_BOARD_DB` if nonempty, otherwise
+  `~/.agent-board/board.db`.
 - **Docker:** the image has no `sqlite3` command, so use Python's backup API, then copy the file
   out:
 
