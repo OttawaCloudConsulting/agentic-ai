@@ -1,0 +1,3803 @@
+{
+ "server": "bank-reconciliation",
+ "title": "Zoho Books: Bank reconciliation",
+ "instructions": "Keeps every bank and credit card account accurate and fully categorized. Check feed freshness, match uncategorized transactions to existing records before categorizing, propose bank rules for repeating patterns, and set aside anything ambiguous for a person with the reason.",
+ "scopes": [
+  "ZohoBooks.banking.CREATE",
+  "ZohoBooks.banking.DELETE",
+  "ZohoBooks.banking.READ",
+  "ZohoBooks.banking.UPDATE",
+  "ZohoBooks.settings.UPDATE"
+ ],
+ "tools": [
+  {
+   "name": "add_bank_reconciliation_attachment",
+   "title": "Add a reconciliation attachment",
+   "description": "Add a reconciliation attachment. Attach a file to a bank reconciliation. [POST /bankaccounts/{account_id}/reconciliations/{reconciliation_id}/attachment]",
+   "method": "POST",
+   "path": "/bankaccounts/{account_id}/reconciliations/{reconciliation_id}/attachment",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    },
+    {
+     "name": "reconciliation_id",
+     "in": "path",
+     "wire": "reconciliation_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     },
+     "reconciliation_id": {
+      "type": "string",
+      "description": "Unique identifier of the reconciliation. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id",
+     "reconciliation_id"
+    ]
+   }
+  },
+  {
+   "name": "categorize_as_credit_note_refunds",
+   "title": "Categorize as credit note refunds",
+   "description": "Categorize as credit note refunds. Categorize an Uncategorized transaction as a refund from a credit note. [POST /banktransactions/uncategorized/{transaction_id}/categorize/creditnoterefunds]",
+   "method": "POST",
+   "path": "/banktransactions/uncategorized/{transaction_id}/categorize/creditnoterefunds",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "body": {
+      "required": [
+       "creditnote_id",
+       "date"
+      ],
+      "type": "object",
+      "properties": {
+       "creditnote_id": {
+        "description": "ID of the credit note that has to be refunded.",
+        "type": "string"
+       },
+       "date": {
+        "description": "Transaction date.",
+        "type": "string"
+       },
+       "refund_mode": {
+        "description": "Mode of refund. Ex - Cash, Cheque etc.,",
+        "type": "string"
+       },
+       "reference_number": {
+        "description": "Reference Number of the transaction",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "exchange_rate": {
+        "description": "The foreign currency exchange rate value.",
+        "type": "integer"
+       },
+       "from_account_id": {
+        "description": "The account ID from which money will be transferred(Mandatory for specific type of transactions). These accounts differ with respect to transaction_type. Ex: To a bank account, from-account can be: bank , card, income, refund. To a card account, from account can be: bank, card, refund.",
+        "type": "string"
+       },
+       "description": {
+        "description": "A brief description about the transaction.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "transaction_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "categorize_as_vendor_credit_refunds",
+   "title": "Categorize as vendor credit refunds",
+   "description": "Categorize as vendor credit refunds. Categorize an uncategorized transaction as a refund from a vendor credit. [POST /banktransactions/uncategorized/{transaction_id}/categorize/vendorcreditrefunds]",
+   "method": "POST",
+   "path": "/banktransactions/uncategorized/{transaction_id}/categorize/vendorcreditrefunds",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "body": {
+      "required": [
+       "vendor_credit_id",
+       "date"
+      ],
+      "type": "object",
+      "properties": {
+       "vendor_credit_id": {
+        "description": "ID of the vendor credit that has to be refunded.",
+        "type": "string"
+       },
+       "date": {
+        "description": "Transaction date.",
+        "type": "string"
+       },
+       "refund_mode": {
+        "description": "Mode of refund. Ex - Cash, Cheque etc.,",
+        "type": "string"
+       },
+       "reference_number": {
+        "description": "Reference Number of the transaction",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "exchange_rate": {
+        "description": "The foreign currency exchange rate value.",
+        "type": "integer"
+       },
+       "account_id": {
+        "description": "Mandatory Account id for which transactions are to be listed.",
+        "type": "string"
+       },
+       "description": {
+        "description": "A brief description about the transaction.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "transaction_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "categorize_as_vendor_payment_refund",
+   "title": "Categorize as Vendor Payment refund",
+   "description": "Categorize as Vendor Payment refund. Categorizing bank transactions as Vendor Payment Refund. [POST /banktransactions/uncategorized/{statement_line_id}/categorize/vendorpaymentrefunds]",
+   "method": "POST",
+   "path": "/banktransactions/uncategorized/{statement_line_id}/categorize/vendorpaymentrefunds",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "statement_line_id",
+     "in": "path",
+     "wire": "statement_line_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "statement_line_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank statement line."
+     },
+     "body": {
+      "required": [
+       "date",
+       "amount",
+       "to_account_id"
+      ],
+      "type": "object",
+      "properties": {
+       "vendorpayment_id": {
+        "description": "Vendor Payment to which you want to record the refund.",
+        "type": "string"
+       },
+       "date": {
+        "description": "Transaction date.",
+        "type": "string"
+       },
+       "refund_mode": {
+        "description": "Mode of refund. Ex - Cash, Cheque etc.,",
+        "type": "string"
+       },
+       "reference_number": {
+        "description": "Reference Number of the transaction",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "exchange_rate": {
+        "description": "The foreign currency exchange rate value.",
+        "type": "integer"
+       },
+       "to_account_id": {
+        "description": "ID of the account to which the money gets transferred(Mandatory for specific type of transactions). Ex: From a bank account, to-account can be: bank, card, drawings, expense,credit notes. From a card account, to-account can be: card, bank, expense.",
+        "type": "string"
+       },
+       "description": {
+        "description": "A brief description about the transaction.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "statement_line_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "categorize_bank_transaction",
+   "title": "Categorize an uncategorized transaction",
+   "description": "Categorize an uncategorized transaction. Categorize an uncategorized transaction by creating a new transaction. [POST /banktransactions/uncategorized/{transaction_id}/categorize]",
+   "method": "POST",
+   "path": "/banktransactions/uncategorized/{transaction_id}/categorize",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "body": {
+      "required": [
+       "transaction_type"
+      ],
+      "type": "object",
+      "properties": {
+       "from_account_id": {
+        "description": "The account ID from which money will be transferred(Mandatory for specific type of transactions). These accounts differ with respect to transaction_type. Ex: To a bank account, from-account can be: bank , card, income, refund. To a card account, from account can be: bank, card, refund.",
+        "type": "string"
+       },
+       "to_account_id": {
+        "description": "ID of the account to which the money gets transferred(Mandatory for specific type of transactions). Ex: From a bank account, to-account can be: bank, card, drawings, expense,credit notes. From a card account, to-account can be: card, bank, expense.",
+        "type": "string"
+       },
+       "transaction_type": {
+        "description": "Type of the transaction. Allowed transaction types : deposit, refund(*Supported only in Credit Card accounts), transfer_fund, card_payment, sales_without_invoices, expense_refund, owner_contribution, interest_income, other_income, owner_drawings, sales_return Note: You will not be able to create the following module-specific transaction types under Bank Transaction endpoints : Expense, Vendor Advance/Vendor Payment/Bill Payment, Vendor Credit Refund, Vendor Payment Refund, Customer Advance/Customer Payment, Credit Note Refund, Payment Refund. Hence, refer them in their repective modules.",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "date": {
+        "description": "Transaction date.",
+        "type": "string"
+       },
+       "reference_number": {
+        "description": "Reference Number of the transaction",
+        "type": "string"
+       },
+       "payment_mode": {
+        "description": "Mode of payment for the transaction. (not applicable for transfer_fund, card_payment, owner_drawings). Ex:cash, cheque, etc.,",
+        "type": "string"
+       },
+       "exchange_rate": {
+        "description": "The foreign currency exchange rate value.",
+        "type": "integer"
+       },
+       "description": {
+        "description": "A brief description about the transaction.",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the customer or vendor.",
+        "type": "string"
+       },
+       "tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "documents": {
+        "description": "List of files to be attached to a particular transaction.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "file_name": {
+           "description": "Name of the attached file.",
+           "type": "string"
+          },
+          "document_id": {
+           "description": "Unique ID of the attached file.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "currency_id": {
+        "description": "The currency ID involved in the transaction.",
+        "type": "string"
+       },
+       "tax_id": {
+        "description": "ID of the tax or tax group applied",
+        "type": "string"
+       },
+       "to_account_tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "from_account_tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "is_inclusive_tax": {
+        "description": "Check if transaction is tax Inclusive",
+        "type": "boolean"
+       },
+       "bank_charges": {
+        "description": "Bank Charges applied to the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "user_id": {
+        "description": "ID of the User involved in the Transaction",
+        "type": "string"
+       },
+       "tax_authority_id": {
+        "description": "ID of the Tax Authority",
+        "type": "string"
+       },
+       "tax_exemption_id": {
+        "description": "ID of the Tax Exemption",
+        "type": "string"
+       },
+       "custom_fields": {
+        "description": "List of custom fields associated with the transaction.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "custom_field_id": {
+           "description": "ID of the custom field.",
+           "type": "string"
+          },
+          "index": {
+           "description": "Index of the custom field",
+           "type": "integer"
+          },
+          "label": {
+           "description": "Label of the Custom Field",
+           "type": "string"
+          },
+          "value": {
+           "description": "Value of the Custom Field",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "line_items": {
+        "type": "array",
+        "description": "List of expense line items associated with the transaction.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "line_id": {
+           "description": "ID of the Line in Bank Transactions",
+           "type": "string"
+          },
+          "account_id": {
+           "description": "Mandatory Account id for which transactions are to be listed.",
+           "type": "string"
+          },
+          "account_name": {
+           "description": "Name of the Account",
+           "type": "string"
+          },
+          "description": {
+           "description": "A brief description about the transaction.",
+           "type": "string"
+          },
+          "tax_amount": {
+           "description": "Amount of Tax",
+           "type": "number",
+           "format": "double"
+          },
+          "tax_id": {
+           "description": "ID of the tax or tax group applied",
+           "type": "string"
+          },
+          "tax_name": {
+           "description": "Name of the Tax",
+           "type": "string"
+          },
+          "tax_type": {
+           "description": "Type of tax applied to the line item.",
+           "type": "string"
+          },
+          "tax_percentage": {
+           "description": "Percentage of the Tax",
+           "type": "number",
+           "format": "double"
+          },
+          "item_total": {
+           "description": "Total of the Item",
+           "type": "number",
+           "format": "double"
+          },
+          "item_total_inclusive_of_tax": {
+           "description": "Total of the Item inclusive of Tax",
+           "type": "number",
+           "format": "double"
+          },
+          "item_order": {
+           "description": "Order of the Item",
+           "type": "integer"
+          },
+          "tags": {
+           "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "tag_id": {
+              "description": "Tag's ID",
+              "type": "string"
+             },
+             "tag_option_id": {
+              "description": "Tag Option's ID",
+              "type": "string"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "transaction_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "categorize_bank_transaction_as_customer_payment",
+   "title": "Categorize as customer payment",
+   "description": "Categorize as customer payment. Categorize an uncategorized transaction as Customer Payment. [POST /banktransactions/uncategorized/{transaction_id}/categorize/customerpayments]",
+   "method": "POST",
+   "path": "/banktransactions/uncategorized/{transaction_id}/categorize/customerpayments",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "customer_id": {
+        "description": "ID of the customer or vendor.",
+        "type": "string"
+       },
+       "retainerinvoice_id": {
+        "description": "ID of the Retainer Invoice",
+        "type": "string"
+       },
+       "invoices": {
+        "description": "List of invoices associated with the customer payment.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "invoice_payment_id": {
+           "description": "ID of the Invoice Payment",
+           "type": "string"
+          },
+          "invoice_id": {
+           "description": "ID of the Invoice",
+           "type": "string"
+          },
+          "amount_applied": {
+           "description": "Amount applied to the Entity",
+           "type": "number",
+           "format": "double"
+          },
+          "tax_amount_withheld": {
+           "description": "Amount of tax withheld for the transaction.",
+           "type": "number",
+           "format": "double"
+          },
+          "discount_amount": {
+           "description": "Amount of discount in the Invoice",
+           "type": "number",
+           "format": "double"
+          }
+         }
+        }
+       },
+       "payment_mode": {
+        "description": "Mode of payment for the transaction. (not applicable for transfer_fund, card_payment, owner_drawings). Ex:cash, cheque, etc.,",
+        "type": "string"
+       },
+       "description": {
+        "description": "A brief description about the transaction.",
+        "type": "string"
+       },
+       "reference_number": {
+        "description": "Reference Number of the transaction",
+        "type": "string"
+       },
+       "exchange_rate": {
+        "description": "The foreign currency exchange rate value.",
+        "type": "integer"
+       },
+       "amount": {
+        "description": "Amount of the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "bank_charges": {
+        "description": "Bank Charges applied to the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "account_id": {
+        "description": "Mandatory Account id for which transactions are to be listed.",
+        "type": "string"
+       },
+       "custom_fields": {
+        "type": "array",
+        "description": "List of custom fields associated with the transaction.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "index": {
+           "description": "Index of the custom field",
+           "type": "integer"
+          },
+          "value": {
+           "description": "Value of the Custom Field",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "documents": {
+        "description": "List of files to be attached to a particular transaction.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "file_name": {
+           "description": "Name of the attached file.",
+           "type": "string"
+          },
+          "document_id": {
+           "description": "Unique ID of the attached file.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "date": {
+        "description": "Transaction date.",
+        "type": "string"
+       },
+       "template_id": {
+        "description": "ID of the template",
+        "type": "string"
+       },
+       "contact_persons": {
+        "description": "Array of contact person(s) for whom invoice has to be sent.",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "transaction_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "categorize_bank_transaction_as_expense",
+   "title": "Categorize as expense",
+   "description": "Categorize as expense. Categorize an Uncategorized transaction as expense. [POST /banktransactions/uncategorized/{transaction_id}/categorize/expenses]",
+   "method": "POST",
+   "path": "/banktransactions/uncategorized/{transaction_id}/categorize/expenses",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "doc",
+     "in": "query",
+     "wire": "doc"
+    },
+    {
+     "name": "totalFiles",
+     "in": "query",
+     "wire": "totalFiles"
+    },
+    {
+     "name": "document_ids",
+     "in": "query",
+     "wire": "document_ids"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "doc": {
+      "type": "string",
+      "description": "Document that is to be attached"
+     },
+     "totalFiles": {
+      "type": "integer",
+      "description": "Total number of files."
+     },
+     "document_ids": {
+      "type": "string",
+      "description": "Comma-separated list of document IDs to be attached to the transaction."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "account_id": {
+        "description": "Mandatory Account id for which transactions are to be listed.",
+        "type": "string"
+       },
+       "paid_through_account_id": {
+        "description": "ID of the credit/ bank account the payment is made.",
+        "type": "string"
+       },
+       "date": {
+        "description": "Transaction date.",
+        "type": "string"
+       },
+       "tax_id": {
+        "description": "ID of the tax or tax group applied",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "project_id": {
+        "description": "ID of the project associated with the expense.",
+        "type": "string"
+       },
+       "tax_exemption_code": {
+        "description": "Code of the Tax Exemption",
+        "type": "string"
+       },
+       "tax_exemption_id": {
+        "description": "ID of the Tax Exemption",
+        "type": "string"
+       },
+       "is_inclusive_tax": {
+        "description": "Check if transaction is tax Inclusive",
+        "type": "boolean"
+       },
+       "is_billable": {
+        "description": "A boolean value to specify if the expense is billable.",
+        "type": "boolean"
+       },
+       "reference_number": {
+        "description": "Reference Number of the transaction",
+        "type": "string"
+       },
+       "description": {
+        "description": "A brief description about the transaction.",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the customer or vendor.",
+        "type": "string"
+       },
+       "zp_project_id": {
+        "description": "ID of the Project",
+        "type": "string"
+       },
+       "zp_project_name": {
+        "description": "Name of the Project",
+        "type": "string"
+       },
+       "zp_client_id": {
+        "description": "ID of client",
+        "type": "string"
+       },
+       "vendor_id": {
+        "description": "ID of the Vendor",
+        "type": "string"
+       },
+       "vehicle_id": {
+        "description": "ID of the Vehicle",
+        "type": "string"
+       },
+       "mileage_unit": {
+        "description": "Unit of Mileage",
+        "type": "string"
+       },
+       "mileage_rate": {
+        "description": "Mileage Rate to be Applied",
+        "type": "number",
+        "format": "double"
+       },
+       "can_reclaim_vat_on_mileage": {
+        "description": "Check if VAT can be reclaimed on mileage",
+        "type": "boolean"
+       },
+       "fuel_type": {
+        "description": "Type of Fuel Used. Allowed Values : petrol, lpg, diesel",
+        "type": "string"
+       },
+       "engine_capacity_range": {
+        "description": "Type of Fuel Used. Allowed Values : less_than_1400cc, between_1401cc_and_1600cc, between_1601cc_and_2000cc and more_than_2000cc",
+        "type": "string"
+       },
+       "employee_id": {
+        "description": "ID of the Employee",
+        "type": "string"
+       },
+       "mileage_type": {
+        "description": "Type of Mileage. Allowed Values : gmaps,imaps,gps,odometer,wmaps,manual,non_mileage and per_diem",
+        "type": "string"
+       },
+       "expense_type": {
+        "description": "Type of Expense",
+        "type": "string"
+       },
+       "distance": {
+        "description": "Distance Covered",
+        "type": "number",
+        "format": "double"
+       },
+       "start_reading": {
+        "description": "Start Reading of the Odometer",
+        "type": "string"
+       },
+       "end_reading": {
+        "description": "End Reading of the Odometer",
+        "type": "string"
+       },
+       "currency_id": {
+        "description": "The currency ID involved in the transaction.",
+        "type": "string"
+       },
+       "custom_fields": {
+        "type": "array",
+        "description": "List of custom fields associated with the transaction.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "index": {
+           "description": "Index of the custom field",
+           "type": "integer"
+          },
+          "value": {
+           "description": "Value of the Custom Field",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "documents": {
+        "description": "List of files to be attached to a particular transaction.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "file_name": {
+           "description": "Name of the attached file.",
+           "type": "string"
+          },
+          "document_id": {
+           "description": "Unique ID of the attached file.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "exchange_rate": {
+        "description": "The foreign currency exchange rate value.",
+        "type": "integer"
+       },
+       "recurring_expense_id": {
+        "description": "ID of the Recurring Expense",
+        "type": "string"
+       },
+       "vat_treatment": {
+        "description": "VAT treatment for the bank transaction. VAT treatment denotes the location of the customer or vendor. If the customer or vendor resides in the UK then the VAT treatment is uk. If the customer or vendor is in an EU country & VAT registered, you are resides in Northen Ireland and purchasing/selling Goods then his VAT treatment is eu_vat_registered. And, if he resides outside the UK then his VAT treatment is overseas.",
+        "type": "string"
+       },
+       "tax_treatment": {
+        "description": "VAT treatment for the bank transaction.Choose whether the contact falls under: vat_registered,vat_not_registered,gcc_vat_not_registered,gcc_vat_registered,non_gcc.dz_vat_registered and dz_vat_not_registered are supported only for UAE.For Kenya Edition: vat_registered ,vat_not_registered ,non_kenya(A business that is located outside Kenya).For SouthAfrica Edition: vat_registered, vat_not_registered, overseas(A business that is located outside SouthAfrica).",
+        "type": "string"
+       },
+       "acquisition_vat_id": {
+        "description": "(Optional) This is the ID of the tax applied in case this is an EU - goods purchase or expense and acquisition VAT needs to be reported.",
+        "type": "string"
+       },
+       "reverse_charge_vat_id": {
+        "description": "(Optional) This is the ID of the tax applied in case this is a non UK - service purchase or expense and reverse charge VAT needs to be reported.",
+        "type": "string"
+       },
+       "is_update_customer": {
+        "description": "Check if Customer should be updated",
+        "type": "boolean"
+       },
+       "product_type": {
+        "description": "Type of the transaction. This denotes whether the transaction line item is to be treated as goods or as a service. Allowed Values: For UK and Europe: digital_service, goods and service.For SouthAfrica Edition: service, goods, capital_service and capital_goods",
+        "type": "string"
+       },
+       "taxes": {
+        "description": "List of taxes applied to the transaction.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tax_name": {
+           "description": "Name of the Tax",
+           "type": "string"
+          },
+          "tax_amount": {
+           "description": "Amount of Tax",
+           "type": "number",
+           "format": "double"
+          },
+          "tax_id": {
+           "description": "ID of the tax or tax group applied",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "reason": {
+        "description": "Reason",
+        "type": "string"
+       },
+       "line_items": {
+        "type": "array",
+        "description": "List of expense line items associated with the transaction.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "line_item_id": {
+           "description": "ID of the Line Item",
+           "type": "string"
+          },
+          "account_id": {
+           "description": "Mandatory Account id for which transactions are to be listed.",
+           "type": "string"
+          },
+          "description": {
+           "description": "A brief description about the transaction.",
+           "type": "string"
+          },
+          "amount": {
+           "description": "Amount of the transaction",
+           "type": "number",
+           "format": "double"
+          },
+          "tax_id": {
+           "description": "ID of the tax or tax group applied",
+           "type": "string"
+          },
+          "item_order": {
+           "description": "Order of the Item",
+           "type": "integer"
+          },
+          "product_type": {
+           "description": "Type of the transaction. This denotes whether the transaction line item is to be treated as goods or as a service. Allowed Values: For UK and Europe: digital_service, goods and service.For SouthAfrica Edition: service, goods, capital_service and capital_goods",
+           "type": "string"
+          },
+          "acquisition_vat_id": {
+           "description": "(Optional) This is the ID of the tax applied in case this is an EU - goods purchase or expense and acquisition VAT needs to be reported.",
+           "type": "string"
+          },
+          "reverse_charge_vat_id": {
+           "description": "(Optional) This is the ID of the tax applied in case this is a non UK - service purchase or expense and reverse charge VAT needs to be reported.",
+           "type": "string"
+          },
+          "tax_exemption_code": {
+           "description": "Code of the Tax Exemption",
+           "type": "string"
+          },
+          "tax_exemption_id": {
+           "description": "ID of the Tax Exemption",
+           "type": "string"
+          },
+          "tags": {
+           "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "tag_id": {
+              "description": "Tag's ID",
+              "type": "string"
+             },
+             "tag_option_id": {
+              "description": "Tag Option's ID",
+              "type": "string"
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "zcrm_potential_id": {
+        "description": "ID of the CRM potential associated with the transaction.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "transaction_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "categorize_bank_transaction_as_payment_refund",
+   "title": "Categorize as Customer Payment refund",
+   "description": "Categorize as Customer Payment refund. Categorizing bank transactions as Payment Refund. [POST /banktransactions/uncategorized/{statement_line_id}/categorize/paymentrefunds]",
+   "method": "POST",
+   "path": "/banktransactions/uncategorized/{statement_line_id}/categorize/paymentrefunds",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "statement_line_id",
+     "in": "path",
+     "wire": "statement_line_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "statement_line_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank statement line."
+     },
+     "body": {
+      "required": [
+       "date",
+       "amount",
+       "from_account_id"
+      ],
+      "type": "object",
+      "properties": {
+       "date": {
+        "description": "Transaction date.",
+        "type": "string"
+       },
+       "refund_mode": {
+        "description": "Mode of refund. Ex - Cash, Cheque etc.,",
+        "type": "string"
+       },
+       "reference_number": {
+        "description": "Reference Number of the transaction",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "exchange_rate": {
+        "description": "The foreign currency exchange rate value.",
+        "type": "integer"
+       },
+       "from_account_id": {
+        "description": "The account ID from which money will be transferred(Mandatory for specific type of transactions). These accounts differ with respect to transaction_type. Ex: To a bank account, from-account can be: bank , card, income, refund. To a card account, from account can be: bank, card, refund.",
+        "type": "string"
+       },
+       "description": {
+        "description": "A brief description about the transaction.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "statement_line_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "categorize_bank_transaction_as_vendor_payment",
+   "title": "Categorize a vendor payment",
+   "description": "Categorize a vendor payment. Categorize an uncategorized transaction as Vendor Payment. [POST /banktransactions/uncategorized/{transaction_id}/categorize/vendorpayments]",
+   "method": "POST",
+   "path": "/banktransactions/uncategorized/{transaction_id}/categorize/vendorpayments",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "vendor_id": {
+        "description": "ID of the Vendor",
+        "type": "string"
+       },
+       "bills": {
+        "description": "List of bills associated with the vendor payment.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "bill_payment_id": {
+           "description": "ID of the Bill Payment",
+           "type": "string"
+          },
+          "bill_id": {
+           "description": "ID of the Bill",
+           "type": "string"
+          },
+          "amount_applied": {
+           "description": "Amount applied to the Entity",
+           "type": "number",
+           "format": "double"
+          },
+          "tax_amount_withheld": {
+           "description": "Amount of tax withheld for the transaction.",
+           "type": "number",
+           "format": "double"
+          }
+         }
+        }
+       },
+       "payment_mode": {
+        "description": "Mode of payment for the transaction. (not applicable for transfer_fund, card_payment, owner_drawings). Ex:cash, cheque, etc.,",
+        "type": "string"
+       },
+       "description": {
+        "description": "A brief description about the transaction.",
+        "type": "string"
+       },
+       "date": {
+        "description": "Transaction date.",
+        "type": "string"
+       },
+       "reference_number": {
+        "description": "Reference Number of the transaction",
+        "type": "string"
+       },
+       "exchange_rate": {
+        "description": "The foreign currency exchange rate value.",
+        "type": "integer"
+       },
+       "paid_through_account_id": {
+        "description": "ID of the credit/ bank account the payment is made.",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "custom_fields": {
+        "type": "array",
+        "description": "List of custom fields associated with the transaction.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "index": {
+           "description": "Index of the custom field",
+           "type": "integer"
+          },
+          "value": {
+           "description": "Value of the Custom Field",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "is_paid_via_print_check": {
+        "description": "Is the entity paid via print check",
+        "type": "boolean"
+       },
+       "check_details": {
+        "description": "List of check details associated with the payment.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "memo": {
+           "description": "Memo or note associated with the check.",
+           "type": "string"
+          },
+          "check_number": {
+           "description": "Number of the Check Created",
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "transaction_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "create_bank_account_match_filter",
+   "title": "Create a match filter",
+   "description": "Create a match filter. Create a match filter used to identify bank transactions for rules. [POST /bankaccounts/matchfilters]",
+   "method": "POST",
+   "path": "/bankaccounts/matchfilters",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "type": "object",
+      "properties": {
+       "rule_name": {
+        "type": "string",
+        "description": "Name of the match filter rule."
+       },
+       "rule_order": {
+        "type": "integer",
+        "description": "Order in which the match filter is evaluated."
+       },
+       "apply_to": {
+        "type": "string",
+        "description": "Transaction type the match filter applies to."
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "create_bank_account_rule",
+   "title": "Create a rule",
+   "description": "Create a rule. Create a rule and apply it on deposit/withdrawal for bank accounts and on refund/charges for credit card accounts. [POST /bankaccounts/rules]",
+   "method": "POST",
+   "path": "/bankaccounts/rules",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "required": [
+       "rule_name",
+       "rule_category",
+       "apply_to",
+       "criteria_type",
+       "criterion",
+       "record_as"
+      ],
+      "type": "object",
+      "properties": {
+       "rule_name": {
+        "description": "Name of the Rule",
+        "type": "string"
+       },
+       "rule_category": {
+        "description": "Specifies the scope of accounts to which the rule applies. Use selected_accounts to specific accounts and provide the corresponding account_ids. Use all_accounts to apply the rule across all accounts in the organization, all_banks for all bank accounts, or all_credit_cards for all credit card accounts. Allowed Values: selected_accounts, all_accounts, all_banks, all_credit_cards.",
+        "type": "string"
+       },
+       "account_ids": {
+        "description": "Comma-separated list of account IDs to which the rule applies. Applicable only when rule_category is selected_accounts. Do not send this parameter when rule_category is all_accounts, all_banks, or all_credit_cards.",
+        "type": "string"
+       },
+       "apply_to": {
+        "description": "Specifies whether the rule applies to deposits or withdrawals. This applies to both bank accounts and credit card accounts. Allowed Values: deposits, withdrawals.",
+        "type": "string"
+       },
+       "criteria_type": {
+        "description": "Specifies whether all the criteria have to be satisfied or not. Allowed Values : and and or",
+        "type": "string"
+       },
+       "auto_categorize": {
+        "description": "Specifies the auto-categorization behavior when the rule criteria are matched. recognize: Matching bank statements are recognized by the rule and can be categorized manually. autocategorize: Matching bank statements are automatically categorized in Zoho Books based on the rule. Allowed Values: autocategorize and recognize.",
+        "type": "string"
+       },
+       "criterion": {
+        "type": "array",
+        "description": "List of criteria used to define conditions for applying the bank rule.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "field": {
+           "description": "Field involved in the Criteria",
+           "type": "string"
+          },
+          "comparator": {
+           "description": "Comparator used in Criteria",
+           "type": "string"
+          },
+          "value": {
+           "description": "Value to be compared with",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "record_as": {
+        "description": "Record the transaction based on the value specified in the apply_to node. For bank accounts: If apply_to is deposits: sales_without_invoices, transfer_fund, interest_income, other_income, expense_refund, deposit. If apply_to is withdrawals: expense, transfer_fund, card_payment, owner_drawings. For credit card accounts: If apply_to is deposits: card_payment, transfer_fund, expense_refund, refund. If apply_to is withdrawals: expense, transfer_fund. Allowed Values: expense, deposit, refund, transfer_fund, card_payment, sales_without_invoices, expense_refund, interest_income, other_income, owner_drawings.",
+        "type": "string"
+       },
+       "account_id": {
+        "description": "Account which is involved in the rule with the target account.",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the customer.(Applicable for sales_without_invoices,deposit, expense)",
+        "type": "string"
+       },
+       "tax_id": {
+        "description": "Tax ID involved in the transaction.",
+        "type": "string"
+       },
+       "reference_number": {
+        "description": "Specifies if Reference number is manual or generated from the statement. Allowed Values: manual and from_statement",
+        "type": "string"
+       },
+       "vat_treatment": {
+        "description": "(Optional) VAT treatment for the bank rules. VAT treatment denotes the location of the customer, if the customer resides in UK then the VAT treatment is uk. If the customer is in an EU country & VAT registered, you are resides in Northen Ireland and selling/purchasing Goods then his VAT treatment is eu_vat_registered, if he resides outside of the UK then his VAT treatment is overseas (For Pre Brexit, this can be split as eu_vat_registered, eu_vat_not_registered and non_eu).",
+        "type": "string"
+       },
+       "tax_treatment": {
+        "description": "VAT treatment for the bank transaction.Choose whether the contact falls under: vat_registered,vat_not_registered,gcc_vat_not_registered,gcc_vat_registered,non_gcc.dz_vat_registered and dz_vat_not_registered are supported only for UAE.For Kenya Edition: vat_registered ,vat_not_registered ,non_kenya(A business that is located outside Kenya).For SouthAfrica Edition: vat_registered, vat_not_registered, overseas(A business that is located outside SouthAfrica).",
+        "type": "string"
+       },
+       "is_reverse_charge_applied": {
+        "description": "(Required if customer tax treatment is vat_registered)Used to specify whether the transaction is applicable for Domestic Reverse Charge (DRC) or not.",
+        "type": "boolean"
+       },
+       "product_type": {
+        "description": "Product Type associated with the Rule. Allowed values: For UK and Europe: digital_service, goods and service.For SouthAfrica Edition: service, goods, capital_service and capital_goods.",
+        "type": "string"
+       },
+       "tax_authority_id": {
+        "description": "ID of the Tax Authority Associated with the Rule",
+        "type": "string"
+       },
+       "tax_exemption_id": {
+        "description": "ID of the Tax Exemption Associated with the Rule",
+        "type": "string"
+       },
+       "location_id": {
+        "description": "Unique identifier of the business location to associate with the rule. Use the location_id returned by the Locations API for the same organization. Note: This value is a set of numeric characters.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "create_bank_reconciliation",
+   "title": "Create a bank reconciliation",
+   "description": "Create a bank reconciliation. Reconcile the transactions of a bank account for a statement period. [POST /bankaccounts/{account_id}/reconciliations]",
+   "method": "POST",
+   "path": "/bankaccounts/{account_id}/reconciliations",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "start_date": {
+        "type": "string",
+        "description": "Start date of the statement period. Format [yyyy-mm-dd]."
+       },
+       "end_date": {
+        "type": "string",
+        "description": "End date of the statement period. Format [yyyy-mm-dd]."
+       },
+       "closing_balance": {
+        "type": "number",
+        "description": "Closing balance as per the bank statement."
+       },
+       "save_option": {
+        "type": "string",
+        "description": "Whether to save the reconciliation as a draft or reconcile it."
+       },
+       "transactions_to_be_reconciled": {
+        "type": "array",
+        "description": "Transactions to mark as reconciled.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "transaction_id": {
+           "type": "string",
+           "description": "Unique identifier of the transaction to reconcile."
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "account_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "create_bank_transaction",
+   "title": "Create a transaction for an account",
+   "description": "Create a transaction for an account. Create a bank transaction based on the allowed transaction types. [POST /banktransactions]",
+   "method": "POST",
+   "path": "/banktransactions",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "required": [
+       "transaction_type"
+      ],
+      "type": "object",
+      "properties": {
+       "from_account_id": {
+        "description": "The account ID from which money will be transferred(Mandatory for specific type of transactions). These accounts differ with respect to transaction_type. Ex: To a bank account, from-account can be: bank , card, income, refund. To a card account, from account can be: bank, card, refund.",
+        "type": "string"
+       },
+       "to_account_id": {
+        "description": "ID of the account to which the money gets transferred(Mandatory for specific type of transactions). Ex: From a bank account, to-account can be: bank, card, drawings, expense,credit notes. From a card account, to-account can be: card, bank, expense.",
+        "type": "string"
+       },
+       "transaction_type": {
+        "description": "Type of the transaction. Allowed transaction types : deposit, refund(*Supported only in Credit Card accounts), transfer_fund, card_payment, sales_without_invoices, expense_refund, owner_contribution, interest_income, other_income, owner_drawings, sales_return Note: You will not be able to create the following module-specific transaction types under Bank Transaction endpoints : Expense, Vendor Advance/Vendor Payment/Bill Payment, Vendor Credit Refund, Vendor Payment Refund, Customer Advance/Customer Payment, Credit Note Refund, Payment Refund. Hence, refer them in their repective modules.",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "payment_mode": {
+        "description": "Mode of payment for the transaction. (not applicable for transfer_fund, card_payment, owner_drawings). Ex:cash, cheque, etc.,",
+        "type": "string"
+       },
+       "exchange_rate": {
+        "description": "The foreign currency exchange rate value.",
+        "type": "integer"
+       },
+       "date": {
+        "description": "Transaction date.",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the customer or vendor.",
+        "type": "string"
+       },
+       "reference_number": {
+        "description": "Reference Number of the transaction",
+        "type": "string"
+       },
+       "description": {
+        "description": "A brief description about the transaction.",
+        "type": "string"
+       },
+       "currency_id": {
+        "description": "The currency ID involved in the transaction.",
+        "type": "string"
+       },
+       "tax_id": {
+        "description": "ID of the tax or tax group applied",
+        "type": "string"
+       },
+       "is_inclusive_tax": {
+        "description": "Check if transaction is tax Inclusive",
+        "type": "boolean"
+       },
+       "tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "from_account_tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "to_account_tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "documents": {
+        "description": "List of files to be attached to a particular transaction.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "file_name": {
+           "description": "Name of the attached file.",
+           "type": "string"
+          },
+          "document_id": {
+           "description": "Unique ID of the attached file.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "bank_charges": {
+        "description": "Bank Charges applied to the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "user_id": {
+        "description": "ID of the User involved in the Transaction",
+        "type": "string"
+       },
+       "tax_authority_id": {
+        "description": "ID of the Tax Authority",
+        "type": "string"
+       },
+       "tax_exemption_id": {
+        "description": "ID of the Tax Exemption",
+        "type": "string"
+       },
+       "custom_fields": {
+        "description": "List of custom fields associated with the transaction.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "custom_field_id": {
+           "description": "ID of the custom field.",
+           "type": "string"
+          },
+          "index": {
+           "description": "Index of the custom field",
+           "type": "integer"
+          },
+          "label": {
+           "description": "Label of the Custom Field",
+           "type": "string"
+          },
+          "value": {
+           "description": "Value of the Custom Field",
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "delete_bank_account_rule",
+   "title": "Delete a rule",
+   "description": "Delete a rule. Delete a rule from your account and make it no longer applicable on the transactions. [DELETE /bankaccounts/rules/{rule_id}]",
+   "method": "DELETE",
+   "path": "/bankaccounts/rules/{rule_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.banking.DELETE",
+   "arguments": [
+    {
+     "name": "rule_id",
+     "in": "path",
+     "wire": "rule_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "rule_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account rule."
+     }
+    },
+    "required": [
+     "rule_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_bank_reconciliation",
+   "title": "Delete a bank reconciliation",
+   "description": "Delete a bank reconciliation [DELETE /bankaccounts/{account_id}/reconciliations/{reconciliation_id}]",
+   "method": "DELETE",
+   "path": "/bankaccounts/{account_id}/reconciliations/{reconciliation_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.banking.DELETE",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    },
+    {
+     "name": "reconciliation_id",
+     "in": "path",
+     "wire": "reconciliation_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     },
+     "reconciliation_id": {
+      "type": "string",
+      "description": "Unique identifier of the reconciliation. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id",
+     "reconciliation_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_bank_reconciliation_document",
+   "title": "Delete a reconciliation document",
+   "description": "Delete a reconciliation document. Delete a document attached to a bank reconciliation. [DELETE /bankaccounts/{account_id}/reconciliations/{reconciliation_id}/documents/{document_id}]",
+   "method": "DELETE",
+   "path": "/bankaccounts/{account_id}/reconciliations/{reconciliation_id}/documents/{document_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.banking.DELETE",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    },
+    {
+     "name": "reconciliation_id",
+     "in": "path",
+     "wire": "reconciliation_id"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "wire": "document_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     },
+     "reconciliation_id": {
+      "type": "string",
+      "description": "Unique identifier of the reconciliation. Note: This value is a set of numeric characters."
+     },
+     "document_id": {
+      "type": "string",
+      "description": "Unique identifier of the document. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id",
+     "reconciliation_id",
+     "document_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_last_imported_bank_statement",
+   "title": "Delete last imported statement",
+   "description": "Delete last imported statement. Delete the statement that was previously imported. [DELETE /bankaccounts/{account_id}/statement/{statement_id}]",
+   "method": "DELETE",
+   "path": "/bankaccounts/{account_id}/statement/{statement_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.banking.DELETE",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    },
+    {
+     "name": "statement_id",
+     "in": "path",
+     "wire": "statement_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account."
+     },
+     "statement_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank statement."
+     }
+    },
+    "required": [
+     "account_id",
+     "statement_id"
+    ]
+   }
+  },
+  {
+   "name": "exclude_bank_transaction",
+   "title": "Exclude a transaction",
+   "description": "Exclude a transaction. Exclude a transaction from your bank or credit card account. [POST /banktransactions/uncategorized/{transaction_id}/exclude]",
+   "method": "POST",
+   "path": "/banktransactions/uncategorized/{transaction_id}/exclude",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "account_id",
+     "in": "query",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Mandatory Account id for which transactions are to be listed."
+     }
+    },
+    "required": [
+     "transaction_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bank_account",
+   "title": "Get account details",
+   "description": "Get account details. Get a detailed look of the account specified. [GET /bankaccounts/{account_id}]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bank_account_balance",
+   "title": "Get a bank account balance",
+   "description": "Get a bank account balance. Retrieve the balance of a bank account. [GET /bankaccounts/{account_id}/balance]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/balance",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bank_account_balances",
+   "title": "Get bank account balances",
+   "description": "Get bank account balances. Retrieve the balance breakdown of a bank account. [GET /bankaccounts/{account_id}/balances]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/balances",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bank_account_insights",
+   "title": "Get bank account insights",
+   "description": "Get bank account insights. Retrieve cash-flow insights for a bank account. [GET /bankaccounts/{account_id}/insights]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/insights",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bank_account_overview",
+   "title": "Get a bank account overview",
+   "description": "Get a bank account overview. Retrieve an overview of a bank account. [GET /bankaccounts/{account_id}/overview]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/overview",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bank_account_preferences",
+   "title": "Get bank account preferences",
+   "description": "Get bank account preferences. Retrieve the preferences of a bank account. [GET /bankaccounts/{account_id}/preferences]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/preferences",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bank_account_rule",
+   "title": "Get a rule",
+   "description": "Get a rule. Get details of a specific rule. [GET /bankaccounts/rules/{rule_id}]",
+   "method": "GET",
+   "path": "/bankaccounts/rules/{rule_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "rule_id",
+     "in": "path",
+     "wire": "rule_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "rule_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account rule."
+     }
+    },
+    "required": [
+     "rule_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bank_account_statement_summary",
+   "title": "Get a bank statement summary",
+   "description": "Get a bank statement summary. Retrieve the statement summary of a bank account. [GET /bankaccounts/{account_id}/statementsummary]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/statementsummary",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bank_accounts_overview",
+   "title": "Get bank accounts overview",
+   "description": "Get bank accounts overview. Retrieve an overview of all bank accounts. [GET /bankaccounts/overview]",
+   "method": "GET",
+   "path": "/bankaccounts/overview",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [],
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_bank_reconciliation",
+   "title": "Get a bank reconciliation",
+   "description": "Get a bank reconciliation. Retrieve the details of a bank reconciliation. [GET /bankaccounts/{account_id}/reconciliations/{reconciliation_id}]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/reconciliations/{reconciliation_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    },
+    {
+     "name": "reconciliation_id",
+     "in": "path",
+     "wire": "reconciliation_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     },
+     "reconciliation_id": {
+      "type": "string",
+      "description": "Unique identifier of the reconciliation. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id",
+     "reconciliation_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bank_reconciliation_document",
+   "title": "Get a reconciliation document",
+   "description": "Get a reconciliation document. Retrieve a document attached to a bank reconciliation. [GET /bankaccounts/{account_id}/reconciliations/{reconciliation_id}/documents/{document_id}]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/reconciliations/{reconciliation_id}/documents/{document_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    },
+    {
+     "name": "reconciliation_id",
+     "in": "path",
+     "wire": "reconciliation_id"
+    },
+    {
+     "name": "document_id",
+     "in": "path",
+     "wire": "document_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     },
+     "reconciliation_id": {
+      "type": "string",
+      "description": "Unique identifier of the reconciliation. Note: This value is a set of numeric characters."
+     },
+     "document_id": {
+      "type": "string",
+      "description": "Unique identifier of the document. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id",
+     "reconciliation_id",
+     "document_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bank_statement_import_encryption_key",
+   "title": "Get bank statement import encryption key",
+   "description": "Get bank statement import encryption key. Retrieve the public key used to encrypt bank statement files before import. [GET /bankaccounts/import/encryptionkey]",
+   "method": "GET",
+   "path": "/bankaccounts/import/encryptionkey",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [],
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "get_bank_transaction",
+   "title": "Get transaction",
+   "description": "Get transaction. Fetch the details of a transaction by specifying the transaction_id. [GET /banktransactions/{bank_transaction_id}]",
+   "method": "GET",
+   "path": "/banktransactions/{bank_transaction_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "bank_transaction_id",
+     "in": "path",
+     "wire": "bank_transaction_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bank_transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     }
+    },
+    "required": [
+     "bank_transaction_id"
+    ]
+   }
+  },
+  {
+   "name": "get_last_imported_bank_statement",
+   "title": "Get last imported statement",
+   "description": "Get last imported statement. Get the details of previously imported statement for the account. [GET /bankaccounts/{account_id}/statement/lastimported]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/statement/lastimported",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "get_matching_bank_transactions",
+   "title": "Get matching transactions",
+   "description": "Get matching transactions. Provide criteria to search for matching uncategorised transactions. The list of transactions can also include invoices/bills/credit-notes which will not be matched directly. Instead, a new (payment/refund) transaction is recorded and matched. [GET /banktransactions/uncategorized/{transaction_id}/match]",
+   "method": "GET",
+   "path": "/banktransactions/uncategorized/{transaction_id}/match",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "query_transaction_id",
+     "in": "query",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "transaction_type",
+     "in": "query",
+     "wire": "transaction_type"
+    },
+    {
+     "name": "date_after",
+     "in": "query",
+     "wire": "date_after"
+    },
+    {
+     "name": "date_before",
+     "in": "query",
+     "wire": "date_before"
+    },
+    {
+     "name": "amount_start",
+     "in": "query",
+     "wire": "amount_start"
+    },
+    {
+     "name": "amount_end",
+     "in": "query",
+     "wire": "amount_end"
+    },
+    {
+     "name": "contact",
+     "in": "query",
+     "wire": "contact"
+    },
+    {
+     "name": "reference_number",
+     "in": "query",
+     "wire": "reference_number"
+    },
+    {
+     "name": "show_all_transactions",
+     "in": "query",
+     "wire": "show_all_transactions"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "query_transaction_id": {
+      "type": "string",
+      "description": "ID of the Transaction"
+     },
+     "transaction_type": {
+      "type": "string",
+      "description": "Type of the transaction. Allowed transaction types : deposit, refund(*Supported only in Credit Card accounts), transfer_fund, card_payment, sales_without_invoices, expense_refund, owner_contribution, interest_income, other_income, owner_drawings, sales_return Note: You will not be able to create the following module-specific transaction types under Bank Transaction endpoints : Expense, Vendor Advance/Vendor Payment/Bill Payment, Vendor Credit Refund, Vendor Payment Refund, Customer Advance/Customer Payment, Credit Note Refund, Payment Refund. Hence, refer them in their repective modules."
+     },
+     "date_after": {
+      "type": "string",
+      "description": "Date after which Transactions are to be filtered"
+     },
+     "date_before": {
+      "type": "string",
+      "description": "Date before which Transactions are to be filtered"
+     },
+     "amount_start": {
+      "type": "number",
+      "format": "double",
+      "description": "Starting amout with which transactions are to be filtered"
+     },
+     "amount_end": {
+      "type": "number",
+      "format": "double",
+      "description": "Starting amout with which transactions are to be filtered"
+     },
+     "contact": {
+      "type": "string",
+      "description": "Contact person name, involved in the transaction."
+     },
+     "reference_number": {
+      "type": "string",
+      "description": "Reference Number of the transaction"
+     },
+     "show_all_transactions": {
+      "type": "boolean",
+      "description": "Check if all transactions must be shown"
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    },
+    "required": [
+     "transaction_id"
+    ]
+   }
+  },
+  {
+   "name": "import_bank_statements",
+   "title": "Import a Bank/Credit Card Statement",
+   "description": "Import a Bank/Credit Card Statement. Import your bank/credit card feeds into your account. [POST /bankstatements]",
+   "method": "POST",
+   "path": "/bankstatements",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "required": [
+       "account_id",
+       "transactions"
+      ],
+      "type": "object",
+      "properties": {
+       "account_id": {
+        "description": "ID of the Bank/Credit Card account",
+        "type": "string"
+       },
+       "start_date": {
+        "description": "Least date in the transaction set",
+        "type": "string"
+       },
+       "end_date": {
+        "description": "Greatest date in the transaction set",
+        "type": "string"
+       },
+       "transactions": {
+        "type": "array",
+        "description": "List of bank statement transactions to be imported.",
+        "items": {
+         "type": "object",
+         "required": [
+          "date",
+          "debit_or_credit",
+          "amount"
+         ],
+         "properties": {
+          "transaction_id": {
+           "description": "Unique ID that is specific to the transaction",
+           "type": "string"
+          },
+          "date": {
+           "description": "Date of the transaction",
+           "type": "string"
+          },
+          "debit_or_credit": {
+           "description": "Indicates if transaction is  Debit or Credit",
+           "type": "string"
+          },
+          "amount": {
+           "description": "Amount involved in the transaction",
+           "type": "number",
+           "format": "double"
+          },
+          "payee": {
+           "description": "Payee involved in the transaction",
+           "type": "string"
+          },
+          "description": {
+           "description": "Transaction description",
+           "type": "string"
+          },
+          "reference_number": {
+           "description": "Reference Number of the transaction",
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "list_bank_account_balances",
+   "title": "List bank account balances",
+   "description": "List bank account balances. Retrieve the balances of all bank accounts. [GET /bankaccounts/balances]",
+   "method": "GET",
+   "path": "/bankaccounts/balances",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [],
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_bank_account_match_filters",
+   "title": "List match filters",
+   "description": "List match filters. List the match filters used to identify bank transactions for rules. [GET /bankaccounts/matchfilters]",
+   "method": "GET",
+   "path": "/bankaccounts/matchfilters",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "query",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "ID of the bank account whose match filters to list."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "list_bank_account_rules",
+   "title": "Get Rules List",
+   "description": "Get Rules List. Fetch all the rules created in the organization. [GET /bankaccounts/rules]",
+   "method": "GET",
+   "path": "/bankaccounts/rules",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [],
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_bank_account_statements",
+   "title": "List bank account statements",
+   "description": "List bank account statements. List the imported statements of a bank account. [GET /bankaccounts/{account_id}/statements]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/statements",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "list_bank_account_subaccounts",
+   "title": "List bank account sub-accounts",
+   "description": "List bank account sub-accounts. List the sub-accounts of a bank account. [GET /bankaccounts/{account_id}/subaccounts]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/subaccounts",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "list_bank_account_transactions",
+   "title": "List bank account transactions",
+   "description": "List bank account transactions. List the transactions of a bank account. [GET /bankaccounts/{account_id}/transactions]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/transactions",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "list_bank_accounts",
+   "title": "List view of accounts",
+   "description": "List view of accounts. List all bank and credit card accounts for your organization. [GET /bankaccounts]",
+   "method": "GET",
+   "path": "/bankaccounts",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "filter_by": {
+      "type": "string",
+      "description": "Filter the account by their status. Allowed Values: Status.All, Status.Active and Status.Inactive."
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort the values based on the allowed values. Allowed Values: account_name,account_type and account_code."
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_bank_reconciliations",
+   "title": "List bank reconciliations",
+   "description": "List bank reconciliations. List the reconciliations of a bank account. [GET /bankaccounts/{account_id}/reconciliations]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/reconciliations",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "list_bank_transactions",
+   "title": "Get transactions list",
+   "description": "Get transactions list. Get all the transaction details involved in an account. [GET /banktransactions]",
+   "method": "GET",
+   "path": "/banktransactions",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "query",
+     "wire": "account_id"
+    },
+    {
+     "name": "transaction_type",
+     "in": "query",
+     "wire": "transaction_type"
+    },
+    {
+     "name": "date",
+     "in": "query",
+     "wire": "date"
+    },
+    {
+     "name": "amount",
+     "in": "query",
+     "wire": "amount"
+    },
+    {
+     "name": "status",
+     "in": "query",
+     "wire": "status"
+    },
+    {
+     "name": "reference_number",
+     "in": "query",
+     "wire": "reference_number"
+    },
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "transaction_status",
+     "in": "query",
+     "wire": "transaction_status"
+    },
+    {
+     "name": "search_text",
+     "in": "query",
+     "wire": "search_text"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "ID of the bank account to filter transactions."
+     },
+     "transaction_type": {
+      "type": "string",
+      "description": "Type of the bank transaction. Allowed Values: sales_without_invoices, expense_refund, owner_drawings, owner_contribution, interest_income, other_income, expense, deposit"
+     },
+     "date": {
+      "type": "string",
+      "description": "Start and end date, to provide a range within which the transaction date exist. Variants: date_start and date_end"
+     },
+     "amount": {
+      "type": "number",
+      "format": "double",
+      "description": "Start and end amount, to provide a range within which the transaction amount exist. Variants: amount_start and amount_end"
+     },
+     "status": {
+      "type": "string",
+      "description": "Transaction status wise list view - All, uncategorized, manually_added, matched, excluded, categorized"
+     },
+     "reference_number": {
+      "type": "string",
+      "description": "Search using Reference Number of the transaction"
+     },
+     "filter_by": {
+      "type": "string",
+      "description": "Filters the transactions based on the allowed types. Allowed Values: Status.All, Status.Uncategorized, Status.Categorized, Status.ManuallyAdded, Status.Excluded and Status.Matched."
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sorts the transactions based on the allowed sort types. Allowed Values: date."
+     },
+     "transaction_status": {
+      "type": "string",
+      "description": "Transaction status wise list view - All, uncategorized, manually_added, matched, excluded, categorized"
+     },
+     "search_text": {
+      "type": "string",
+      "description": "Search Transactions by contact name or description"
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_unreviewed_bank_statements",
+   "title": "List unreviewed bank statements",
+   "description": "List unreviewed bank statements. List the unreviewed statement transactions of a bank account. [GET /bankaccounts/{account_id}/statements/unreviewed]",
+   "method": "GET",
+   "path": "/bankaccounts/{account_id}/statements/unreviewed",
+   "operation_type": "read",
+   "scope": "ZohoBooks.banking.READ",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "match_bank_transaction",
+   "title": "Match a transaction",
+   "description": "Match a transaction. Match an uncategorized transaction with an existing transaction in the account. [POST /banktransactions/uncategorized/{transaction_id}/match]",
+   "method": "POST",
+   "path": "/banktransactions/uncategorized/{transaction_id}/match",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "account_id",
+     "in": "query",
+     "wire": "account_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Mandatory Account id for which transactions are to be listed."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "transactions_to_be_matched": {
+        "description": "List of transactions to be matched with the uncategorized transaction.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "transaction_id": {
+           "description": "ID of the Transaction",
+           "type": "string"
+          },
+          "transaction_type": {
+           "description": "Type of the transaction. Allowed transaction types : deposit, refund(*Supported only in Credit Card accounts), transfer_fund, card_payment, sales_without_invoices, expense_refund, owner_contribution, interest_income, other_income, owner_drawings, sales_return Note: You will not be able to create the following module-specific transaction types under Bank Transaction endpoints : Expense, Vendor Advance/Vendor Payment/Bill Payment, Vendor Credit Refund, Vendor Payment Refund, Customer Advance/Customer Payment, Credit Note Refund, Payment Refund. Hence, refer them in their repective modules.",
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "transaction_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "reorder_bank_account_rules",
+   "title": "Reorder rules",
+   "description": "Reorder rules. Change the order in which bank rules are evaluated. [POST /bankaccounts/rules/order]",
+   "method": "POST",
+   "path": "/bankaccounts/rules/order",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [],
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "restore_bank_transaction",
+   "title": "Restore a transaction",
+   "description": "Restore a transaction. Restore an excluded transaction in your account. [POST /banktransactions/uncategorized/{transaction_id}/restore]",
+   "method": "POST",
+   "path": "/banktransactions/uncategorized/{transaction_id}/restore",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "account_id",
+     "in": "query",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Mandatory Account id for which transactions are to be listed."
+     }
+    },
+    "required": [
+     "transaction_id"
+    ]
+   }
+  },
+  {
+   "name": "save_bank_reconciliation_draft",
+   "title": "Save a bank reconciliation as draft",
+   "description": "Save a bank reconciliation as draft. Save the progress of a bank reconciliation as a draft. [PUT /bankaccounts/{account_id}/reconciliations/{reconciliation_id}/draft]",
+   "method": "PUT",
+   "path": "/bankaccounts/{account_id}/reconciliations/{reconciliation_id}/draft",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.UPDATE",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    },
+    {
+     "name": "reconciliation_id",
+     "in": "path",
+     "wire": "reconciliation_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     },
+     "reconciliation_id": {
+      "type": "string",
+      "description": "Unique identifier of the reconciliation. Note: This value is a set of numeric characters."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "start_date": {
+        "type": "string",
+        "description": "Start date of the statement period. Format [yyyy-mm-dd]."
+       },
+       "end_date": {
+        "type": "string",
+        "description": "End date of the statement period. Format [yyyy-mm-dd]."
+       },
+       "closing_balance": {
+        "type": "number",
+        "description": "Closing balance as per the bank statement."
+       },
+       "save_option": {
+        "type": "string",
+        "description": "Whether to save the reconciliation as a draft or reconcile it."
+       },
+       "transactions_to_be_reconciled": {
+        "type": "array",
+        "description": "Transactions to mark as reconciled.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "transaction_id": {
+           "type": "string",
+           "description": "Unique identifier of the transaction to reconcile."
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "account_id",
+     "reconciliation_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "skip_suggested_bank_account_rule",
+   "title": "Skip a suggested rule",
+   "description": "Skip a suggested rule. Dismiss a bank rule suggested by Zoho Books. [POST /bankaccounts/rules/skipsuggest]",
+   "method": "POST",
+   "path": "/bankaccounts/rules/skipsuggest",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [],
+   "input_schema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "uncategorize_bank_transaction",
+   "title": "Uncategorize a categorized transaction",
+   "description": "Uncategorize a categorized transaction. Revert a categorized transaction as uncategorized. [POST /banktransactions/{transaction_id}/uncategorize]",
+   "method": "POST",
+   "path": "/banktransactions/{transaction_id}/uncategorize",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "account_id",
+     "in": "query",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Mandatory Account id for which transactions are to be listed."
+     }
+    },
+    "required": [
+     "transaction_id"
+    ]
+   }
+  },
+  {
+   "name": "unmatch_bank_transaction",
+   "title": "Unmatch a matched transaction",
+   "description": "Unmatch a matched transaction. Unmatch a transaction that was previously matched and make it uncategorized. [POST /banktransactions/{transaction_id}/unmatch]",
+   "method": "POST",
+   "path": "/banktransactions/{transaction_id}/unmatch",
+   "operation_type": "create",
+   "scope": "ZohoBooks.banking.CREATE",
+   "arguments": [
+    {
+     "name": "transaction_id",
+     "in": "path",
+     "wire": "transaction_id"
+    },
+    {
+     "name": "account_id",
+     "in": "query",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "account_id": {
+      "type": "string",
+      "description": "Mandatory Account id for which transactions are to be listed."
+     }
+    },
+    "required": [
+     "transaction_id"
+    ]
+   }
+  },
+  {
+   "name": "update_bank_account_match_filter",
+   "title": "Update a match filter",
+   "description": "Update a match filter. Update a match filter used to identify bank transactions for rules. [PUT /bankaccounts/matchfilters/{match_filter_id}]",
+   "method": "PUT",
+   "path": "/bankaccounts/matchfilters/{match_filter_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.banking.UPDATE",
+   "arguments": [
+    {
+     "name": "match_filter_id",
+     "in": "path",
+     "wire": "match_filter_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "match_filter_id": {
+      "type": "string",
+      "description": "Unique identifier of the match filter. Note: This value is a set of numeric characters."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "rule_name": {
+        "type": "string",
+        "description": "Name of the match filter rule."
+       },
+       "rule_order": {
+        "type": "integer",
+        "description": "Order in which the match filter is evaluated."
+       },
+       "apply_to": {
+        "type": "string",
+        "description": "Transaction type the match filter applies to."
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "match_filter_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_bank_account_preferences",
+   "title": "Update bank account preferences",
+   "description": "Update bank account preferences. Update the preferences of a bank account. [PUT /bankaccounts/{account_id}/preferences]",
+   "method": "PUT",
+   "path": "/bankaccounts/{account_id}/preferences",
+   "operation_type": "update",
+   "scope": "ZohoBooks.settings.UPDATE",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "account_id"
+    ]
+   }
+  },
+  {
+   "name": "update_bank_account_rule",
+   "title": "Update a rule",
+   "description": "Update a rule. Make changes to the rule, add or modify it and update. [PUT /bankaccounts/rules/{rule_id}]",
+   "method": "PUT",
+   "path": "/bankaccounts/rules/{rule_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.banking.UPDATE",
+   "arguments": [
+    {
+     "name": "rule_id",
+     "in": "path",
+     "wire": "rule_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "rule_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account rule."
+     },
+     "body": {
+      "required": [
+       "rule_name",
+       "rule_category",
+       "apply_to",
+       "criteria_type",
+       "criterion",
+       "record_as"
+      ],
+      "type": "object",
+      "properties": {
+       "rule_name": {
+        "description": "Name of the Rule",
+        "type": "string"
+       },
+       "rule_category": {
+        "description": "Specifies the scope of accounts to which the rule applies. Use selected_accounts to specific accounts and provide the corresponding account_ids. Use all_accounts to apply the rule across all accounts in the organization, all_banks for all bank accounts, or all_credit_cards for all credit card accounts. Allowed Values: selected_accounts, all_accounts, all_banks, all_credit_cards.",
+        "type": "string"
+       },
+       "account_ids": {
+        "description": "Comma-separated list of account IDs to which the rule applies. Applicable only when rule_category is selected_accounts. Do not send this parameter when rule_category is all_accounts, all_banks, or all_credit_cards.",
+        "type": "string"
+       },
+       "apply_to": {
+        "description": "Specifies whether the rule applies to deposits or withdrawals. This applies to both bank accounts and credit card accounts. Allowed Values: deposits, withdrawals.",
+        "type": "string"
+       },
+       "criteria_type": {
+        "description": "Specifies whether all the criteria have to be satisfied or not. Allowed Values : and and or",
+        "type": "string"
+       },
+       "auto_categorize": {
+        "description": "Specifies the auto-categorization behavior when the rule criteria are matched. recognize: Matching bank statements are recognized by the rule and can be categorized manually. autocategorize: Matching bank statements are automatically categorized in Zoho Books based on the rule. Allowed Values: autocategorize and recognize.",
+        "type": "string"
+       },
+       "criterion": {
+        "type": "array",
+        "description": "List of criteria based on which the rule will be applied.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "criteria_id": {
+           "description": "ID of the Criteria",
+           "type": "string"
+          },
+          "field": {
+           "description": "Field involved in the Criteria",
+           "type": "string"
+          },
+          "comparator": {
+           "description": "Comparator used in Criteria",
+           "type": "string"
+          },
+          "value": {
+           "description": "Value to be compared with",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "record_as": {
+        "description": "Record the transaction based on the value specified in the apply_to node. For bank accounts: If apply_to is deposits: sales_without_invoices, transfer_fund, interest_income, other_income, expense_refund, deposit. If apply_to is withdrawals: expense, transfer_fund, card_payment, owner_drawings. For credit card accounts: If apply_to is deposits: card_payment, transfer_fund, expense_refund, refund. If apply_to is withdrawals: expense, transfer_fund. Allowed Values: expense, deposit, refund, transfer_fund, card_payment, sales_without_invoices, expense_refund, interest_income, other_income, owner_drawings.",
+        "type": "string"
+       },
+       "account_id": {
+        "description": "Account which is involved in the rule with the target account.",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the customer.(Applicable for sales_without_invoices,deposit, expense)",
+        "type": "string"
+       },
+       "tax_id": {
+        "description": "Tax ID involved in the transaction.",
+        "type": "string"
+       },
+       "reference_number": {
+        "description": "Specifies if Reference number is manual or generated from the statement. Allowed Values: manual and from_statement",
+        "type": "string"
+       },
+       "vat_treatment": {
+        "description": "(Optional) VAT treatment for the bank rules. VAT treatment denotes the location of the customer, if the customer resides in UK then the VAT treatment is uk. If the customer is in an EU country & VAT registered, you are resides in Northen Ireland and selling/purchasing Goods then his VAT treatment is eu_vat_registered, if he resides outside of the UK then his VAT treatment is overseas (For Pre Brexit, this can be split as eu_vat_registered, eu_vat_not_registered and non_eu).",
+        "type": "string"
+       },
+       "tax_treatment": {
+        "description": "VAT treatment for the bank transaction.Choose whether the contact falls under: vat_registered,vat_not_registered,gcc_vat_not_registered,gcc_vat_registered,non_gcc.dz_vat_registered and dz_vat_not_registered are supported only for UAE.For Kenya Edition: vat_registered ,vat_not_registered ,non_kenya(A business that is located outside Kenya).For SouthAfrica Edition: vat_registered, vat_not_registered, overseas(A business that is located outside SouthAfrica).",
+        "type": "string"
+       },
+       "is_reverse_charge_applied": {
+        "description": "(Required if customer tax treatment is vat_registered)Used to specify whether the transaction is applicable for Domestic Reverse Charge (DRC) or not.",
+        "type": "boolean"
+       },
+       "product_type": {
+        "description": "Product Type associated with the Rule. Allowed values: For UK and Europe: digital_service, goods and service.For SouthAfrica Edition: service, goods, capital_service and capital_goods.",
+        "type": "string"
+       },
+       "tax_authority_id": {
+        "description": "ID of the Tax Authority Associated with the Rule",
+        "type": "string"
+       },
+       "tax_exemption_id": {
+        "description": "ID of the Tax Exemption Associated with the Rule",
+        "type": "string"
+       },
+       "location_id": {
+        "description": "Unique identifier of the business location to associate with the rule. Use the location_id returned by the Locations API for the same organization. Note: This value is a set of numeric characters.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "rule_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_bank_reconciliation",
+   "title": "Update a bank reconciliation",
+   "description": "Update a bank reconciliation [PUT /bankaccounts/{account_id}/reconciliations/{reconciliation_id}]",
+   "method": "PUT",
+   "path": "/bankaccounts/{account_id}/reconciliations/{reconciliation_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.banking.UPDATE",
+   "arguments": [
+    {
+     "name": "account_id",
+     "in": "path",
+     "wire": "account_id"
+    },
+    {
+     "name": "reconciliation_id",
+     "in": "path",
+     "wire": "reconciliation_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "account_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank account. Note: This value is a set of numeric characters."
+     },
+     "reconciliation_id": {
+      "type": "string",
+      "description": "Unique identifier of the reconciliation. Note: This value is a set of numeric characters."
+     },
+     "body": {
+      "type": "object",
+      "properties": {
+       "start_date": {
+        "type": "string",
+        "description": "Start date of the statement period. Format [yyyy-mm-dd]."
+       },
+       "end_date": {
+        "type": "string",
+        "description": "End date of the statement period. Format [yyyy-mm-dd]."
+       },
+       "closing_balance": {
+        "type": "number",
+        "description": "Closing balance as per the bank statement."
+       },
+       "save_option": {
+        "type": "string",
+        "description": "Whether to save the reconciliation as a draft or reconcile it."
+       },
+       "transactions_to_be_reconciled": {
+        "type": "array",
+        "description": "Transactions to mark as reconciled.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "transaction_id": {
+           "type": "string",
+           "description": "Unique identifier of the transaction to reconcile."
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "account_id",
+     "reconciliation_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_bank_transaction",
+   "title": "Update a transaction",
+   "description": "Update a transaction. Make changes in the applicable fields of a transaction and update it. [PUT /banktransactions/{bank_transaction_id}]",
+   "method": "PUT",
+   "path": "/banktransactions/{bank_transaction_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.banking.UPDATE",
+   "arguments": [
+    {
+     "name": "bank_transaction_id",
+     "in": "path",
+     "wire": "bank_transaction_id"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bank_transaction_id": {
+      "type": "string",
+      "description": "Unique identifier of the bank transaction."
+     },
+     "body": {
+      "required": [
+       "transaction_type"
+      ],
+      "type": "object",
+      "properties": {
+       "from_account_id": {
+        "description": "The account ID from which money will be transferred(Mandatory for specific type of transactions). These accounts differ with respect to transaction_type. Ex: To a bank account, from-account can be: bank , card, income, refund. To a card account, from account can be: bank, card, refund.",
+        "type": "string"
+       },
+       "to_account_id": {
+        "description": "ID of the account to which the money gets transferred(Mandatory for specific type of transactions). Ex: From a bank account, to-account can be: bank, card, drawings, expense,credit notes. From a card account, to-account can be: card, bank, expense.",
+        "type": "string"
+       },
+       "transaction_type": {
+        "description": "Type of the transaction. Allowed transaction types : deposit, refund(*Supported only in Credit Card accounts), transfer_fund, card_payment, sales_without_invoices, expense_refund, owner_contribution, interest_income, other_income, owner_drawings, sales_return Note: You will not be able to create the following module-specific transaction types under Bank Transaction endpoints : Expense, Vendor Advance/Vendor Payment/Bill Payment, Vendor Credit Refund, Vendor Payment Refund, Customer Advance/Customer Payment, Credit Note Refund, Payment Refund. Hence, refer them in their repective modules.",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "payment_mode": {
+        "description": "Mode of payment for the transaction. (not applicable for transfer_fund, card_payment, owner_drawings). Ex:cash, cheque, etc.,",
+        "type": "string"
+       },
+       "exchange_rate": {
+        "description": "The foreign currency exchange rate value.",
+        "type": "integer"
+       },
+       "date": {
+        "description": "Transaction date.",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the customer or vendor.",
+        "type": "string"
+       },
+       "reference_number": {
+        "description": "Reference Number of the transaction",
+        "type": "string"
+       },
+       "description": {
+        "description": "A brief description about the transaction.",
+        "type": "string"
+       },
+       "currency_id": {
+        "description": "The currency ID involved in the transaction.",
+        "type": "string"
+       },
+       "tax_id": {
+        "description": "ID of the tax or tax group applied",
+        "type": "string"
+       },
+       "is_inclusive_tax": {
+        "description": "Check if transaction is tax Inclusive",
+        "type": "boolean"
+       },
+       "tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "from_account_tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "to_account_tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "documents": {
+        "description": "List of files to be attached to a particular transaction.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "file_name": {
+           "description": "Name of the attached file.",
+           "type": "string"
+          },
+          "document_id": {
+           "description": "Unique ID of the attached file.",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "bank_charges": {
+        "description": "Bank Charges applied to the transaction",
+        "type": "number",
+        "format": "double"
+       },
+       "user_id": {
+        "description": "ID of the User involved in the Transaction",
+        "type": "string"
+       },
+       "tax_authority_id": {
+        "description": "ID of the Tax Authority",
+        "type": "string"
+       },
+       "tax_exemption_id": {
+        "description": "ID of the Tax Exemption",
+        "type": "string"
+       },
+       "custom_fields": {
+        "description": "List of custom fields associated with the transaction.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "custom_field_id": {
+           "description": "ID of the custom field.",
+           "type": "string"
+          },
+          "index": {
+           "description": "Index of the custom field",
+           "type": "integer"
+          },
+          "label": {
+           "description": "Label of the Custom Field",
+           "type": "string"
+          },
+          "value": {
+           "description": "Value of the Custom Field",
+           "type": "string"
+          }
+         }
+        }
+       },
+       "line_items": {
+        "type": "array",
+        "description": "List of expense line items associated with the transaction.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "line_id": {
+           "description": "ID of the Line in Bank Transactions",
+           "type": "string"
+          },
+          "account_id": {
+           "description": "Mandatory Account id for which transactions are to be listed.",
+           "type": "string"
+          },
+          "account_name": {
+           "description": "Name of the Account",
+           "type": "string"
+          },
+          "description": {
+           "description": "A brief description about the transaction.",
+           "type": "string"
+          },
+          "tax_amount": {
+           "description": "Amount of Tax",
+           "type": "number",
+           "format": "double"
+          },
+          "tax_id": {
+           "description": "ID of the tax or tax group applied",
+           "type": "string"
+          },
+          "tax_name": {
+           "description": "Name of the Tax",
+           "type": "string"
+          },
+          "tax_type": {
+           "description": "Type of tax applied to the line item.",
+           "type": "string"
+          },
+          "tax_percentage": {
+           "description": "Percentage of the Tax",
+           "type": "number",
+           "format": "double"
+          },
+          "item_total": {
+           "description": "Total of the Item",
+           "type": "number",
+           "format": "double"
+          },
+          "item_total_inclusive_of_tax": {
+           "description": "Total of the Item inclusive of Tax",
+           "type": "number",
+           "format": "double"
+          },
+          "item_order": {
+           "description": "Order of the Item",
+           "type": "integer"
+          },
+          "tags": {
+           "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "tag_id": {
+              "description": "Tag's ID",
+              "type": "string"
+             },
+             "tag_option_id": {
+              "description": "Tag Option's ID",
+              "type": "string"
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "bank_transaction_id",
+     "body"
+    ]
+   }
+  }
+ ]
+}
