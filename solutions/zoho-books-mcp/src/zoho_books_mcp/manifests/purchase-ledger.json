@@ -1,0 +1,3110 @@
+{
+ "server": "purchase-ledger",
+ "title": "Zoho Books: Purchase ledger (AP)",
+ "instructions": "Makes sure every purchase has its supporting document and is recorded against the right supplier. Attach receipts to the expense, bill or journal a transaction became, and report categorized transactions that still lack a document.",
+ "scopes": [
+  "ZohoBooks.accountants.CREATE",
+  "ZohoBooks.bills.CREATE",
+  "ZohoBooks.bills.READ",
+  "ZohoBooks.debitnotes.READ",
+  "ZohoBooks.expenses.CREATE",
+  "ZohoBooks.expenses.DELETE",
+  "ZohoBooks.expenses.READ",
+  "ZohoBooks.expenses.UPDATE",
+  "ZohoBooks.vendorpayments.READ"
+ ],
+ "tools": [
+  {
+   "name": "add_bill_attachment",
+   "title": "Add attachment to a bill",
+   "description": "Add attachment to a bill. Attach a file to a bill. [POST /bills/{bill_id}/attachment]",
+   "method": "POST",
+   "path": "/bills/{bill_id}/attachment",
+   "operation_type": "create",
+   "scope": "ZohoBooks.bills.CREATE",
+   "arguments": [
+    {
+     "name": "bill_id",
+     "in": "path",
+     "wire": "bill_id"
+    },
+    {
+     "name": "attachment",
+     "in": "file",
+     "wire": "attachment"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bill_id": {
+      "type": "string",
+      "description": "Unique identifier of the bill."
+     },
+     "attachment": {
+      "type": "string",
+      "description": "Local path of the file to upload. File to attach. Allowed Extensions: gif, png, jpeg, jpg, bmp and pdf."
+     }
+    },
+    "required": [
+     "bill_id"
+    ]
+   }
+  },
+  {
+   "name": "add_expense_attachment",
+   "title": "Add attachment to an expense",
+   "description": "Add attachment to an expense. Attach one or multiple files to an expense. This endpoint allows you to attach various types of documents to support your expense records. Returns document details for the uploaded attachments. [POST /expenses/{expense_id}/attachment]",
+   "method": "POST",
+   "path": "/expenses/{expense_id}/attachment",
+   "operation_type": "create",
+   "scope": "ZohoBooks.expenses.CREATE",
+   "arguments": [
+    {
+     "name": "expense_id",
+     "in": "path",
+     "wire": "expense_id"
+    },
+    {
+     "name": "attachment",
+     "in": "file",
+     "wire": "attachment"
+    },
+    {
+     "name": "totalFiles",
+     "in": "form",
+     "wire": "totalFiles"
+    },
+    {
+     "name": "document_ids",
+     "in": "form",
+     "wire": "document_ids"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "expense_id": {
+      "type": "string",
+      "description": "Unique identifier of the expense. Note: This value is a set of numeric characters."
+     },
+     "attachment": {
+      "type": "string",
+      "description": "Local path of the file to upload. Expense attachment file to attach. Allowed Extensions: gif, png, jpeg, jpg, bmp, pdf, xls, xlsx, doc, docx, txt and csv"
+     },
+     "totalFiles": {
+      "type": "integer",
+      "description": "Total number of files being uploaded."
+     },
+     "document_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Array of document IDs for batch processing. Note: This value is a set of numeric characters separated by comma."
+     }
+    },
+    "required": [
+     "expense_id",
+     "attachment"
+    ]
+   }
+  },
+  {
+   "name": "add_journal_attachment",
+   "title": "Add attachment to a journal",
+   "description": "Add attachment to a journal. Attach a file to a journal. [POST /journals/{journal_id}/attachment]",
+   "method": "POST",
+   "path": "/journals/{journal_id}/attachment",
+   "operation_type": "create",
+   "scope": "ZohoBooks.accountants.CREATE",
+   "arguments": [
+    {
+     "name": "journal_id",
+     "in": "path",
+     "wire": "journal_id"
+    },
+    {
+     "name": "attachment",
+     "in": "file",
+     "wire": "attachment"
+    },
+    {
+     "name": "doc",
+     "in": "file",
+     "wire": "doc"
+    },
+    {
+     "name": "totalFiles",
+     "in": "query",
+     "wire": "totalFiles"
+    },
+    {
+     "name": "document_ids",
+     "in": "query",
+     "wire": "document_ids"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "journal_id": {
+      "type": "string",
+      "description": "Unique identifier of the journal."
+     },
+     "attachment": {
+      "type": "string",
+      "description": "Local path of the file to upload. The file that is to be added as an Attachment in the Journal"
+     },
+     "doc": {
+      "type": "string",
+      "description": "Local path of the file to upload. Document that is to be attached"
+     },
+     "totalFiles": {
+      "type": "integer",
+      "description": "Total number of files."
+     },
+     "document_ids": {
+      "type": "string",
+      "description": "ID's of the document"
+     }
+    },
+    "required": [
+     "journal_id"
+    ]
+   }
+  },
+  {
+   "name": "create_employee",
+   "title": "Create an employee",
+   "description": "Create an employee. Create an employee for an expense. [POST /employees]",
+   "method": "POST",
+   "path": "/employees",
+   "operation_type": "create",
+   "scope": "ZohoBooks.expenses.CREATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "required": [
+       "name",
+       "email"
+      ],
+      "type": "object",
+      "properties": {
+       "name": {
+        "description": "Name of the employee.",
+        "type": "string"
+       },
+       "email": {
+        "description": "Email address of the employee.",
+        "type": "string"
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "create_expense",
+   "title": "Create an Expense",
+   "description": "Create an Expense. Create billable or non-billable expense. [POST /expenses]",
+   "method": "POST",
+   "path": "/expenses",
+   "operation_type": "create",
+   "scope": "ZohoBooks.expenses.CREATE",
+   "arguments": [
+    {
+     "name": "receipt",
+     "in": "file",
+     "wire": "receipt"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "receipt": {
+      "type": "string",
+      "description": "Local path of the file to upload. Expense receipt file to attach. Allowed Extensions: gif, png, jpeg, jpg, bmp, pdf, xls, xlsx, doc and docx."
+     },
+     "body": {
+      "required": [
+       "date",
+       "account_id",
+       "amount",
+       "paid_through_account_id"
+      ],
+      "type": "object",
+      "properties": {
+       "account_id": {
+        "description": "ID of the expense account. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "date": {
+        "description": "Date of the expense",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the Expense.",
+        "type": "number",
+        "format": "double"
+       },
+       "tax_id": {
+        "type": "string",
+        "description": "Unique identifier of the tax. Note: This value is a set of numeric characters."
+       },
+       "source_of_supply": {
+        "description": "Place from where the goods/services are supplied. (If not given, place of contact given for the contact will be taken)",
+        "type": "string"
+       },
+       "destination_of_supply": {
+        "description": "Place where the goods/services are supplied to. (If not given, organisation's home state will be taken)",
+        "type": "string"
+       },
+       "place_of_supply": {
+        "description": "The place of supply is where a transaction is considered to have occurred for VAT purposes. For the supply of goods, the place of supply is the location of the goods when the supply occurs. For the supply of services, the place of supply should be where the supplier is established. (If not given, place of contact given for the contact will be taken)Supported codes for UAE emirates are : Abu Dhabi - AB,Ajman - AJ,Dubai - DU,Fujairah - FU,Ras al-Khaimah - RA,Sharjah - SH,Umm al-Quwain - UM.Supported codes for the GCC countries are : United Arab Emirates - AE,Saudi Arabia - SA,Bahrain - BH,Kuwait - KW,Oman - OM,Qatar - QA.",
+        "type": "string"
+       },
+       "hsn_or_sac": {
+        "description": "Add HSN/SAC code for your goods/services",
+        "type": "string"
+       },
+       "gst_no": {
+        "description": "15 digit GST identification number of the vendor.",
+        "type": "string"
+       },
+       "reverse_charge_tax_id": {
+        "description": "ID of the reverse charge tax. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "location_id": {
+        "description": "Location ID. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "line_items": {
+        "type": "array",
+        "description": "Line items for the expense.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "line_item_id": {
+           "type": "string",
+           "description": "Unique identifier of the line item. Note: This value is a set of numeric characters."
+          },
+          "account_id": {
+           "description": "ID of the expense account. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "description": {
+           "description": "Description of the expense. Max-length [100]",
+           "type": "string"
+          },
+          "amount": {
+           "description": "Amount of the Expense.",
+           "type": "number",
+           "format": "double"
+          },
+          "tax_id": {
+           "type": "string",
+           "description": "Unique identifier of the tax. Note: This value is a set of numeric characters."
+          },
+          "item_order": {
+           "type": "string",
+           "description": "Order of the line item in the expense."
+          },
+          "product_type": {
+           "description": "Type of the expense. This denotes whether the expense is to be treated as a goods or service or capital asset purchase. Allowed Values: For UK: digital_service, goods and service.For SouthAfrica Edition: service, goods, capital_service and capital_goods",
+           "type": "string"
+          },
+          "acquisition_vat_id": {
+           "description": "This is the ID of the tax applied in case this is an EU - goods expense and acquisition VAT needs to be reported. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "reverse_charge_vat_id": {
+           "description": "This is the ID of the tax applied in case this is a non UK - service expense and reverse charge VAT needs to be reported. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "reverse_charge_tax_id": {
+           "description": "ID of the reverse charge tax. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "tax_exemption_code": {
+           "description": "Enter tax exemption code",
+           "type": "string"
+          },
+          "tax_exemption_id": {
+           "description": "Enter tax exemption ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "location_id": {
+           "description": "Location ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "tags": {
+           "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "tag_id": {
+              "description": "Tag's ID. Note: This value is a set of numeric characters.",
+              "type": "string"
+             },
+             "tag_name": {
+              "description": "Tag's Name",
+              "type": "string"
+             },
+             "tag_option_id": {
+              "description": "Tag Option's ID. Note: This value is a set of numeric characters.",
+              "type": "string"
+             },
+             "tag_option_name": {
+              "description": "Tag Option's Name",
+              "type": "string"
+             },
+             "is_tag_mandatory": {
+              "description": "Used to check if the tag is mandatory",
+              "type": "boolean"
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "taxes": {
+        "type": "array",
+        "description": "Taxes applicable for the expense.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tax_id": {
+           "type": "string",
+           "description": "Unique identifier of the tax. Note: This value is a set of numeric characters."
+          },
+          "tax_amount": {
+           "type": "number",
+           "description": "Tax amount for the expense.",
+           "format": "double"
+          }
+         }
+        }
+       },
+       "is_inclusive_tax": {
+        "type": "boolean",
+        "description": "To specify whether the tax is inclusive in the amount or not."
+       },
+       "is_billable": {
+        "type": "boolean",
+        "description": "To specify whether the expense is billable to the customer or not."
+       },
+       "reference_number": {
+        "description": "Reference number of the expense. Max-length [100]",
+        "type": "string"
+       },
+       "description": {
+        "description": "Description of the expense. Max-length [100]",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the expense account. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "currency_id": {
+        "type": "string",
+        "description": "Unique identifier of the currency. Note: This value is a set of numeric characters."
+       },
+       "exchange_rate": {
+        "type": "number",
+        "description": "Exchange rate of the currency with respect to the base currency of the organization.",
+        "format": "double"
+       },
+       "project_id": {
+        "description": "ID of the project associated with the customer. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "mileage_type": {
+        "type": "string",
+        "description": "Type of the mileage."
+       },
+       "vat_treatment": {
+        "description": "VAT treatment for the expense. VAT treatment denotes the location of the vendor, if the vendor resides in UK then the VAT treatment is uk. If the vendor is in an EU country & VAT registered, you are resides in Northen Ireland and purchasing Goods then his VAT treatment is eu_vat_registered and if he resides outside the UK then his VAT treatment is overseas (For Pre Brexit, this can be split as eu_vat_registered, eu_vat_not_registered and non_eu).",
+        "type": "string"
+       },
+       "tax_treatment": {
+        "description": "VAT treatment for the expense .Choose whether the contact falls under: vat_registered,vat_not_registered,gcc_vat_not_registered,gcc_vat_registered,non_gcc.dz_vat_registered and dz_vat_not_registered are supported only for UAE. For Kenya Edition: vat_registered ,vat_not_registered ,non_kenya(A business that is located outside Kenya).For SouthAfrica Edition: vat_registered, vat_not_registered, overseas(A business that is located outside SouthAfrica).",
+        "type": "string"
+       },
+       "product_type": {
+        "description": "Type of the expense. This denotes whether the expense is to be treated as a goods or service or capital asset purchase. Allowed Values: For UK: digital_service, goods and service.For SouthAfrica Edition: service, goods, capital_service and capital_goods",
+        "type": "string"
+       },
+       "acquisition_vat_id": {
+        "description": "This is the ID of the tax applied in case this is an EU - goods expense and acquisition VAT needs to be reported. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "reverse_charge_vat_id": {
+        "description": "This is the ID of the tax applied in case this is a non UK - service expense and reverse charge VAT needs to be reported. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "start_reading": {
+        "description": "Start reading of odometer when creating a mileage expense where mileage_type is odometer.",
+        "type": "number",
+        "format": "double"
+       },
+       "end_reading": {
+        "description": "End reading of odometer when creating a mileage expense where mileage_type is odometer.",
+        "type": "number",
+        "format": "double"
+       },
+       "distance": {
+        "description": "Distance travelled for a particular mileage expense where mileage_type is manual",
+        "type": "string"
+       },
+       "mileage_unit": {
+        "description": "Unit of the distance travelled. Allowed Values: km and mile",
+        "type": "string"
+       },
+       "mileage_rate": {
+        "description": "Mileage rate for a particular mileage expense.",
+        "type": "number",
+        "format": "double"
+       },
+       "employee_id": {
+        "description": "ID of the employee who has submitted this mileage expense. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "vehicle_type": {
+        "description": "Vehicle type for a particular mileage expense. Allowed Values: car, van, motorcycle and bike",
+        "type": "string"
+       },
+       "can_reclaim_vat_on_mileage": {
+        "description": "To specify if tax can be reclaimed for this mileage expense.",
+        "type": "string"
+       },
+       "fuel_type": {
+        "description": "Fuel type for a particular mileage expense. Allowed Values: petrol, lpg and diesel",
+        "type": "string"
+       },
+       "engine_capacity_range": {
+        "description": "Engine capacity range for a particular mileage expense. Allowed Values: less_than_1400cc, between_1400cc_and_1600cc, between_1600cc_and_2000cc and more_than_2000cc",
+        "type": "string"
+       },
+       "paid_through_account_id": {
+        "description": "Search expenses by paid through account id. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "vendor_id": {
+        "description": "ID of the vendor the expense is made. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "custom_fields": {
+        "description": "Custom fields for an expense.",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "create_expense_receipt",
+   "title": "Add receipt to an expense",
+   "description": "Add receipt to an expense. Attach a receipt to an expense. [POST /expenses/{expense_id}/receipt]",
+   "method": "POST",
+   "path": "/expenses/{expense_id}/receipt",
+   "operation_type": "create",
+   "scope": "ZohoBooks.expenses.CREATE",
+   "arguments": [
+    {
+     "name": "expense_id",
+     "in": "path",
+     "wire": "expense_id"
+    },
+    {
+     "name": "receipt",
+     "in": "file",
+     "wire": "receipt"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "expense_id": {
+      "type": "string",
+      "description": "Unique identifier of the expense. Note: This value is a set of numeric characters."
+     },
+     "receipt": {
+      "type": "string",
+      "description": "Local path of the file to upload. Expense receipt file to attach. Allowed Extensions: gif, png, jpeg, jpg, bmp, pdf, xls, xlsx, doc and docx."
+     }
+    },
+    "required": [
+     "expense_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_expense",
+   "title": "Delete an Expense",
+   "description": "Delete an Expense. Delete an existing expense. [DELETE /expenses/{expense_id}]",
+   "method": "DELETE",
+   "path": "/expenses/{expense_id}",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.expenses.DELETE",
+   "arguments": [
+    {
+     "name": "expense_id",
+     "in": "path",
+     "wire": "expense_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "expense_id": {
+      "type": "string",
+      "description": "Unique identifier of the expense. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "expense_id"
+    ]
+   }
+  },
+  {
+   "name": "delete_expense_receipt",
+   "title": "Delete a receipt",
+   "description": "Delete a receipt. Delete the receipt attached to the expense. [DELETE /expenses/{expense_id}/receipt]",
+   "method": "DELETE",
+   "path": "/expenses/{expense_id}/receipt",
+   "operation_type": "delete",
+   "scope": "ZohoBooks.expenses.DELETE",
+   "arguments": [
+    {
+     "name": "expense_id",
+     "in": "path",
+     "wire": "expense_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "expense_id": {
+      "type": "string",
+      "description": "Unique identifier of the expense. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "expense_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bill",
+   "title": "Get a bill",
+   "description": "Get a bill. Get the details of a bill. [GET /bills/{bill_id}]",
+   "method": "GET",
+   "path": "/bills/{bill_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.bills.READ",
+   "arguments": [
+    {
+     "name": "bill_id",
+     "in": "path",
+     "wire": "bill_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bill_id": {
+      "type": "string",
+      "description": "Unique identifier of the bill."
+     }
+    },
+    "required": [
+     "bill_id"
+    ]
+   }
+  },
+  {
+   "name": "get_bill_attachment",
+   "title": "Get a bill attachment",
+   "description": "Get a bill attachment. Returns the file attached to the bill. [GET /bills/{bill_id}/attachment]",
+   "method": "GET",
+   "path": "/bills/{bill_id}/attachment",
+   "operation_type": "read",
+   "scope": "ZohoBooks.bills.READ",
+   "arguments": [
+    {
+     "name": "bill_id",
+     "in": "path",
+     "wire": "bill_id"
+    },
+    {
+     "name": "preview",
+     "in": "query",
+     "wire": "preview"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bill_id": {
+      "type": "string",
+      "description": "Unique identifier of the bill."
+     },
+     "preview": {
+      "type": "boolean",
+      "description": "Get the thumbnail of the attachment."
+     }
+    },
+    "required": [
+     "bill_id"
+    ]
+   }
+  },
+  {
+   "name": "get_expense",
+   "title": "Get an Expense",
+   "description": "Get an Expense. Get the details of the Expense. [GET /expenses/{expense_id}]",
+   "method": "GET",
+   "path": "/expenses/{expense_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.expenses.READ",
+   "arguments": [
+    {
+     "name": "expense_id",
+     "in": "path",
+     "wire": "expense_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "expense_id": {
+      "type": "string",
+      "description": "Unique identifier of the expense. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "expense_id"
+    ]
+   }
+  },
+  {
+   "name": "get_expense_receipt",
+   "title": "Get an expense receipt",
+   "description": "Get an expense receipt. Returns the receipt attached to the expense. [GET /expenses/{expense_id}/receipt]",
+   "method": "GET",
+   "path": "/expenses/{expense_id}/receipt",
+   "operation_type": "read",
+   "scope": "ZohoBooks.expenses.READ",
+   "arguments": [
+    {
+     "name": "expense_id",
+     "in": "path",
+     "wire": "expense_id"
+    },
+    {
+     "name": "preview",
+     "in": "query",
+     "wire": "preview"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "expense_id": {
+      "type": "string",
+      "description": "Unique identifier of the expense. Note: This value is a set of numeric characters."
+     },
+     "preview": {
+      "type": "boolean",
+      "description": "Get the thumbnail of the receipt."
+     }
+    },
+    "required": [
+     "expense_id"
+    ]
+   }
+  },
+  {
+   "name": "get_vendor_credit",
+   "title": "Get vendor credit",
+   "description": "Get vendor credit. Get details of a vendor credit. [GET /vendorcredits/{vendor_credit_id}]",
+   "method": "GET",
+   "path": "/vendorcredits/{vendor_credit_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.debitnotes.READ",
+   "arguments": [
+    {
+     "name": "vendor_credit_id",
+     "in": "path",
+     "wire": "vendor_credit_id"
+    },
+    {
+     "name": "print",
+     "in": "query",
+     "wire": "print"
+    },
+    {
+     "name": "accept",
+     "in": "query",
+     "wire": "accept"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "vendor_credit_id": {
+      "type": "string",
+      "description": "Unique identifier of the vendor credit."
+     },
+     "print": {
+      "type": "boolean",
+      "description": "Export vendor credit pdf with default print option. Allowed Values: true, false, on and off."
+     },
+     "accept": {
+      "type": "string",
+      "description": "You can get vendor credit details as json/pdf/html. Default format is html. Allowed Values: json, xml, csv, xls, pdf, html and jhtml."
+     }
+    },
+    "required": [
+     "vendor_credit_id"
+    ]
+   }
+  },
+  {
+   "name": "get_vendor_payment",
+   "title": "Get a vendor payment",
+   "description": "Get a vendor payment. Get the details of a vendor payment. [GET /vendorpayments/{payment_id}]",
+   "method": "GET",
+   "path": "/vendorpayments/{payment_id}",
+   "operation_type": "read",
+   "scope": "ZohoBooks.vendorpayments.READ",
+   "arguments": [
+    {
+     "name": "payment_id",
+     "in": "path",
+     "wire": "payment_id"
+    },
+    {
+     "name": "fetchTaxInfo",
+     "in": "query",
+     "wire": "fetchTaxInfo"
+    },
+    {
+     "name": "fetchstatementlineinfo",
+     "in": "query",
+     "wire": "fetchstatementlineinfo"
+    },
+    {
+     "name": "print",
+     "in": "query",
+     "wire": "print"
+    },
+    {
+     "name": "is_bill_payment_id",
+     "in": "query",
+     "wire": "is_bill_payment_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "payment_id": {
+      "type": "string",
+      "description": "Unique identifier of the payment."
+     },
+     "fetchTaxInfo": {
+      "type": "boolean",
+      "description": "Check if tax information should be fetched"
+     },
+     "fetchstatementlineinfo": {
+      "type": "boolean",
+      "description": "Check is Statement Line Information for Vendor Payment be fetched"
+     },
+     "print": {
+      "type": "boolean",
+      "description": "Check if Vendor Payment must be printed."
+     },
+     "is_bill_payment_id": {
+      "type": "boolean",
+      "description": "Check if the ID is Bill Payment or Vendor Payment"
+     }
+    },
+    "required": [
+     "payment_id"
+    ]
+   }
+  },
+  {
+   "name": "list_bills",
+   "title": "List bills",
+   "description": "List bills. List all bills with pagination. [GET /bills]",
+   "method": "GET",
+   "path": "/bills",
+   "operation_type": "read",
+   "scope": "ZohoBooks.bills.READ",
+   "arguments": [
+    {
+     "name": "bill_number",
+     "in": "query",
+     "wire": "bill_number"
+    },
+    {
+     "name": "reference_number",
+     "in": "query",
+     "wire": "reference_number"
+    },
+    {
+     "name": "date",
+     "in": "query",
+     "wire": "date"
+    },
+    {
+     "name": "due_date",
+     "in": "query",
+     "wire": "due_date"
+    },
+    {
+     "name": "created_date",
+     "in": "query",
+     "wire": "created_date"
+    },
+    {
+     "name": "status",
+     "in": "query",
+     "wire": "status"
+    },
+    {
+     "name": "description",
+     "in": "query",
+     "wire": "description"
+    },
+    {
+     "name": "vendor_name",
+     "in": "query",
+     "wire": "vendor_name"
+    },
+    {
+     "name": "total",
+     "in": "query",
+     "wire": "total"
+    },
+    {
+     "name": "vendor_id",
+     "in": "query",
+     "wire": "vendor_id"
+    },
+    {
+     "name": "project_id",
+     "in": "query",
+     "wire": "project_id"
+    },
+    {
+     "name": "item_name",
+     "in": "query",
+     "wire": "item_name"
+    },
+    {
+     "name": "item_description",
+     "in": "query",
+     "wire": "item_description"
+    },
+    {
+     "name": "item_id",
+     "in": "query",
+     "wire": "item_id"
+    },
+    {
+     "name": "recurring_bill_id",
+     "in": "query",
+     "wire": "recurring_bill_id"
+    },
+    {
+     "name": "purchaseorder_id",
+     "in": "query",
+     "wire": "purchaseorder_id"
+    },
+    {
+     "name": "last_modified_time",
+     "in": "query",
+     "wire": "last_modified_time"
+    },
+    {
+     "name": "customer_id",
+     "in": "query",
+     "wire": "customer_id"
+    },
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "search_text",
+     "in": "query",
+     "wire": "search_text"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    },
+    {
+     "name": "location_ids",
+     "in": "query",
+     "wire": "location_ids"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "sort_order",
+     "in": "query",
+     "wire": "sort_order"
+    },
+    {
+     "name": "due_date_start",
+     "in": "query",
+     "wire": "due_date_start"
+    },
+    {
+     "name": "due_date_end",
+     "in": "query",
+     "wire": "due_date_end"
+    },
+    {
+     "name": "due_date_before",
+     "in": "query",
+     "wire": "due_date_before"
+    },
+    {
+     "name": "due_date_after",
+     "in": "query",
+     "wire": "due_date_after"
+    },
+    {
+     "name": "created_date_start",
+     "in": "query",
+     "wire": "created_date_start"
+    },
+    {
+     "name": "created_date_end",
+     "in": "query",
+     "wire": "created_date_end"
+    },
+    {
+     "name": "item_name_startswith",
+     "in": "query",
+     "wire": "item_name_startswith"
+    },
+    {
+     "name": "item_name_contains",
+     "in": "query",
+     "wire": "item_name_contains"
+    },
+    {
+     "name": "item_description_startswith",
+     "in": "query",
+     "wire": "item_description_startswith"
+    },
+    {
+     "name": "item_description_contains",
+     "in": "query",
+     "wire": "item_description_contains"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "bill_number": {
+      "type": "string",
+      "description": "Filter bills by bill number. Accepts exact matches or use bill_number_startswith for prefix matching and bill_number_contains for substring matching. Useful for finding bills by unique identifier or partial patterns."
+     },
+     "reference_number": {
+      "type": "string",
+      "description": "Filter bills by reference number. Accepts exact matches or use reference_number_startswith for prefix matching and reference_number_contains for substring matching. Useful for finding bills by external references or vendor invoice numbers."
+     },
+     "date": {
+      "type": "string",
+      "description": "Filter bills by bill date in YYYY-MM-DD format. Use date_start/date_end for ranges, date_before/date_after for relative dates. Useful for billing periods and due date management."
+     },
+     "due_date": {
+      "type": "string",
+      "description": "Search bills by due date. Filters bills based on the payment due date. Use yyyy-mm-dd format. Supports variants: due_date_start, due_date_end, due_date_before and due_date_after. Useful for finding overdue bills or bills due within specific periods."
+     },
+     "created_date": {
+      "type": "string",
+      "description": "Search bills by creation date. Filters bills based on the date they were created. Use yyyy-mm-dd format. Supports variants: created_date_start and created_date_end. Useful for finding bills created within specific time periods or date ranges."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "paid",
+       "open",
+       "overdue",
+       "void",
+       "partially_paid",
+       "unpaid",
+       "draft",
+       "pending_approval",
+       "approval_overdue",
+       "my_approvals",
+       "rejected",
+       "approved"
+      ],
+      "description": "Filter bills by status: paid, open, overdue, void, or partially_paid. Useful for payment status filtering, accounts payable management, and status-specific reporting."
+     },
+     "description": {
+      "type": "string",
+      "description": "Filter bills by description text. Accepts exact matches or use description_startswith for prefix matching and description_contains for substring matching. Useful for finding bills by line item descriptions or vendor notes."
+     },
+     "vendor_name": {
+      "type": "string",
+      "description": "Filter bills by vendor name. Use vendor_name_startswith for prefix matching or vendor_name_contains for substring matching. Useful for finding bills from specific suppliers."
+     },
+     "total": {
+      "type": "string",
+      "description": "Search bills by total amount. Filters bills based on the final bill amount including taxes, discounts, and adjustments. Useful for finding bills within specific price ranges or identifying high-value transactions."
+     },
+     "vendor_id": {
+      "type": "string",
+      "description": "Filter bills by specific vendor ID. Accepts the unique identifier for a vendor to retrieve all bills associated with that particular supplier or vendor account."
+     },
+     "project_id": {
+      "type": "string",
+      "description": "Filter bills by specific project ID. Accepts the unique identifier for a project to retrieve all bills associated with that particular project."
+     },
+     "item_name": {
+      "type": "string",
+      "description": "Search bills by item name. Filters bills based on product or service names in bill line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding bills with specific products or services."
+     },
+     "item_description": {
+      "type": "string",
+      "description": "Search bills by item description. Filters bills based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding bills with specific item descriptions or technical specifications."
+     },
+     "item_id": {
+      "type": "string",
+      "description": "Filter bills by specific item ID. Retrieves all bills containing a particular product or service item based on its unique identifier."
+     },
+     "recurring_bill_id": {
+      "type": "string",
+      "description": "Filter bills by recurring bill ID. Retrieves all bills generated from a specific recurring bill template or schedule."
+     },
+     "purchaseorder_id": {
+      "type": "string",
+      "description": "Filter bills by purchase order ID. Retrieves all bills associated with a specific purchase order for tracking procurement workflows."
+     },
+     "last_modified_time": {
+      "type": "string",
+      "description": "Search bills modified after a specific time. Filters bills based on their last modification timestamp. Use YYYY-MM-DDTHH:MM:SS-UTC format. Useful for finding recently updated bills or syncing data changes. Example : 2023-11-18T02:02:51-0800, 2025-19-19T02:02:51%2B0800"
+     },
+     "customer_id": {
+      "type": "string",
+      "description": "Search bills by customer ID. Filters bills based on the unique identifier of the customer associated with the bill. Use the customer ID returned by the Contacts API to find bills for a specific customer. Note: This value is a set of numeric characters."
+     },
+     "filter_by": {
+      "type": "string",
+      "enum": [
+       "Status.All",
+       "Status.Paid",
+       "Status.Open",
+       "Status.Overdue",
+       "Status.Void",
+       "Status.PartiallyPaid",
+       "Status.Unpaid",
+       "Status.Draft",
+       "Status.Pending",
+       "Status.ApprovalOverdue",
+       "Status.CreditNotes",
+       "Status.MyApprovals",
+       "Status.Network",
+       "Status.NetworkPending",
+       "Status.EInvoicedBills",
+       "Status.EInvoicePendingBills",
+       "Status.MSMEDueBills",
+       "Status.TDSInvoices",
+       "Status.BBPSPendingApproval",
+       "Status.BBPSAccepted",
+       "Status.BBPSAcceptFailed",
+       "Status.BBPSRejected",
+       "Status.BBPSRejectFailed",
+       "Status.BBPSReturned",
+       "Status.BBPSReturnFailed",
+       "Status.PMSAppliedBills",
+       "Status.ViolatedBills",
+       "YetToBeReceived",
+       "Received",
+       "ExceptionList",
+       "WithAttachment",
+       "WithoutAttachment",
+       "Source.TallyConnector",
+       "MissingAdvancedTrackingDetails",
+       "TDSCalculationExceptionList",
+       "Type.All",
+       "Type.Bills",
+       "Type.SelfBilled",
+       "Type.MyRecentBills"
+      ],
+      "description": "Filter bills by status using predefined status constants. Options include Status.All, Status.PartiallyPaid, Status.Paid, Status.Overdue, Status.Void, and Status.Open."
+     },
+     "search_text": {
+      "type": "string",
+      "description": "Filter bills using general search text. Searches across bill number, reference number, and vendor name fields to find matching bills. Useful for quick searches when you know part of the bill information."
+     },
+     "page": {
+      "type": "integer",
+      "description": "Specify the page number for pagination. Use this parameter to navigate through multiple pages of bills when the total number of bills exceeds the per_page limit."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Specify the number of bills to retrieve per page."
+     },
+     "location_ids": {
+      "type": "string",
+      "description": "List of location IDs to filter bills by their associated locations. Use this parameter to retrieve bills linked to specific business locations. Note: This value is a comma-separated list of numeric location IDs."
+     },
+     "sort_column": {
+      "type": "string",
+      "enum": [
+       "vendor_name",
+       "bill_number",
+       "date",
+       "due_date",
+       "total",
+       "balance",
+       "created_time",
+       "last_modified_time",
+       "txn_value_date",
+       "total_retention_amount"
+      ],
+      "description": "Specify the column to sort bills by. Available options include vendor_name, bill_number, date, due_date, total, balance, and created_time."
+     },
+     "sort_order": {
+      "type": "string",
+      "description": "Specify the sorting order for bills. Use A for ascending order (A-Z, 0-9, earliest to latest) or D for descending order (Z-A, 9-0, latest to earliest)."
+     },
+     "due_date_start": {
+      "type": "string",
+      "description": "Variant of due_date. Search bills by due date. Filters bills based on the payment due date. Use yyyy-mm-dd format. Supports variants: due_date_start, due_date_end, due_date_before and due_date_after. Useful for finding overdue bills or bills due within specific periods."
+     },
+     "due_date_end": {
+      "type": "string",
+      "description": "Variant of due_date. Search bills by due date. Filters bills based on the payment due date. Use yyyy-mm-dd format. Supports variants: due_date_start, due_date_end, due_date_before and due_date_after. Useful for finding overdue bills or bills due within specific periods."
+     },
+     "due_date_before": {
+      "type": "string",
+      "description": "Variant of due_date. Search bills by due date. Filters bills based on the payment due date. Use yyyy-mm-dd format. Supports variants: due_date_start, due_date_end, due_date_before and due_date_after. Useful for finding overdue bills or bills due within specific periods."
+     },
+     "due_date_after": {
+      "type": "string",
+      "description": "Variant of due_date. Search bills by due date. Filters bills based on the payment due date. Use yyyy-mm-dd format. Supports variants: due_date_start, due_date_end, due_date_before and due_date_after. Useful for finding overdue bills or bills due within specific periods."
+     },
+     "created_date_start": {
+      "type": "string",
+      "description": "Variant of created_date. Search bills by creation date. Filters bills based on the date they were created. Use yyyy-mm-dd format. Supports variants: created_date_start and created_date_end. Useful for finding bills created within specific time periods or date ranges."
+     },
+     "created_date_end": {
+      "type": "string",
+      "description": "Variant of created_date. Search bills by creation date. Filters bills based on the date they were created. Use yyyy-mm-dd format. Supports variants: created_date_start and created_date_end. Useful for finding bills created within specific time periods or date ranges."
+     },
+     "item_name_startswith": {
+      "type": "string",
+      "description": "Variant of item_name. Search bills by item name. Filters bills based on product or service names in bill line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding bills with specific products or services."
+     },
+     "item_name_contains": {
+      "type": "string",
+      "description": "Variant of item_name. Search bills by item name. Filters bills based on product or service names in bill line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding bills with specific products or services."
+     },
+     "item_description_startswith": {
+      "type": "string",
+      "description": "Variant of item_description. Search bills by item description. Filters bills based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding bills with specific item descriptions or technical specifications."
+     },
+     "item_description_contains": {
+      "type": "string",
+      "description": "Variant of item_description. Search bills by item description. Filters bills based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding bills with specific item descriptions or technical specifications."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_employees",
+   "title": "List employees",
+   "description": "List employees. List employees with pagination. [GET /employees]",
+   "method": "GET",
+   "path": "/employees",
+   "operation_type": "read",
+   "scope": "ZohoBooks.expenses.READ",
+   "arguments": [
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_expense_comments",
+   "title": "List expense History & Comments",
+   "description": "List expense History & Comments. Get history and comments of expense. [GET /expenses/{expense_id}/comments]",
+   "method": "GET",
+   "path": "/expenses/{expense_id}/comments",
+   "operation_type": "read",
+   "scope": "ZohoBooks.expenses.READ",
+   "arguments": [
+    {
+     "name": "expense_id",
+     "in": "path",
+     "wire": "expense_id"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "expense_id": {
+      "type": "string",
+      "description": "Unique identifier of the expense. Note: This value is a set of numeric characters."
+     }
+    },
+    "required": [
+     "expense_id"
+    ]
+   }
+  },
+  {
+   "name": "list_expenses",
+   "title": "List Expenses",
+   "description": "List Expenses. List all the Expenses with pagination. [GET /expenses]",
+   "method": "GET",
+   "path": "/expenses",
+   "operation_type": "read",
+   "scope": "ZohoBooks.expenses.READ",
+   "arguments": [
+    {
+     "name": "description",
+     "in": "query",
+     "wire": "description"
+    },
+    {
+     "name": "reference_number",
+     "in": "query",
+     "wire": "reference_number"
+    },
+    {
+     "name": "date",
+     "in": "query",
+     "wire": "date"
+    },
+    {
+     "name": "status",
+     "in": "query",
+     "wire": "status"
+    },
+    {
+     "name": "amount",
+     "in": "query",
+     "wire": "amount"
+    },
+    {
+     "name": "account_name",
+     "in": "query",
+     "wire": "account_name"
+    },
+    {
+     "name": "customer_name",
+     "in": "query",
+     "wire": "customer_name"
+    },
+    {
+     "name": "vendor_name",
+     "in": "query",
+     "wire": "vendor_name"
+    },
+    {
+     "name": "customer_id",
+     "in": "query",
+     "wire": "customer_id"
+    },
+    {
+     "name": "vendor_id",
+     "in": "query",
+     "wire": "vendor_id"
+    },
+    {
+     "name": "recurring_expense_id",
+     "in": "query",
+     "wire": "recurring_expense_id"
+    },
+    {
+     "name": "paid_through_account_id",
+     "in": "query",
+     "wire": "paid_through_account_id"
+    },
+    {
+     "name": "project_id",
+     "in": "query",
+     "wire": "project_id"
+    },
+    {
+     "name": "search_text",
+     "in": "query",
+     "wire": "search_text"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    },
+    {
+     "name": "description_startswith",
+     "in": "query",
+     "wire": "description_startswith"
+    },
+    {
+     "name": "description_contains",
+     "in": "query",
+     "wire": "description_contains"
+    },
+    {
+     "name": "reference_number_startswith",
+     "in": "query",
+     "wire": "reference_number_startswith"
+    },
+    {
+     "name": "reference_number_contains",
+     "in": "query",
+     "wire": "reference_number_contains"
+    },
+    {
+     "name": "date_start",
+     "in": "query",
+     "wire": "date_start"
+    },
+    {
+     "name": "date_end",
+     "in": "query",
+     "wire": "date_end"
+    },
+    {
+     "name": "date_before",
+     "in": "query",
+     "wire": "date_before"
+    },
+    {
+     "name": "date_after",
+     "in": "query",
+     "wire": "date_after"
+    },
+    {
+     "name": "amount_less_than",
+     "in": "query",
+     "wire": "amount_less_than"
+    },
+    {
+     "name": "amount_less_equals",
+     "in": "query",
+     "wire": "amount_less_equals"
+    },
+    {
+     "name": "amount_greater_than",
+     "in": "query",
+     "wire": "amount_greater_than"
+    },
+    {
+     "name": "account_name_startswith",
+     "in": "query",
+     "wire": "account_name_startswith"
+    },
+    {
+     "name": "account_name_contains",
+     "in": "query",
+     "wire": "account_name_contains"
+    },
+    {
+     "name": "customer_name_startswith",
+     "in": "query",
+     "wire": "customer_name_startswith"
+    },
+    {
+     "name": "customer_name_contains",
+     "in": "query",
+     "wire": "customer_name_contains"
+    },
+    {
+     "name": "vendor_name_startswith",
+     "in": "query",
+     "wire": "vendor_name_startswith"
+    },
+    {
+     "name": "vendor_name_contains",
+     "in": "query",
+     "wire": "vendor_name_contains"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "description": {
+      "type": "string",
+      "description": "Search expenses by description.Variants description_startswith and description_contains. Max-length [100]"
+     },
+     "reference_number": {
+      "type": "string",
+      "description": "Search expenses by reference number. Variants reference_number_startswith and reference_number_contains. Max-length [100]"
+     },
+     "date": {
+      "type": "string",
+      "description": "Search expenses by expense date. Variants date_start, date_end, date_before and date_after. Format [yyyy-mm-dd]"
+     },
+     "status": {
+      "type": "string",
+      "description": "Search expenses by expense status. Allowed Values unbilled, invoiced, reimbursed, non-billable and billable"
+     },
+     "amount": {
+      "type": "number",
+      "format": "double",
+      "description": "Search expenses by amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_than"
+     },
+     "account_name": {
+      "type": "string",
+      "description": "Search expenses by expense account name. Variants account_name_startswith and account_name_contains. Max-length [100]"
+     },
+     "customer_name": {
+      "type": "string",
+      "description": "Search expenses by customer name. Variants: customer_name_startswith and customer_name_contains. Max-length [100]"
+     },
+     "vendor_name": {
+      "type": "string",
+      "description": "Search expenses by vendor name. Variants: vendor_name_startswith and vendor_name_contains."
+     },
+     "customer_id": {
+      "type": "string",
+      "description": "ID of the expense account. Note: This value is a set of numeric characters."
+     },
+     "vendor_id": {
+      "type": "string",
+      "description": "ID of the vendor the expense is made. Note: This value is a set of numeric characters."
+     },
+     "recurring_expense_id": {
+      "type": "string",
+      "description": "Search expenses by recurring expense id. Note: This value is a set of numeric characters."
+     },
+     "paid_through_account_id": {
+      "type": "string",
+      "description": "Search expenses by paid through account id. Note: This value is a set of numeric characters."
+     },
+     "project_id": {
+      "type": "string",
+      "description": "Search expenses by specific project ID. Accepts the unique identifier for a project to retrieve all expenses associated with that particular project."
+     },
+     "search_text": {
+      "type": "string",
+      "description": "Search expenses by account name or description or customer name or vendor name. Max-length [100]"
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort expenses.Allowed Values date, account_name, total, bcy_total, reference_number, customer_name and created_time"
+     },
+     "filter_by": {
+      "type": "string",
+      "description": "Filter expenses by expense status. Allowed Values Status.All, Status.Billable, Status.Nonbillable, Status.Reimbursed, Status.Invoicedand Status.Unbilled"
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     },
+     "description_startswith": {
+      "type": "string",
+      "description": "Variant of description. Search expenses by description.Variants description_startswith and description_contains. Max-length [100]"
+     },
+     "description_contains": {
+      "type": "string",
+      "description": "Variant of description. Search expenses by description.Variants description_startswith and description_contains. Max-length [100]"
+     },
+     "reference_number_startswith": {
+      "type": "string",
+      "description": "Variant of reference_number. Search expenses by reference number. Variants reference_number_startswith and reference_number_contains. Max-length [100]"
+     },
+     "reference_number_contains": {
+      "type": "string",
+      "description": "Variant of reference_number. Search expenses by reference number. Variants reference_number_startswith and reference_number_contains. Max-length [100]"
+     },
+     "date_start": {
+      "type": "string",
+      "description": "Variant of date. Search expenses by expense date. Variants date_start, date_end, date_before and date_after. Format [yyyy-mm-dd]"
+     },
+     "date_end": {
+      "type": "string",
+      "description": "Variant of date. Search expenses by expense date. Variants date_start, date_end, date_before and date_after. Format [yyyy-mm-dd]"
+     },
+     "date_before": {
+      "type": "string",
+      "description": "Variant of date. Search expenses by expense date. Variants date_start, date_end, date_before and date_after. Format [yyyy-mm-dd]"
+     },
+     "date_after": {
+      "type": "string",
+      "description": "Variant of date. Search expenses by expense date. Variants date_start, date_end, date_before and date_after. Format [yyyy-mm-dd]"
+     },
+     "amount_less_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Search expenses by amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_than"
+     },
+     "amount_less_equals": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Search expenses by amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_than"
+     },
+     "amount_greater_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Search expenses by amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_than"
+     },
+     "account_name_startswith": {
+      "type": "string",
+      "description": "Variant of account_name. Search expenses by expense account name. Variants account_name_startswith and account_name_contains. Max-length [100]"
+     },
+     "account_name_contains": {
+      "type": "string",
+      "description": "Variant of account_name. Search expenses by expense account name. Variants account_name_startswith and account_name_contains. Max-length [100]"
+     },
+     "customer_name_startswith": {
+      "type": "string",
+      "description": "Variant of customer_name. Search expenses by customer name. Variants: customer_name_startswith and customer_name_contains. Max-length [100]"
+     },
+     "customer_name_contains": {
+      "type": "string",
+      "description": "Variant of customer_name. Search expenses by customer name. Variants: customer_name_startswith and customer_name_contains. Max-length [100]"
+     },
+     "vendor_name_startswith": {
+      "type": "string",
+      "description": "Variant of vendor_name. Search expenses by vendor name. Variants: vendor_name_startswith and vendor_name_contains."
+     },
+     "vendor_name_contains": {
+      "type": "string",
+      "description": "Variant of vendor_name. Search expenses by vendor name. Variants: vendor_name_startswith and vendor_name_contains."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_vendor_credits",
+   "title": "List vendor credits",
+   "description": "List vendor credits. Retrieve a paginated list of vendor credits with comprehensive filtering, sorting, and search capabilities. Use query parameters to filter by date, status, amount, vendor details, items, taxes, and custom fields. [GET /vendorcredits]",
+   "method": "GET",
+   "path": "/vendorcredits",
+   "operation_type": "read",
+   "scope": "ZohoBooks.debitnotes.READ",
+   "arguments": [
+    {
+     "name": "vendor_credit_number",
+     "in": "query",
+     "wire": "vendor_credit_number"
+    },
+    {
+     "name": "date",
+     "in": "query",
+     "wire": "date"
+    },
+    {
+     "name": "status",
+     "in": "query",
+     "wire": "status"
+    },
+    {
+     "name": "total",
+     "in": "query",
+     "wire": "total"
+    },
+    {
+     "name": "reference_number",
+     "in": "query",
+     "wire": "reference_number"
+    },
+    {
+     "name": "customer_name",
+     "in": "query",
+     "wire": "customer_name"
+    },
+    {
+     "name": "item_name",
+     "in": "query",
+     "wire": "item_name"
+    },
+    {
+     "name": "item_description",
+     "in": "query",
+     "wire": "item_description"
+    },
+    {
+     "name": "notes",
+     "in": "query",
+     "wire": "notes"
+    },
+    {
+     "name": "custom_field",
+     "in": "query",
+     "wire": "custom_field"
+    },
+    {
+     "name": "last_modified_time",
+     "in": "query",
+     "wire": "last_modified_time"
+    },
+    {
+     "name": "customer_id",
+     "in": "query",
+     "wire": "customer_id"
+    },
+    {
+     "name": "line_item_id",
+     "in": "query",
+     "wire": "line_item_id"
+    },
+    {
+     "name": "item_id",
+     "in": "query",
+     "wire": "item_id"
+    },
+    {
+     "name": "tax_id",
+     "in": "query",
+     "wire": "tax_id"
+    },
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "search_text",
+     "in": "query",
+     "wire": "search_text"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    },
+    {
+     "name": "location_ids",
+     "in": "query",
+     "wire": "location_ids"
+    },
+    {
+     "name": "vendor_credit_number_startswith",
+     "in": "query",
+     "wire": "vendor_credit_number_startswith"
+    },
+    {
+     "name": "vendor_credit_number_contains",
+     "in": "query",
+     "wire": "vendor_credit_number_contains"
+    },
+    {
+     "name": "date_start",
+     "in": "query",
+     "wire": "date_start"
+    },
+    {
+     "name": "date_end",
+     "in": "query",
+     "wire": "date_end"
+    },
+    {
+     "name": "date_before",
+     "in": "query",
+     "wire": "date_before"
+    },
+    {
+     "name": "date_after",
+     "in": "query",
+     "wire": "date_after"
+    },
+    {
+     "name": "item_name_startswith",
+     "in": "query",
+     "wire": "item_name_startswith"
+    },
+    {
+     "name": "item_name_contains",
+     "in": "query",
+     "wire": "item_name_contains"
+    },
+    {
+     "name": "item_description_startswith",
+     "in": "query",
+     "wire": "item_description_startswith"
+    },
+    {
+     "name": "item_description_contains",
+     "in": "query",
+     "wire": "item_description_contains"
+    },
+    {
+     "name": "notes_startswith",
+     "in": "query",
+     "wire": "notes_startswith"
+    },
+    {
+     "name": "notes_contains",
+     "in": "query",
+     "wire": "notes_contains"
+    },
+    {
+     "name": "custom_field_startswith",
+     "in": "query",
+     "wire": "custom_field_startswith"
+    },
+    {
+     "name": "custom_field_contains",
+     "in": "query",
+     "wire": "custom_field_contains"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "vendor_credit_number": {
+      "type": "string",
+      "description": "Filter vendor credits by specific vendor credit number. Supports variants vendor_credit_number_startswith and vendor_credit_number_contains for partial matching."
+     },
+     "date": {
+      "type": "string",
+      "description": "Filter vendor credits by creation date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after for range-based filtering."
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "draft",
+       "void",
+       "closed",
+       "pending_approval",
+       "approval_overdue",
+       "rejected",
+       "approved"
+      ],
+      "description": "Filter vendor credits by their current status. Allowed values: open, closed, void, or draft."
+     },
+     "total": {
+      "type": "string",
+      "description": "Search vendor credits by total amount. Filters vendor credits based on the final vendor credit amount including taxes, discounts, and adjustments. Useful for finding vendor credits within specific price ranges or identifying high-value transactions."
+     },
+     "reference_number": {
+      "type": "string",
+      "description": "Search vendor credits by reference number. Filters vendor credits based on external reference identifiers like purchase order numbers, contract numbers, or project codes. Useful for finding vendor credits associated with specific projects or business transactions."
+     },
+     "customer_name": {
+      "type": "string",
+      "description": "Search vendor credits by customer name. Filters vendor credits based on the business or individual name associated with the vendor credit. Maximum length is 100 characters. Useful for finding all vendor credits for a specific contact or generating contact reports."
+     },
+     "item_name": {
+      "type": "string",
+      "description": "Search vendor credits by item name. Filters vendor credits based on product or service names in vendor credit line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding vendor credits with specific products or services."
+     },
+     "item_description": {
+      "type": "string",
+      "description": "Search vendor credits by item description. Filters vendor credits based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding vendor credits with specific item descriptions or technical specifications."
+     },
+     "notes": {
+      "type": "string",
+      "description": "Filter vendor credits by notes content. Supports variants: notes_startswith and notes_contains for partial matching."
+     },
+     "custom_field": {
+      "type": "string",
+      "description": "Filter vendor credits by custom field values. Supports variants: custom_field_startswith and custom_field_contains for partial matching."
+     },
+     "last_modified_time": {
+      "type": "string",
+      "description": "Search vendor credits modified after a specific time. Filters vendor credits based on their last modification timestamp. Use YYYY-MM-DDTHH:MM:SS-UTC format. Useful for finding recently updated vendor credits or syncing data changes. Example : 2023-11-18T02:02:51-0800, 2025-19-19T02:02:51%2B0800"
+     },
+     "customer_id": {
+      "type": "string",
+      "description": "Search vendor credits by customer ID. Filters vendor credits based on the unique identifier of the customer for whom the vendor credit was created. Use the customer ID returned by the Contacts API to find all vendor credits for a specific customer. Note: This value is a set of numeric characters."
+     },
+     "line_item_id": {
+      "type": "string",
+      "description": "Filter vendor credits by line item ID. Use this parameter to search for vendor credits containing a specific line item within the vendor credit."
+     },
+     "item_id": {
+      "type": "string",
+      "description": "Filter vendor credits by item ID. Use this parameter to search for vendor credits containing a specific item. Retrieve item IDs from the items API."
+     },
+     "tax_id": {
+      "type": "string",
+      "description": "Filter vendor credits by tax ID. Use this parameter to search for vendor credits with a specific tax applied. Retrieve tax IDs from the taxes API."
+     },
+     "filter_by": {
+      "type": "string",
+      "enum": [
+       "Status.All",
+       "Status.Open",
+       "Status.Closed",
+       "Status.Void",
+       "Status.Draft",
+       "Status.Pending",
+       "Status.ApprovalOverdue",
+       "Status.MyApprovals",
+       "Status.EInvoicedDebitnotes",
+       "Status.EInvoicePendingDebitnotes",
+       "Status.BBPSYetToBePushed",
+       "Status.BBPSPushed",
+       "Status.BBPSPushFailed",
+       "Status.BBPSPendingApproval",
+       "Status.BBPSAccepted",
+       "Status.BBPSAcceptFailed",
+       "Status.BBPSRejected",
+       "Status.BBPSRejectFailed",
+       "Status.BBPSReturned",
+       "Status.BBPSReturnFailed",
+       "ExceptionList",
+       "MissingAdvancedTrackingDetails"
+      ],
+      "description": "Filter vendor credits by status using predefined status values. Allowed values: Status.All, Status.Open, Status.Draft, Status.Closed, and Status.Void."
+     },
+     "search_text": {
+      "type": "string",
+      "description": "Search vendor credits using text search across multiple fields. Searches vendor credit number, vendor name, and reference number."
+     },
+     "sort_column": {
+      "type": "string",
+      "enum": [
+       "vendor_name",
+       "vendor_credit_number",
+       "balance",
+       "total",
+       "date",
+       "created_time",
+       "last_modified_time",
+       "reference_number",
+       "txn_posting_date"
+      ],
+      "description": "Sort vendor credits by specified column. Allowed values: vendor_name, vendor_credit_number, balance, total, date, created_time, last_modified_time, and reference_number."
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number for pagination. Specify which page of results to retrieve. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records per page for pagination. Controls how many vendor credits are returned in each page."
+     },
+     "location_ids": {
+      "type": "string",
+      "description": "List of location IDs to filter vendor credits by their associated locations. Use this parameter to retrieve vendor credits linked to specific business locations. Note: This value is a comma-separated list of numeric location IDs."
+     },
+     "vendor_credit_number_startswith": {
+      "type": "string",
+      "description": "Variant of vendor_credit_number. Filter vendor credits by specific vendor credit number. Supports variants vendor_credit_number_startswith and vendor_credit_number_contains for partial matching."
+     },
+     "vendor_credit_number_contains": {
+      "type": "string",
+      "description": "Variant of vendor_credit_number. Filter vendor credits by specific vendor credit number. Supports variants vendor_credit_number_startswith and vendor_credit_number_contains for partial matching."
+     },
+     "date_start": {
+      "type": "string",
+      "description": "Variant of date. Filter vendor credits by creation date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after for range-based filtering."
+     },
+     "date_end": {
+      "type": "string",
+      "description": "Variant of date. Filter vendor credits by creation date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after for range-based filtering."
+     },
+     "date_before": {
+      "type": "string",
+      "description": "Variant of date. Filter vendor credits by creation date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after for range-based filtering."
+     },
+     "date_after": {
+      "type": "string",
+      "description": "Variant of date. Filter vendor credits by creation date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after for range-based filtering."
+     },
+     "item_name_startswith": {
+      "type": "string",
+      "description": "Variant of item_name. Search vendor credits by item name. Filters vendor credits based on product or service names in vendor credit line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding vendor credits with specific products or services."
+     },
+     "item_name_contains": {
+      "type": "string",
+      "description": "Variant of item_name. Search vendor credits by item name. Filters vendor credits based on product or service names in vendor credit line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding vendor credits with specific products or services."
+     },
+     "item_description_startswith": {
+      "type": "string",
+      "description": "Variant of item_description. Search vendor credits by item description. Filters vendor credits based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding vendor credits with specific item descriptions or technical specifications."
+     },
+     "item_description_contains": {
+      "type": "string",
+      "description": "Variant of item_description. Search vendor credits by item description. Filters vendor credits based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding vendor credits with specific item descriptions or technical specifications."
+     },
+     "notes_startswith": {
+      "type": "string",
+      "description": "Variant of notes. Filter vendor credits by notes content. Supports variants: notes_startswith and notes_contains for partial matching."
+     },
+     "notes_contains": {
+      "type": "string",
+      "description": "Variant of notes. Filter vendor credits by notes content. Supports variants: notes_startswith and notes_contains for partial matching."
+     },
+     "custom_field_startswith": {
+      "type": "string",
+      "description": "Variant of custom_field. Filter vendor credits by custom field values. Supports variants: custom_field_startswith and custom_field_contains for partial matching."
+     },
+     "custom_field_contains": {
+      "type": "string",
+      "description": "Variant of custom_field. Filter vendor credits by custom field values. Supports variants: custom_field_startswith and custom_field_contains for partial matching."
+     }
+    }
+   }
+  },
+  {
+   "name": "list_vendor_payments",
+   "title": "List vendor payments",
+   "description": "List vendor payments. List all the payments made to your vendor. [GET /vendorpayments]",
+   "method": "GET",
+   "path": "/vendorpayments",
+   "operation_type": "read",
+   "scope": "ZohoBooks.vendorpayments.READ",
+   "arguments": [
+    {
+     "name": "vendor_name",
+     "in": "query",
+     "wire": "vendor_name"
+    },
+    {
+     "name": "reference_number",
+     "in": "query",
+     "wire": "reference_number"
+    },
+    {
+     "name": "payment_number",
+     "in": "query",
+     "wire": "payment_number"
+    },
+    {
+     "name": "date",
+     "in": "query",
+     "wire": "date"
+    },
+    {
+     "name": "amount",
+     "in": "query",
+     "wire": "amount"
+    },
+    {
+     "name": "payment_mode",
+     "in": "query",
+     "wire": "payment_mode"
+    },
+    {
+     "name": "notes",
+     "in": "query",
+     "wire": "notes"
+    },
+    {
+     "name": "vendor_id",
+     "in": "query",
+     "wire": "vendor_id"
+    },
+    {
+     "name": "last_modified_time",
+     "in": "query",
+     "wire": "last_modified_time"
+    },
+    {
+     "name": "bill_id",
+     "in": "query",
+     "wire": "bill_id"
+    },
+    {
+     "name": "description",
+     "in": "query",
+     "wire": "description"
+    },
+    {
+     "name": "filter_by",
+     "in": "query",
+     "wire": "filter_by"
+    },
+    {
+     "name": "search_text",
+     "in": "query",
+     "wire": "search_text"
+    },
+    {
+     "name": "sort_column",
+     "in": "query",
+     "wire": "sort_column"
+    },
+    {
+     "name": "page",
+     "in": "query",
+     "wire": "page"
+    },
+    {
+     "name": "per_page",
+     "in": "query",
+     "wire": "per_page"
+    },
+    {
+     "name": "vendor_name_startswith",
+     "in": "query",
+     "wire": "vendor_name_startswith"
+    },
+    {
+     "name": "vendor_name_contains",
+     "in": "query",
+     "wire": "vendor_name_contains"
+    },
+    {
+     "name": "reference_number_startswith",
+     "in": "query",
+     "wire": "reference_number_startswith"
+    },
+    {
+     "name": "reference_number_contains",
+     "in": "query",
+     "wire": "reference_number_contains"
+    },
+    {
+     "name": "payment_number_startswith",
+     "in": "query",
+     "wire": "payment_number_startswith"
+    },
+    {
+     "name": "payment_number_contains",
+     "in": "query",
+     "wire": "payment_number_contains"
+    },
+    {
+     "name": "date_start",
+     "in": "query",
+     "wire": "date_start"
+    },
+    {
+     "name": "date_end",
+     "in": "query",
+     "wire": "date_end"
+    },
+    {
+     "name": "date_before",
+     "in": "query",
+     "wire": "date_before"
+    },
+    {
+     "name": "date_after",
+     "in": "query",
+     "wire": "date_after"
+    },
+    {
+     "name": "amount_less_than",
+     "in": "query",
+     "wire": "amount_less_than"
+    },
+    {
+     "name": "amount_less_equals",
+     "in": "query",
+     "wire": "amount_less_equals"
+    },
+    {
+     "name": "amount_greater_than",
+     "in": "query",
+     "wire": "amount_greater_than"
+    },
+    {
+     "name": "amount_greater_equals",
+     "in": "query",
+     "wire": "amount_greater_equals"
+    },
+    {
+     "name": "payment_mode_startswith",
+     "in": "query",
+     "wire": "payment_mode_startswith"
+    },
+    {
+     "name": "payment_mode_contains",
+     "in": "query",
+     "wire": "payment_mode_contains"
+    },
+    {
+     "name": "notes_startswith",
+     "in": "query",
+     "wire": "notes_startswith"
+    },
+    {
+     "name": "notes_contains",
+     "in": "query",
+     "wire": "notes_contains"
+    },
+    {
+     "name": "description_startswith",
+     "in": "query",
+     "wire": "description_startswith"
+    },
+    {
+     "name": "description_contains",
+     "in": "query",
+     "wire": "description_contains"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "vendor_name": {
+      "type": "string",
+      "description": "Search payments by vendor name. Variants: vendor_name_startswith and vendor_name_contains."
+     },
+     "reference_number": {
+      "type": "string",
+      "description": "Search payments by reference number. Variants: reference_number_startswith and reference_number_contains. In refunds, reference number for the refund recorded."
+     },
+     "payment_number": {
+      "type": "string",
+      "description": "Search with Payment Number. Variant: payment_number_startswith, payment_number_contains"
+     },
+     "date": {
+      "type": "string",
+      "description": "Date the payment is made. Search payments by payment made date. Variants: date_start, date_end, date_before and date_after."
+     },
+     "amount": {
+      "type": "number",
+      "format": "double",
+      "description": "Payment amount made to the vendor. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals. In refunds, Amount refunded from the vendor payment."
+     },
+     "payment_mode": {
+      "type": "string",
+      "description": "Search payments by payment mode. Variants: payment_mode_startswith and payment_mode_contains."
+     },
+     "notes": {
+      "type": "string",
+      "description": "Search with Payment Notes. Variant: notes_startswith, notes_contains"
+     },
+     "vendor_id": {
+      "type": "string",
+      "description": "ID of the vendor. Search payments by vendor id."
+     },
+     "last_modified_time": {
+      "type": "string",
+      "description": "Search with the Last Modified Time of the Vendor Payment"
+     },
+     "bill_id": {
+      "type": "string",
+      "description": "Search payments by Bill ID."
+     },
+     "description": {
+      "type": "string",
+      "description": "Search payments by description. Variants: description_startswith and description_contains."
+     },
+     "filter_by": {
+      "type": "string",
+      "description": "Filter payments by mode. Allowed Values: PaymentMode.All, PaymentMode.Check, PaymentMode.Cash, PaymentMode.BankTransfer, PaymentMode.Paypal, PaymentMode.CreditCard, PaymentMode.GoogleCheckout, PaymentMode.Credit, PaymentMode.Authorizenet, PaymentMode.BankRemittance, PaymentMode.Payflowpro and PaymentMode.Others."
+     },
+     "search_text": {
+      "type": "string",
+      "description": "Search payments by reference number or vendor name or payment description."
+     },
+     "sort_column": {
+      "type": "string",
+      "description": "Sort the payment list. Allowed Values: vendor_name, date, reference_number, amount and balance."
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number to be fetched. Default value is 1."
+     },
+     "per_page": {
+      "type": "integer",
+      "default": 10,
+      "description": "Number of records to be fetched per page."
+     },
+     "vendor_name_startswith": {
+      "type": "string",
+      "description": "Variant of vendor_name. Search payments by vendor name. Variants: vendor_name_startswith and vendor_name_contains."
+     },
+     "vendor_name_contains": {
+      "type": "string",
+      "description": "Variant of vendor_name. Search payments by vendor name. Variants: vendor_name_startswith and vendor_name_contains."
+     },
+     "reference_number_startswith": {
+      "type": "string",
+      "description": "Variant of reference_number. Search payments by reference number. Variants: reference_number_startswith and reference_number_contains. In refunds, reference number for the refund recorded."
+     },
+     "reference_number_contains": {
+      "type": "string",
+      "description": "Variant of reference_number. Search payments by reference number. Variants: reference_number_startswith and reference_number_contains. In refunds, reference number for the refund recorded."
+     },
+     "payment_number_startswith": {
+      "type": "string",
+      "description": "Variant of payment_number. Search with Payment Number. Variant: payment_number_startswith, payment_number_contains"
+     },
+     "payment_number_contains": {
+      "type": "string",
+      "description": "Variant of payment_number. Search with Payment Number. Variant: payment_number_startswith, payment_number_contains"
+     },
+     "date_start": {
+      "type": "string",
+      "description": "Variant of date. Date the payment is made. Search payments by payment made date. Variants: date_start, date_end, date_before and date_after."
+     },
+     "date_end": {
+      "type": "string",
+      "description": "Variant of date. Date the payment is made. Search payments by payment made date. Variants: date_start, date_end, date_before and date_after."
+     },
+     "date_before": {
+      "type": "string",
+      "description": "Variant of date. Date the payment is made. Search payments by payment made date. Variants: date_start, date_end, date_before and date_after."
+     },
+     "date_after": {
+      "type": "string",
+      "description": "Variant of date. Date the payment is made. Search payments by payment made date. Variants: date_start, date_end, date_before and date_after."
+     },
+     "amount_less_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Payment amount made to the vendor. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals. In refunds, Amount refunded from the vendor payment."
+     },
+     "amount_less_equals": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Payment amount made to the vendor. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals. In refunds, Amount refunded from the vendor payment."
+     },
+     "amount_greater_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Payment amount made to the vendor. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals. In refunds, Amount refunded from the vendor payment."
+     },
+     "amount_greater_equals": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Payment amount made to the vendor. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals. In refunds, Amount refunded from the vendor payment."
+     },
+     "payment_mode_startswith": {
+      "type": "string",
+      "description": "Variant of payment_mode. Search payments by payment mode. Variants: payment_mode_startswith and payment_mode_contains."
+     },
+     "payment_mode_contains": {
+      "type": "string",
+      "description": "Variant of payment_mode. Search payments by payment mode. Variants: payment_mode_startswith and payment_mode_contains."
+     },
+     "notes_startswith": {
+      "type": "string",
+      "description": "Variant of notes. Search with Payment Notes. Variant: notes_startswith, notes_contains"
+     },
+     "notes_contains": {
+      "type": "string",
+      "description": "Variant of notes. Search with Payment Notes. Variant: notes_startswith, notes_contains"
+     },
+     "description_startswith": {
+      "type": "string",
+      "description": "Variant of description. Search payments by description. Variants: description_startswith and description_contains."
+     },
+     "description_contains": {
+      "type": "string",
+      "description": "Variant of description. Search payments by description. Variants: description_startswith and description_contains."
+     }
+    }
+   }
+  },
+  {
+   "name": "update_expense",
+   "title": "Update an Expense",
+   "description": "Update an Expense. Update an existing Expense. [PUT /expenses/{expense_id}]",
+   "method": "PUT",
+   "path": "/expenses/{expense_id}",
+   "operation_type": "update",
+   "scope": "ZohoBooks.expenses.UPDATE",
+   "arguments": [
+    {
+     "name": "expense_id",
+     "in": "path",
+     "wire": "expense_id"
+    },
+    {
+     "name": "receipt",
+     "in": "file",
+     "wire": "receipt"
+    },
+    {
+     "name": "delete_receipt",
+     "in": "query",
+     "wire": "delete_receipt"
+    },
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "expense_id": {
+      "type": "string",
+      "description": "Unique identifier of the expense. Note: This value is a set of numeric characters."
+     },
+     "receipt": {
+      "type": "string",
+      "description": "Local path of the file to upload. Expense receipt file to attach. Allowed Extensions: gif, png, jpeg, jpg, bmp, pdf, xls, xlsx, doc and docx."
+     },
+     "delete_receipt": {
+      "type": "boolean",
+      "description": "Delete the existing receipt. If this parameter is set to true, the existing receipt will be deleted and the receipt provided in the request will be attached to the expense. If this parameter is not sent in the request, then the existing receipt will be retained and the new receipt provided in the request will be ignored."
+     },
+     "body": {
+      "required": [
+       "date",
+       "account_id",
+       "amount",
+       "paid_through_account_id"
+      ],
+      "type": "object",
+      "properties": {
+       "account_id": {
+        "description": "ID of the expense account. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "date": {
+        "description": "Date of the expense",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the Expense.",
+        "type": "number",
+        "format": "double"
+       },
+       "tax_id": {
+        "type": "string",
+        "description": "Unique identifier of the tax. Note: This value is a set of numeric characters."
+       },
+       "source_of_supply": {
+        "description": "Place from where the goods/services are supplied. (If not given, place of contact given for the contact will be taken)",
+        "type": "string"
+       },
+       "destination_of_supply": {
+        "description": "Place where the goods/services are supplied to. (If not given, organisation's home state will be taken)",
+        "type": "string"
+       },
+       "place_of_supply": {
+        "description": "The place of supply is where a transaction is considered to have occurred for VAT purposes. For the supply of goods, the place of supply is the location of the goods when the supply occurs. For the supply of services, the place of supply should be where the supplier is established. (If not given, place of contact given for the contact will be taken)Supported codes for UAE emirates are : Abu Dhabi - AB,Ajman - AJ,Dubai - DU,Fujairah - FU,Ras al-Khaimah - RA,Sharjah - SH,Umm al-Quwain - UM.Supported codes for the GCC countries are : United Arab Emirates - AE,Saudi Arabia - SA,Bahrain - BH,Kuwait - KW,Oman - OM,Qatar - QA.",
+        "type": "string"
+       },
+       "hsn_or_sac": {
+        "description": "Add HSN/SAC code for your goods/services",
+        "type": "string"
+       },
+       "gst_no": {
+        "description": "15 digit GST identification number of the vendor.",
+        "type": "string"
+       },
+       "reverse_charge_tax_id": {
+        "description": "ID of the reverse charge tax. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "line_items": {
+        "type": "array",
+        "description": "Line items for the expense.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "line_item_id": {
+           "type": "string",
+           "description": "Unique identifier of the line item. Note: This value is a set of numeric characters."
+          },
+          "account_id": {
+           "description": "ID of the expense account. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "description": {
+           "description": "Description of the expense. Max-length [100]",
+           "type": "string"
+          },
+          "amount": {
+           "description": "Amount of the Expense.",
+           "type": "number",
+           "format": "double"
+          },
+          "tax_id": {
+           "type": "string",
+           "description": "Unique identifier of the tax. Note: This value is a set of numeric characters."
+          },
+          "item_order": {
+           "type": "string",
+           "description": "Order of the line item in the expense."
+          },
+          "product_type": {
+           "description": "Type of the expense. This denotes whether the expense is to be treated as a goods or service or capital asset purchase. Allowed Values: For UK: digital_service, goods and service.For SouthAfrica Edition: service, goods, capital_service and capital_goods",
+           "type": "string"
+          },
+          "acquisition_vat_id": {
+           "description": "This is the ID of the tax applied in case this is an EU - goods expense and acquisition VAT needs to be reported. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "reverse_charge_vat_id": {
+           "description": "This is the ID of the tax applied in case this is a non UK - service expense and reverse charge VAT needs to be reported. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "reverse_charge_tax_id": {
+           "description": "ID of the reverse charge tax. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "tax_exemption_code": {
+           "description": "Enter tax exemption code",
+           "type": "string"
+          },
+          "tax_exemption_id": {
+           "description": "Enter tax exemption ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "location_id": {
+           "description": "Location ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "tags": {
+           "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "tag_id": {
+              "description": "Tag's ID. Note: This value is a set of numeric characters.",
+              "type": "string"
+             },
+             "tag_name": {
+              "description": "Tag's Name",
+              "type": "string"
+             },
+             "tag_option_id": {
+              "description": "Tag Option's ID. Note: This value is a set of numeric characters.",
+              "type": "string"
+             },
+             "tag_option_name": {
+              "description": "Tag Option's Name",
+              "type": "string"
+             },
+             "is_tag_mandatory": {
+              "description": "Used to check if the tag is mandatory",
+              "type": "boolean"
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "location_id": {
+        "description": "Location ID. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "taxes": {
+        "type": "array",
+        "description": "Taxes applicable for the expense.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tax_id": {
+           "type": "string",
+           "description": "Unique identifier of the tax. Note: This value is a set of numeric characters."
+          },
+          "tax_amount": {
+           "type": "number",
+           "description": "Tax amount for the expense.",
+           "format": "double"
+          }
+         }
+        }
+       },
+       "is_inclusive_tax": {
+        "type": "boolean",
+        "description": "To specify whether the tax is inclusive in the amount or not."
+       },
+       "is_billable": {
+        "type": "boolean",
+        "description": "To specify whether the expense is billable to the customer or not."
+       },
+       "reference_number": {
+        "description": "Reference number of the expense. Max-length [100]",
+        "type": "string"
+       },
+       "description": {
+        "description": "Description of the expense. Max-length [100]",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the expense account. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "currency_id": {
+        "type": "string",
+        "description": "Unique identifier of the currency. Note: This value is a set of numeric characters."
+       },
+       "exchange_rate": {
+        "type": "number",
+        "description": "Exchange rate of the currency with respect to the base currency of the organization.",
+        "format": "double"
+       },
+       "project_id": {
+        "description": "ID of the project associated with the customer. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "mileage_type": {
+        "type": "string",
+        "description": "Type of the mileage."
+       },
+       "vat_treatment": {
+        "description": "VAT treatment for the expense. VAT treatment denotes the location of the vendor, if the vendor resides in UK then the VAT treatment is uk. If the vendor is in an EU country & VAT registered, you are resides in Northen Ireland and purchasing Goods then his VAT treatment is eu_vat_registered and if he resides outside the UK then his VAT treatment is overseas (For Pre Brexit, this can be split as eu_vat_registered, eu_vat_not_registered and non_eu).",
+        "type": "string"
+       },
+       "tax_treatment": {
+        "description": "VAT treatment for the expense .Choose whether the contact falls under: vat_registered,vat_not_registered,gcc_vat_not_registered,gcc_vat_registered,non_gcc.dz_vat_registered and dz_vat_not_registered are supported only for UAE. For Kenya Edition: vat_registered ,vat_not_registered ,non_kenya(A business that is located outside Kenya).For SouthAfrica Edition: vat_registered, vat_not_registered, overseas(A business that is located outside SouthAfrica).",
+        "type": "string"
+       },
+       "product_type": {
+        "description": "Type of the expense. This denotes whether the expense is to be treated as a goods or service or capital asset purchase. Allowed Values: For UK: digital_service, goods and service.For SouthAfrica Edition: service, goods, capital_service and capital_goods",
+        "type": "string"
+       },
+       "acquisition_vat_id": {
+        "description": "This is the ID of the tax applied in case this is an EU - goods expense and acquisition VAT needs to be reported. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "reverse_charge_vat_id": {
+        "description": "This is the ID of the tax applied in case this is a non UK - service expense and reverse charge VAT needs to be reported. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "start_reading": {
+        "description": "Start reading of odometer when creating a mileage expense where mileage_type is odometer.",
+        "type": "number",
+        "format": "double"
+       },
+       "end_reading": {
+        "description": "End reading of odometer when creating a mileage expense where mileage_type is odometer.",
+        "type": "number",
+        "format": "double"
+       },
+       "distance": {
+        "description": "Distance travelled for a particular mileage expense where mileage_type is manual",
+        "type": "string"
+       },
+       "mileage_unit": {
+        "description": "Unit of the distance travelled. Allowed Values: km and mile",
+        "type": "string"
+       },
+       "mileage_rate": {
+        "description": "Mileage rate for a particular mileage expense.",
+        "type": "number",
+        "format": "double"
+       },
+       "employee_id": {
+        "description": "ID of the employee who has submitted this mileage expense. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "vehicle_type": {
+        "description": "Vehicle type for a particular mileage expense. Allowed Values: car, van, motorcycle and bike",
+        "type": "string"
+       },
+       "can_reclaim_vat_on_mileage": {
+        "description": "To specify if tax can be reclaimed for this mileage expense.",
+        "type": "string"
+       },
+       "fuel_type": {
+        "description": "Fuel type for a particular mileage expense. Allowed Values: petrol, lpg and diesel",
+        "type": "string"
+       },
+       "engine_capacity_range": {
+        "description": "Engine capacity range for a particular mileage expense. Allowed Values: less_than_1400cc, between_1400cc_and_1600cc, between_1600cc_and_2000cc and more_than_2000cc",
+        "type": "string"
+       },
+       "paid_through_account_id": {
+        "description": "Search expenses by paid through account id. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "vendor_id": {
+        "description": "ID of the vendor the expense is made. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "custom_fields": {
+        "description": "Custom fields for an expense.",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     }
+    },
+    "required": [
+     "expense_id",
+     "body"
+    ]
+   }
+  },
+  {
+   "name": "update_expense_using_custom_field",
+   "title": "Update an expense using a custom field's unique value",
+   "description": "Update an expense using a custom field's unique value. A custom field will have unique values if it's configured to not accept duplicate values. Now, you can use that custom field's value to update a expense by providing its API name in the X-Unique-Identifier-Key header and its value in the X-Unique-Identifier-Value header. Based on this value, the corresponding bill expense be retrieved and updated. Additionally, there is an optional X-Upsert header. If the X-Upsert header is true and the custom field's unique value is not found in any of the existing expenses, a new expense will be created if the necessary payload details are available [PUT /expenses]",
+   "method": "PUT",
+   "path": "/expenses",
+   "operation_type": "update",
+   "scope": "ZohoBooks.expenses.UPDATE",
+   "arguments": [
+    {
+     "name": "body",
+     "in": "body",
+     "wire": "body"
+    },
+    {
+     "name": "x_unique_identifier_key",
+     "in": "header",
+     "wire": "X-Unique-Identifier-Key"
+    },
+    {
+     "name": "x_unique_identifier_value",
+     "in": "header",
+     "wire": "X-Unique-Identifier-Value"
+    },
+    {
+     "name": "x_upsert",
+     "in": "header",
+     "wire": "X-Upsert"
+    }
+   ],
+   "input_schema": {
+    "type": "object",
+    "properties": {
+     "body": {
+      "required": [
+       "date",
+       "account_id",
+       "amount",
+       "paid_through_account_id"
+      ],
+      "type": "object",
+      "properties": {
+       "account_id": {
+        "description": "ID of the expense account. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "date": {
+        "description": "Date of the expense",
+        "type": "string"
+       },
+       "amount": {
+        "description": "Amount of the Expense.",
+        "type": "number",
+        "format": "double"
+       },
+       "tax_id": {
+        "type": "string",
+        "description": "Unique identifier of the tax. Note: This value is a set of numeric characters."
+       },
+       "source_of_supply": {
+        "description": "Place from where the goods/services are supplied. (If not given, place of contact given for the contact will be taken)",
+        "type": "string"
+       },
+       "destination_of_supply": {
+        "description": "Place where the goods/services are supplied to. (If not given, organisation's home state will be taken)",
+        "type": "string"
+       },
+       "place_of_supply": {
+        "description": "The place of supply is where a transaction is considered to have occurred for VAT purposes. For the supply of goods, the place of supply is the location of the goods when the supply occurs. For the supply of services, the place of supply should be where the supplier is established. (If not given, place of contact given for the contact will be taken)Supported codes for UAE emirates are : Abu Dhabi - AB,Ajman - AJ,Dubai - DU,Fujairah - FU,Ras al-Khaimah - RA,Sharjah - SH,Umm al-Quwain - UM.Supported codes for the GCC countries are : United Arab Emirates - AE,Saudi Arabia - SA,Bahrain - BH,Kuwait - KW,Oman - OM,Qatar - QA.",
+        "type": "string"
+       },
+       "hsn_or_sac": {
+        "description": "Add HSN/SAC code for your goods/services",
+        "type": "string"
+       },
+       "gst_no": {
+        "description": "15 digit GST identification number of the vendor.",
+        "type": "string"
+       },
+       "reverse_charge_tax_id": {
+        "description": "ID of the reverse charge tax. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "line_items": {
+        "type": "array",
+        "description": "Line items for the expense.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "line_item_id": {
+           "type": "string",
+           "description": "Unique identifier of the line item. Note: This value is a set of numeric characters."
+          },
+          "account_id": {
+           "description": "ID of the expense account. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "description": {
+           "description": "Description of the expense. Max-length [100]",
+           "type": "string"
+          },
+          "amount": {
+           "description": "Amount of the Expense.",
+           "type": "number",
+           "format": "double"
+          },
+          "tax_id": {
+           "type": "string",
+           "description": "Unique identifier of the tax. Note: This value is a set of numeric characters."
+          },
+          "item_order": {
+           "type": "string",
+           "description": "Order of the line item in the expense."
+          },
+          "product_type": {
+           "description": "Type of the expense. This denotes whether the expense is to be treated as a goods or service or capital asset purchase. Allowed Values: For UK: digital_service, goods and service.For SouthAfrica Edition: service, goods, capital_service and capital_goods",
+           "type": "string"
+          },
+          "acquisition_vat_id": {
+           "description": "This is the ID of the tax applied in case this is an EU - goods expense and acquisition VAT needs to be reported. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "reverse_charge_vat_id": {
+           "description": "This is the ID of the tax applied in case this is a non UK - service expense and reverse charge VAT needs to be reported. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "reverse_charge_tax_id": {
+           "description": "ID of the reverse charge tax. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "tax_exemption_code": {
+           "description": "Enter tax exemption code",
+           "type": "string"
+          },
+          "tax_exemption_id": {
+           "description": "Enter tax exemption ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "location_id": {
+           "description": "Location ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "tags": {
+           "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "tag_id": {
+              "description": "Tag's ID. Note: This value is a set of numeric characters.",
+              "type": "string"
+             },
+             "tag_name": {
+              "description": "Tag's Name",
+              "type": "string"
+             },
+             "tag_option_id": {
+              "description": "Tag Option's ID. Note: This value is a set of numeric characters.",
+              "type": "string"
+             },
+             "tag_option_name": {
+              "description": "Tag Option's Name",
+              "type": "string"
+             },
+             "is_tag_mandatory": {
+              "description": "Used to check if the tag is mandatory",
+              "type": "boolean"
+             }
+            }
+           }
+          }
+         }
+        }
+       },
+       "location_id": {
+        "description": "Location ID. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "taxes": {
+        "type": "array",
+        "description": "Taxes applicable for the expense.",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tax_id": {
+           "type": "string",
+           "description": "Unique identifier of the tax. Note: This value is a set of numeric characters."
+          },
+          "tax_amount": {
+           "type": "number",
+           "description": "Tax amount for the expense.",
+           "format": "double"
+          }
+         }
+        }
+       },
+       "is_inclusive_tax": {
+        "type": "boolean",
+        "description": "To specify whether the tax is inclusive in the amount or not."
+       },
+       "is_billable": {
+        "type": "boolean",
+        "description": "To specify whether the expense is billable to the customer or not."
+       },
+       "reference_number": {
+        "description": "Reference number of the expense. Max-length [100]",
+        "type": "string"
+       },
+       "description": {
+        "description": "Description of the expense. Max-length [100]",
+        "type": "string"
+       },
+       "customer_id": {
+        "description": "ID of the expense account. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "currency_id": {
+        "type": "string",
+        "description": "Unique identifier of the currency. Note: This value is a set of numeric characters."
+       },
+       "exchange_rate": {
+        "type": "number",
+        "description": "Exchange rate of the currency with respect to the base currency of the organization.",
+        "format": "double"
+       },
+       "project_id": {
+        "description": "ID of the project associated with the customer. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "mileage_type": {
+        "type": "string",
+        "description": "Type of the mileage."
+       },
+       "vat_treatment": {
+        "description": "VAT treatment for the expense. VAT treatment denotes the location of the vendor, if the vendor resides in UK then the VAT treatment is uk. If the vendor is in an EU country & VAT registered, you are resides in Northen Ireland and purchasing Goods then his VAT treatment is eu_vat_registered and if he resides outside the UK then his VAT treatment is overseas (For Pre Brexit, this can be split as eu_vat_registered, eu_vat_not_registered and non_eu).",
+        "type": "string"
+       },
+       "tax_treatment": {
+        "description": "VAT treatment for the expense .Choose whether the contact falls under: vat_registered,vat_not_registered,gcc_vat_not_registered,gcc_vat_registered,non_gcc.dz_vat_registered and dz_vat_not_registered are supported only for UAE. For Kenya Edition: vat_registered ,vat_not_registered ,non_kenya(A business that is located outside Kenya).For SouthAfrica Edition: vat_registered, vat_not_registered, overseas(A business that is located outside SouthAfrica).",
+        "type": "string"
+       },
+       "product_type": {
+        "description": "Type of the expense. This denotes whether the expense is to be treated as a goods or service or capital asset purchase. Allowed Values: For UK: digital_service, goods and service.For SouthAfrica Edition: service, goods, capital_service and capital_goods",
+        "type": "string"
+       },
+       "acquisition_vat_id": {
+        "description": "This is the ID of the tax applied in case this is an EU - goods expense and acquisition VAT needs to be reported. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "reverse_charge_vat_id": {
+        "description": "This is the ID of the tax applied in case this is a non UK - service expense and reverse charge VAT needs to be reported. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "start_reading": {
+        "description": "Start reading of odometer when creating a mileage expense where mileage_type is odometer.",
+        "type": "number",
+        "format": "double"
+       },
+       "end_reading": {
+        "description": "End reading of odometer when creating a mileage expense where mileage_type is odometer.",
+        "type": "number",
+        "format": "double"
+       },
+       "distance": {
+        "description": "Distance travelled for a particular mileage expense where mileage_type is manual",
+        "type": "string"
+       },
+       "mileage_unit": {
+        "description": "Unit of the distance travelled. Allowed Values: km and mile",
+        "type": "string"
+       },
+       "mileage_rate": {
+        "description": "Mileage rate for a particular mileage expense.",
+        "type": "number",
+        "format": "double"
+       },
+       "employee_id": {
+        "description": "ID of the employee who has submitted this mileage expense. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "vehicle_type": {
+        "description": "Vehicle type for a particular mileage expense. Allowed Values: car, van, motorcycle and bike",
+        "type": "string"
+       },
+       "can_reclaim_vat_on_mileage": {
+        "description": "To specify if tax can be reclaimed for this mileage expense.",
+        "type": "string"
+       },
+       "fuel_type": {
+        "description": "Fuel type for a particular mileage expense. Allowed Values: petrol, lpg and diesel",
+        "type": "string"
+       },
+       "engine_capacity_range": {
+        "description": "Engine capacity range for a particular mileage expense. Allowed Values: less_than_1400cc, between_1400cc_and_1600cc, between_1600cc_and_2000cc and more_than_2000cc",
+        "type": "string"
+       },
+       "paid_through_account_id": {
+        "description": "Search expenses by paid through account id. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "vendor_id": {
+        "description": "ID of the vendor the expense is made. Note: This value is a set of numeric characters.",
+        "type": "string"
+       },
+       "custom_fields": {
+        "description": "Custom fields for an expense.",
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "tags": {
+        "description": "Reporting tags help organize and filter data across reports and enable detailed business intelligence analysis.",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "tag_id": {
+           "description": "Tag's ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          },
+          "tag_option_id": {
+           "description": "Tag Option's ID. Note: This value is a set of numeric characters.",
+           "type": "string"
+          }
+         }
+        }
+       }
+      },
+      "description": "JSON request body."
+     },
+     "x_unique_identifier_key": {
+      "type": "string",
+      "description": "API name of the unique custom field that selects the record, for example cf_unique_cf."
+     },
+     "x_unique_identifier_value": {
+      "type": "string",
+      "description": "Value of that custom field on the record to update."
+     },
+     "x_upsert": {
+      "type": "boolean",
+      "description": "Create a new record when no record has that custom field value."
+     }
+    },
+    "required": [
+     "body",
+     "x_unique_identifier_key",
+     "x_unique_identifier_value"
+    ]
+   }
+  }
+ ]
+}
