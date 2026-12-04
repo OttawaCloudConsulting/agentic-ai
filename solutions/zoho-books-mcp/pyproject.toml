@@ -29,3 +29,4 @@ packages = ["src/zoho_books_mcp"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = ["live: read-only checks against a live Zoho Books organization"]

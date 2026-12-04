@@ -104,8 +104,31 @@ The runtime is the same for every server. `zoho-books-mcp <server>` loads that s
 
 The tests fail if the committed manifests drift from what the specs and the checklist produce, or if the six servers together do not expose exactly the checklist's `Yes` operations.
 
+## Live read-only checks
+
+`tests/test_live_readonly.py` runs against a real organization and only calls tools whose operation type is `read` and whose method is GET. It checks that:
+
+- every read tool that needs no arguments succeeds, on every server
+- for each main record type, an ID taken from a list call can be read back with the matching `get_` tool, so path arguments are filled correctly
+- `get_organization` returns the organization in `ZOHO_ORGANIZATION_ID`
+- each server's refresh token is refused by modules outside its own scopes
+
+Point `ZOHO_LIVE_CREDENTIALS` at a JSON file outside the repository with one refresh token per server, then run the `live` tests:
+
+```json
+{"data_center": "com", "organization_id": "...", "client_id": "...", "client_secret": "...",
+ "refresh_tokens": {"bank-reconciliation": "...", "controller": "...", "projects-and-time": "...",
+                    "purchase-ledger": "...", "sales-ledger": "...", "shared-reference": "..."}}
+```
+
+```sh
+ZOHO_LIVE_CREDENTIALS=/path/to/credentials.json uv run pytest -m live -rsx
+```
+
+Without the variable, the live tests are skipped. A read by ID is skipped when the organization has no records of that type. Two tools are marked as expected failures because Zoho's live API disagrees with its spec: `list_bank_account_match_filters` needs an `account_id` query parameter the spec omits, and `get_employee` is rejected with HTTP 405. If either starts passing, the test fails so the mark can be removed.
+
 ## Known limits
 
-- **Not yet verified against a live organization.** The tests mock Zoho's HTTP API. The multipart `JSONString` convention used by tools that take both a file and a JSON body (`create_expense`, `update_expense`, `email_invoice`, `email_credit_note`) follows Zoho's documented pattern but is untested against the live API.
+- **Writes not yet verified against a live organization.** Reads are covered by the live checks above, but every write is tested only against a mocked API. The multipart `JSONString` convention used by tools that take both a file and a JSON body (`create_expense`, `update_expense`, `email_invoice`, `email_credit_note`) follows Zoho's documented pattern but is untested against the live API.
 - **Large tool lists.** Listing the tools costs roughly 55k tokens of context for `sales-ledger` and 21k for `bank-reconciliation`, mostly from the invoice and transaction body schemas. Register only the servers an agent's role needs.
 - **Only required arguments are checked.** The specs' types are loose, so the server does not validate arguments against the full schema. Zoho rejects malformed input with an error message, which is returned as a tool error.

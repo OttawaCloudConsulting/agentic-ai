@@ -60,6 +60,14 @@ async def test_read_call_sends_org_token_and_path_and_returns_json(zoho):
     assert request.headers["authorization"] == "Zoho-oauthtoken tok"
 
 
+async def test_organization_id_in_the_path_comes_from_config(zoho):
+    route = zoho.get(f"{API}/organizations/123456").respond(json={"code": 0, "organization": {}})
+    async with Client(server_for("shared-reference")) as client:
+        result = await client.call_tool("get_organization", {})
+    assert not result.is_error
+    assert route.called
+
+
 async def test_access_token_is_refreshed_once_across_calls(zoho):
     zoho.get(f"{API}/organizations").respond(json={"code": 0, "organizations": []})
     async with Client(server_for("shared-reference")) as client:

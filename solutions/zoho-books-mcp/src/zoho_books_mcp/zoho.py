@@ -97,7 +97,7 @@ class ZohoClient:
         return self._token
 
     async def call(self, tool: dict, arguments: dict[str, Any]) -> Response:
-        path = tool["path"]
+        path = tool["path"].replace("{organization_id}", quote(self.config.organization_id, safe=""))
         query: dict[str, Any] = {"organization_id": self.config.organization_id}
         form: dict[str, str] = {}
         files: dict[str, tuple[str, bytes]] = {}
