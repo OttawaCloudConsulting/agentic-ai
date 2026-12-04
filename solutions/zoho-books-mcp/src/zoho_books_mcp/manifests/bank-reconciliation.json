@@ -2840,6 +2840,26 @@
      "name": "per_page",
      "in": "query",
      "wire": "per_page"
+    },
+    {
+     "name": "date_start",
+     "in": "query",
+     "wire": "date_start"
+    },
+    {
+     "name": "date_end",
+     "in": "query",
+     "wire": "date_end"
+    },
+    {
+     "name": "amount_start",
+     "in": "query",
+     "wire": "amount_start"
+    },
+    {
+     "name": "amount_end",
+     "in": "query",
+     "wire": "amount_end"
     }
    ],
    "input_schema": {
@@ -2895,6 +2915,24 @@
       "type": "integer",
       "default": 10,
       "description": "Number of records to be fetched per page."
+     },
+     "date_start": {
+      "type": "string",
+      "description": "Variant of date. Start and end date, to provide a range within which the transaction date exist. Variants: date_start and date_end"
+     },
+     "date_end": {
+      "type": "string",
+      "description": "Variant of date. Start and end date, to provide a range within which the transaction date exist. Variants: date_start and date_end"
+     },
+     "amount_start": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Start and end amount, to provide a range within which the transaction amount exist. Variants: amount_start and amount_end"
+     },
+     "amount_end": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Start and end amount, to provide a range within which the transaction amount exist. Variants: amount_start and amount_end"
      }
     }
    }

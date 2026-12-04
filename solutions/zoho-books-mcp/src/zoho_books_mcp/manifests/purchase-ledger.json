@@ -1013,6 +1013,56 @@
      "name": "sort_order",
      "in": "query",
      "wire": "sort_order"
+    },
+    {
+     "name": "due_date_start",
+     "in": "query",
+     "wire": "due_date_start"
+    },
+    {
+     "name": "due_date_end",
+     "in": "query",
+     "wire": "due_date_end"
+    },
+    {
+     "name": "due_date_before",
+     "in": "query",
+     "wire": "due_date_before"
+    },
+    {
+     "name": "due_date_after",
+     "in": "query",
+     "wire": "due_date_after"
+    },
+    {
+     "name": "created_date_start",
+     "in": "query",
+     "wire": "created_date_start"
+    },
+    {
+     "name": "created_date_end",
+     "in": "query",
+     "wire": "created_date_end"
+    },
+    {
+     "name": "item_name_startswith",
+     "in": "query",
+     "wire": "item_name_startswith"
+    },
+    {
+     "name": "item_name_contains",
+     "in": "query",
+     "wire": "item_name_contains"
+    },
+    {
+     "name": "item_description_startswith",
+     "in": "query",
+     "wire": "item_description_startswith"
+    },
+    {
+     "name": "item_description_contains",
+     "in": "query",
+     "wire": "item_description_contains"
     }
    ],
    "input_schema": {
@@ -1185,6 +1235,46 @@
      "sort_order": {
       "type": "string",
       "description": "Specify the sorting order for bills. Use A for ascending order (A-Z, 0-9, earliest to latest) or D for descending order (Z-A, 9-0, latest to earliest)."
+     },
+     "due_date_start": {
+      "type": "string",
+      "description": "Variant of due_date. Search bills by due date. Filters bills based on the payment due date. Use yyyy-mm-dd format. Supports variants: due_date_start, due_date_end, due_date_before and due_date_after. Useful for finding overdue bills or bills due within specific periods."
+     },
+     "due_date_end": {
+      "type": "string",
+      "description": "Variant of due_date. Search bills by due date. Filters bills based on the payment due date. Use yyyy-mm-dd format. Supports variants: due_date_start, due_date_end, due_date_before and due_date_after. Useful for finding overdue bills or bills due within specific periods."
+     },
+     "due_date_before": {
+      "type": "string",
+      "description": "Variant of due_date. Search bills by due date. Filters bills based on the payment due date. Use yyyy-mm-dd format. Supports variants: due_date_start, due_date_end, due_date_before and due_date_after. Useful for finding overdue bills or bills due within specific periods."
+     },
+     "due_date_after": {
+      "type": "string",
+      "description": "Variant of due_date. Search bills by due date. Filters bills based on the payment due date. Use yyyy-mm-dd format. Supports variants: due_date_start, due_date_end, due_date_before and due_date_after. Useful for finding overdue bills or bills due within specific periods."
+     },
+     "created_date_start": {
+      "type": "string",
+      "description": "Variant of created_date. Search bills by creation date. Filters bills based on the date they were created. Use yyyy-mm-dd format. Supports variants: created_date_start and created_date_end. Useful for finding bills created within specific time periods or date ranges."
+     },
+     "created_date_end": {
+      "type": "string",
+      "description": "Variant of created_date. Search bills by creation date. Filters bills based on the date they were created. Use yyyy-mm-dd format. Supports variants: created_date_start and created_date_end. Useful for finding bills created within specific time periods or date ranges."
+     },
+     "item_name_startswith": {
+      "type": "string",
+      "description": "Variant of item_name. Search bills by item name. Filters bills based on product or service names in bill line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding bills with specific products or services."
+     },
+     "item_name_contains": {
+      "type": "string",
+      "description": "Variant of item_name. Search bills by item name. Filters bills based on product or service names in bill line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding bills with specific products or services."
+     },
+     "item_description_startswith": {
+      "type": "string",
+      "description": "Variant of item_description. Search bills by item description. Filters bills based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding bills with specific item descriptions or technical specifications."
+     },
+     "item_description_contains": {
+      "type": "string",
+      "description": "Variant of item_description. Search bills by item description. Filters bills based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding bills with specific item descriptions or technical specifications."
      }
     }
    }
@@ -1351,6 +1441,91 @@
      "name": "per_page",
      "in": "query",
      "wire": "per_page"
+    },
+    {
+     "name": "description_startswith",
+     "in": "query",
+     "wire": "description_startswith"
+    },
+    {
+     "name": "description_contains",
+     "in": "query",
+     "wire": "description_contains"
+    },
+    {
+     "name": "reference_number_startswith",
+     "in": "query",
+     "wire": "reference_number_startswith"
+    },
+    {
+     "name": "reference_number_contains",
+     "in": "query",
+     "wire": "reference_number_contains"
+    },
+    {
+     "name": "date_start",
+     "in": "query",
+     "wire": "date_start"
+    },
+    {
+     "name": "date_end",
+     "in": "query",
+     "wire": "date_end"
+    },
+    {
+     "name": "date_before",
+     "in": "query",
+     "wire": "date_before"
+    },
+    {
+     "name": "date_after",
+     "in": "query",
+     "wire": "date_after"
+    },
+    {
+     "name": "amount_less_than",
+     "in": "query",
+     "wire": "amount_less_than"
+    },
+    {
+     "name": "amount_less_equals",
+     "in": "query",
+     "wire": "amount_less_equals"
+    },
+    {
+     "name": "amount_greater_than",
+     "in": "query",
+     "wire": "amount_greater_than"
+    },
+    {
+     "name": "account_name_startswith",
+     "in": "query",
+     "wire": "account_name_startswith"
+    },
+    {
+     "name": "account_name_contains",
+     "in": "query",
+     "wire": "account_name_contains"
+    },
+    {
+     "name": "customer_name_startswith",
+     "in": "query",
+     "wire": "customer_name_startswith"
+    },
+    {
+     "name": "customer_name_contains",
+     "in": "query",
+     "wire": "customer_name_contains"
+    },
+    {
+     "name": "vendor_name_startswith",
+     "in": "query",
+     "wire": "vendor_name_startswith"
+    },
+    {
+     "name": "vendor_name_contains",
+     "in": "query",
+     "wire": "vendor_name_contains"
     }
    ],
    "input_schema": {
@@ -1430,6 +1605,77 @@
       "type": "integer",
       "default": 10,
       "description": "Number of records to be fetched per page."
+     },
+     "description_startswith": {
+      "type": "string",
+      "description": "Variant of description. Search expenses by description.Variants description_startswith and description_contains. Max-length [100]"
+     },
+     "description_contains": {
+      "type": "string",
+      "description": "Variant of description. Search expenses by description.Variants description_startswith and description_contains. Max-length [100]"
+     },
+     "reference_number_startswith": {
+      "type": "string",
+      "description": "Variant of reference_number. Search expenses by reference number. Variants reference_number_startswith and reference_number_contains. Max-length [100]"
+     },
+     "reference_number_contains": {
+      "type": "string",
+      "description": "Variant of reference_number. Search expenses by reference number. Variants reference_number_startswith and reference_number_contains. Max-length [100]"
+     },
+     "date_start": {
+      "type": "string",
+      "description": "Variant of date. Search expenses by expense date. Variants date_start, date_end, date_before and date_after. Format [yyyy-mm-dd]"
+     },
+     "date_end": {
+      "type": "string",
+      "description": "Variant of date. Search expenses by expense date. Variants date_start, date_end, date_before and date_after. Format [yyyy-mm-dd]"
+     },
+     "date_before": {
+      "type": "string",
+      "description": "Variant of date. Search expenses by expense date. Variants date_start, date_end, date_before and date_after. Format [yyyy-mm-dd]"
+     },
+     "date_after": {
+      "type": "string",
+      "description": "Variant of date. Search expenses by expense date. Variants date_start, date_end, date_before and date_after. Format [yyyy-mm-dd]"
+     },
+     "amount_less_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Search expenses by amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_than"
+     },
+     "amount_less_equals": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Search expenses by amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_than"
+     },
+     "amount_greater_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Search expenses by amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_than"
+     },
+     "account_name_startswith": {
+      "type": "string",
+      "description": "Variant of account_name. Search expenses by expense account name. Variants account_name_startswith and account_name_contains. Max-length [100]"
+     },
+     "account_name_contains": {
+      "type": "string",
+      "description": "Variant of account_name. Search expenses by expense account name. Variants account_name_startswith and account_name_contains. Max-length [100]"
+     },
+     "customer_name_startswith": {
+      "type": "string",
+      "description": "Variant of customer_name. Search expenses by customer name. Variants: customer_name_startswith and customer_name_contains. Max-length [100]"
+     },
+     "customer_name_contains": {
+      "type": "string",
+      "description": "Variant of customer_name. Search expenses by customer name. Variants: customer_name_startswith and customer_name_contains. Max-length [100]"
+     },
+     "vendor_name_startswith": {
+      "type": "string",
+      "description": "Variant of vendor_name. Search expenses by vendor name. Variants: vendor_name_startswith and vendor_name_contains."
+     },
+     "vendor_name_contains": {
+      "type": "string",
+      "description": "Variant of vendor_name. Search expenses by vendor name. Variants: vendor_name_startswith and vendor_name_contains."
      }
     }
    }
@@ -1547,6 +1793,76 @@
      "name": "location_ids",
      "in": "query",
      "wire": "location_ids"
+    },
+    {
+     "name": "vendor_credit_number_startswith",
+     "in": "query",
+     "wire": "vendor_credit_number_startswith"
+    },
+    {
+     "name": "vendor_credit_number_contains",
+     "in": "query",
+     "wire": "vendor_credit_number_contains"
+    },
+    {
+     "name": "date_start",
+     "in": "query",
+     "wire": "date_start"
+    },
+    {
+     "name": "date_end",
+     "in": "query",
+     "wire": "date_end"
+    },
+    {
+     "name": "date_before",
+     "in": "query",
+     "wire": "date_before"
+    },
+    {
+     "name": "date_after",
+     "in": "query",
+     "wire": "date_after"
+    },
+    {
+     "name": "item_name_startswith",
+     "in": "query",
+     "wire": "item_name_startswith"
+    },
+    {
+     "name": "item_name_contains",
+     "in": "query",
+     "wire": "item_name_contains"
+    },
+    {
+     "name": "item_description_startswith",
+     "in": "query",
+     "wire": "item_description_startswith"
+    },
+    {
+     "name": "item_description_contains",
+     "in": "query",
+     "wire": "item_description_contains"
+    },
+    {
+     "name": "notes_startswith",
+     "in": "query",
+     "wire": "notes_startswith"
+    },
+    {
+     "name": "notes_contains",
+     "in": "query",
+     "wire": "notes_contains"
+    },
+    {
+     "name": "custom_field_startswith",
+     "in": "query",
+     "wire": "custom_field_startswith"
+    },
+    {
+     "name": "custom_field_contains",
+     "in": "query",
+     "wire": "custom_field_contains"
     }
    ],
    "input_schema": {
@@ -1682,6 +1998,62 @@
      "location_ids": {
       "type": "string",
       "description": "List of location IDs to filter vendor credits by their associated locations. Use this parameter to retrieve vendor credits linked to specific business locations. Note: This value is a comma-separated list of numeric location IDs."
+     },
+     "vendor_credit_number_startswith": {
+      "type": "string",
+      "description": "Variant of vendor_credit_number. Filter vendor credits by specific vendor credit number. Supports variants vendor_credit_number_startswith and vendor_credit_number_contains for partial matching."
+     },
+     "vendor_credit_number_contains": {
+      "type": "string",
+      "description": "Variant of vendor_credit_number. Filter vendor credits by specific vendor credit number. Supports variants vendor_credit_number_startswith and vendor_credit_number_contains for partial matching."
+     },
+     "date_start": {
+      "type": "string",
+      "description": "Variant of date. Filter vendor credits by creation date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after for range-based filtering."
+     },
+     "date_end": {
+      "type": "string",
+      "description": "Variant of date. Filter vendor credits by creation date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after for range-based filtering."
+     },
+     "date_before": {
+      "type": "string",
+      "description": "Variant of date. Filter vendor credits by creation date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after for range-based filtering."
+     },
+     "date_after": {
+      "type": "string",
+      "description": "Variant of date. Filter vendor credits by creation date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after for range-based filtering."
+     },
+     "item_name_startswith": {
+      "type": "string",
+      "description": "Variant of item_name. Search vendor credits by item name. Filters vendor credits based on product or service names in vendor credit line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding vendor credits with specific products or services."
+     },
+     "item_name_contains": {
+      "type": "string",
+      "description": "Variant of item_name. Search vendor credits by item name. Filters vendor credits based on product or service names in vendor credit line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding vendor credits with specific products or services."
+     },
+     "item_description_startswith": {
+      "type": "string",
+      "description": "Variant of item_description. Search vendor credits by item description. Filters vendor credits based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding vendor credits with specific item descriptions or technical specifications."
+     },
+     "item_description_contains": {
+      "type": "string",
+      "description": "Variant of item_description. Search vendor credits by item description. Filters vendor credits based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding vendor credits with specific item descriptions or technical specifications."
+     },
+     "notes_startswith": {
+      "type": "string",
+      "description": "Variant of notes. Filter vendor credits by notes content. Supports variants: notes_startswith and notes_contains for partial matching."
+     },
+     "notes_contains": {
+      "type": "string",
+      "description": "Variant of notes. Filter vendor credits by notes content. Supports variants: notes_startswith and notes_contains for partial matching."
+     },
+     "custom_field_startswith": {
+      "type": "string",
+      "description": "Variant of custom_field. Filter vendor credits by custom field values. Supports variants: custom_field_startswith and custom_field_contains for partial matching."
+     },
+     "custom_field_contains": {
+      "type": "string",
+      "description": "Variant of custom_field. Filter vendor credits by custom field values. Supports variants: custom_field_startswith and custom_field_contains for partial matching."
      }
     }
    }
@@ -1774,6 +2146,106 @@
      "name": "per_page",
      "in": "query",
      "wire": "per_page"
+    },
+    {
+     "name": "vendor_name_startswith",
+     "in": "query",
+     "wire": "vendor_name_startswith"
+    },
+    {
+     "name": "vendor_name_contains",
+     "in": "query",
+     "wire": "vendor_name_contains"
+    },
+    {
+     "name": "reference_number_startswith",
+     "in": "query",
+     "wire": "reference_number_startswith"
+    },
+    {
+     "name": "reference_number_contains",
+     "in": "query",
+     "wire": "reference_number_contains"
+    },
+    {
+     "name": "payment_number_startswith",
+     "in": "query",
+     "wire": "payment_number_startswith"
+    },
+    {
+     "name": "payment_number_contains",
+     "in": "query",
+     "wire": "payment_number_contains"
+    },
+    {
+     "name": "date_start",
+     "in": "query",
+     "wire": "date_start"
+    },
+    {
+     "name": "date_end",
+     "in": "query",
+     "wire": "date_end"
+    },
+    {
+     "name": "date_before",
+     "in": "query",
+     "wire": "date_before"
+    },
+    {
+     "name": "date_after",
+     "in": "query",
+     "wire": "date_after"
+    },
+    {
+     "name": "amount_less_than",
+     "in": "query",
+     "wire": "amount_less_than"
+    },
+    {
+     "name": "amount_less_equals",
+     "in": "query",
+     "wire": "amount_less_equals"
+    },
+    {
+     "name": "amount_greater_than",
+     "in": "query",
+     "wire": "amount_greater_than"
+    },
+    {
+     "name": "amount_greater_equals",
+     "in": "query",
+     "wire": "amount_greater_equals"
+    },
+    {
+     "name": "payment_mode_startswith",
+     "in": "query",
+     "wire": "payment_mode_startswith"
+    },
+    {
+     "name": "payment_mode_contains",
+     "in": "query",
+     "wire": "payment_mode_contains"
+    },
+    {
+     "name": "notes_startswith",
+     "in": "query",
+     "wire": "notes_startswith"
+    },
+    {
+     "name": "notes_contains",
+     "in": "query",
+     "wire": "notes_contains"
+    },
+    {
+     "name": "description_startswith",
+     "in": "query",
+     "wire": "description_startswith"
+    },
+    {
+     "name": "description_contains",
+     "in": "query",
+     "wire": "description_contains"
     }
    ],
    "input_schema": {
@@ -1845,6 +2317,90 @@
       "type": "integer",
       "default": 10,
       "description": "Number of records to be fetched per page."
+     },
+     "vendor_name_startswith": {
+      "type": "string",
+      "description": "Variant of vendor_name. Search payments by vendor name. Variants: vendor_name_startswith and vendor_name_contains."
+     },
+     "vendor_name_contains": {
+      "type": "string",
+      "description": "Variant of vendor_name. Search payments by vendor name. Variants: vendor_name_startswith and vendor_name_contains."
+     },
+     "reference_number_startswith": {
+      "type": "string",
+      "description": "Variant of reference_number. Search payments by reference number. Variants: reference_number_startswith and reference_number_contains. In refunds, reference number for the refund recorded."
+     },
+     "reference_number_contains": {
+      "type": "string",
+      "description": "Variant of reference_number. Search payments by reference number. Variants: reference_number_startswith and reference_number_contains. In refunds, reference number for the refund recorded."
+     },
+     "payment_number_startswith": {
+      "type": "string",
+      "description": "Variant of payment_number. Search with Payment Number. Variant: payment_number_startswith, payment_number_contains"
+     },
+     "payment_number_contains": {
+      "type": "string",
+      "description": "Variant of payment_number. Search with Payment Number. Variant: payment_number_startswith, payment_number_contains"
+     },
+     "date_start": {
+      "type": "string",
+      "description": "Variant of date. Date the payment is made. Search payments by payment made date. Variants: date_start, date_end, date_before and date_after."
+     },
+     "date_end": {
+      "type": "string",
+      "description": "Variant of date. Date the payment is made. Search payments by payment made date. Variants: date_start, date_end, date_before and date_after."
+     },
+     "date_before": {
+      "type": "string",
+      "description": "Variant of date. Date the payment is made. Search payments by payment made date. Variants: date_start, date_end, date_before and date_after."
+     },
+     "date_after": {
+      "type": "string",
+      "description": "Variant of date. Date the payment is made. Search payments by payment made date. Variants: date_start, date_end, date_before and date_after."
+     },
+     "amount_less_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Payment amount made to the vendor. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals. In refunds, Amount refunded from the vendor payment."
+     },
+     "amount_less_equals": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Payment amount made to the vendor. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals. In refunds, Amount refunded from the vendor payment."
+     },
+     "amount_greater_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Payment amount made to the vendor. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals. In refunds, Amount refunded from the vendor payment."
+     },
+     "amount_greater_equals": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Payment amount made to the vendor. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals. In refunds, Amount refunded from the vendor payment."
+     },
+     "payment_mode_startswith": {
+      "type": "string",
+      "description": "Variant of payment_mode. Search payments by payment mode. Variants: payment_mode_startswith and payment_mode_contains."
+     },
+     "payment_mode_contains": {
+      "type": "string",
+      "description": "Variant of payment_mode. Search payments by payment mode. Variants: payment_mode_startswith and payment_mode_contains."
+     },
+     "notes_startswith": {
+      "type": "string",
+      "description": "Variant of notes. Search with Payment Notes. Variant: notes_startswith, notes_contains"
+     },
+     "notes_contains": {
+      "type": "string",
+      "description": "Variant of notes. Search with Payment Notes. Variant: notes_startswith, notes_contains"
+     },
+     "description_startswith": {
+      "type": "string",
+      "description": "Variant of description. Search payments by description. Variants: description_startswith and description_contains."
+     },
+     "description_contains": {
+      "type": "string",
+      "description": "Variant of description. Search payments by description. Variants: description_startswith and description_contains."
      }
     }
    }
@@ -2212,6 +2768,21 @@
      "name": "body",
      "in": "body",
      "wire": "body"
+    },
+    {
+     "name": "x_unique_identifier_key",
+     "in": "header",
+     "wire": "X-Unique-Identifier-Key"
+    },
+    {
+     "name": "x_unique_identifier_value",
+     "in": "header",
+     "wire": "X-Unique-Identifier-Value"
+    },
+    {
+     "name": "x_upsert",
+     "in": "header",
+     "wire": "X-Upsert"
     }
    ],
    "input_schema": {
@@ -2514,10 +3085,24 @@
        }
       },
       "description": "JSON request body."
+     },
+     "x_unique_identifier_key": {
+      "type": "string",
+      "description": "API name of the unique custom field that selects the record, for example cf_unique_cf."
+     },
+     "x_unique_identifier_value": {
+      "type": "string",
+      "description": "Value of that custom field on the record to update."
+     },
+     "x_upsert": {
+      "type": "boolean",
+      "description": "Create a new record when no record has that custom field value."
      }
     },
     "required": [
-     "body"
+     "body",
+     "x_unique_identifier_key",
+     "x_unique_identifier_value"
     ]
    }
   }

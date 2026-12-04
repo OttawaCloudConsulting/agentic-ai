@@ -3143,6 +3143,46 @@
      "name": "per_page",
      "in": "query",
      "wire": "per_page"
+    },
+    {
+     "name": "date_start",
+     "in": "query",
+     "wire": "date_start"
+    },
+    {
+     "name": "date_end",
+     "in": "query",
+     "wire": "date_end"
+    },
+    {
+     "name": "date_before",
+     "in": "query",
+     "wire": "date_before"
+    },
+    {
+     "name": "date_after",
+     "in": "query",
+     "wire": "date_after"
+    },
+    {
+     "name": "item_name_startswith",
+     "in": "query",
+     "wire": "item_name_startswith"
+    },
+    {
+     "name": "item_name_contains",
+     "in": "query",
+     "wire": "item_name_contains"
+    },
+    {
+     "name": "item_description_startswith",
+     "in": "query",
+     "wire": "item_description_startswith"
+    },
+    {
+     "name": "item_description_contains",
+     "in": "query",
+     "wire": "item_description_contains"
     }
    ],
    "input_schema": {
@@ -3292,6 +3332,38 @@
       "type": "integer",
       "default": 10,
       "description": "Number of records per page for pagination. Controls how many credit notes are returned in each page."
+     },
+     "date_start": {
+      "type": "string",
+      "description": "Variant of date. Search credit notes by credit note date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after. Useful for finding credit notes within date ranges or specific time periods."
+     },
+     "date_end": {
+      "type": "string",
+      "description": "Variant of date. Search credit notes by credit note date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after. Useful for finding credit notes within date ranges or specific time periods."
+     },
+     "date_before": {
+      "type": "string",
+      "description": "Variant of date. Search credit notes by credit note date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after. Useful for finding credit notes within date ranges or specific time periods."
+     },
+     "date_after": {
+      "type": "string",
+      "description": "Variant of date. Search credit notes by credit note date. Use yyyy-mm-dd format. Supports variants: date_start, date_end, date_before and date_after. Useful for finding credit notes within date ranges or specific time periods."
+     },
+     "item_name_startswith": {
+      "type": "string",
+      "description": "Variant of item_name. Search credit notes by item name. Filters credit notes based on product or service names in credit note line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding credit notes with specific products or services."
+     },
+     "item_name_contains": {
+      "type": "string",
+      "description": "Variant of item_name. Search credit notes by item name. Filters credit notes based on product or service names in credit note line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding credit notes with specific products or services."
+     },
+     "item_description_startswith": {
+      "type": "string",
+      "description": "Variant of item_description. Search credit notes by item description. Filters credit notes based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding credit notes with specific item descriptions or technical specifications."
+     },
+     "item_description_contains": {
+      "type": "string",
+      "description": "Variant of item_description. Search credit notes by item description. Filters credit notes based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding credit notes with specific item descriptions or technical specifications."
      }
     }
    }
@@ -3412,6 +3484,66 @@
      "name": "per_page",
      "in": "query",
      "wire": "per_page"
+    },
+    {
+     "name": "customer_name_startswith",
+     "in": "query",
+     "wire": "customer_name_startswith"
+    },
+    {
+     "name": "customer_name_contains",
+     "in": "query",
+     "wire": "customer_name_contains"
+    },
+    {
+     "name": "reference_number_startswith",
+     "in": "query",
+     "wire": "reference_number_startswith"
+    },
+    {
+     "name": "reference_number_contains",
+     "in": "query",
+     "wire": "reference_number_contains"
+    },
+    {
+     "name": "amount_less_than",
+     "in": "query",
+     "wire": "amount_less_than"
+    },
+    {
+     "name": "amount_less_equals",
+     "in": "query",
+     "wire": "amount_less_equals"
+    },
+    {
+     "name": "amount_greater_than",
+     "in": "query",
+     "wire": "amount_greater_than"
+    },
+    {
+     "name": "amount_greater_equals",
+     "in": "query",
+     "wire": "amount_greater_equals"
+    },
+    {
+     "name": "notes_startswith",
+     "in": "query",
+     "wire": "notes_startswith"
+    },
+    {
+     "name": "notes_contains",
+     "in": "query",
+     "wire": "notes_contains"
+    },
+    {
+     "name": "payment_mode_startswith",
+     "in": "query",
+     "wire": "payment_mode_startswith"
+    },
+    {
+     "name": "payment_mode_contains",
+     "in": "query",
+     "wire": "payment_mode_contains"
     }
    ],
    "input_schema": {
@@ -3467,6 +3599,58 @@
       "type": "integer",
       "default": 10,
       "description": "Number of records to be fetched per page."
+     },
+     "customer_name_startswith": {
+      "type": "string",
+      "description": "Variant of customer_name. Search payments by customer name. Variants: customer_name_startswith and customer_name_contains. Max-len [100]"
+     },
+     "customer_name_contains": {
+      "type": "string",
+      "description": "Variant of customer_name. Search payments by customer name. Variants: customer_name_startswith and customer_name_contains. Max-len [100]"
+     },
+     "reference_number_startswith": {
+      "type": "string",
+      "description": "Variant of reference_number. Search payments by reference number. Variants: reference_number_startswith and reference_number_contains. Max-len [100]"
+     },
+     "reference_number_contains": {
+      "type": "string",
+      "description": "Variant of reference_number. Search payments by reference number. Variants: reference_number_startswith and reference_number_contains. Max-len [100]"
+     },
+     "amount_less_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals"
+     },
+     "amount_less_equals": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals"
+     },
+     "amount_greater_than": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals"
+     },
+     "amount_greater_equals": {
+      "type": "number",
+      "format": "double",
+      "description": "Variant of amount. Search payments by payment amount. Variants: amount_less_than, amount_less_equals, amount_greater_than and amount_greater_equals"
+     },
+     "notes_startswith": {
+      "type": "string",
+      "description": "Variant of notes. Search payments by customer notes. Variants: notes_startswith and notes_contains"
+     },
+     "notes_contains": {
+      "type": "string",
+      "description": "Variant of notes. Search payments by customer notes. Variants: notes_startswith and notes_contains"
+     },
+     "payment_mode_startswith": {
+      "type": "string",
+      "description": "Variant of payment_mode. Search payments by payment mode. Variants: payment_mode_startswith and payment_mode_contains"
+     },
+     "payment_mode_contains": {
+      "type": "string",
+      "description": "Variant of payment_mode. Search payments by payment mode. Variants: payment_mode_startswith and payment_mode_contains"
      }
     }
    }
@@ -3747,6 +3931,56 @@
      "name": "per_page",
      "in": "query",
      "wire": "per_page"
+    },
+    {
+     "name": "invoice_number_startswith",
+     "in": "query",
+     "wire": "invoice_number_startswith"
+    },
+    {
+     "name": "invoice_number_contains",
+     "in": "query",
+     "wire": "invoice_number_contains"
+    },
+    {
+     "name": "item_name_startswith",
+     "in": "query",
+     "wire": "item_name_startswith"
+    },
+    {
+     "name": "item_name_contains",
+     "in": "query",
+     "wire": "item_name_contains"
+    },
+    {
+     "name": "item_description_startswith",
+     "in": "query",
+     "wire": "item_description_startswith"
+    },
+    {
+     "name": "item_description_contains",
+     "in": "query",
+     "wire": "item_description_contains"
+    },
+    {
+     "name": "custom_field_startswith",
+     "in": "query",
+     "wire": "custom_field_startswith"
+    },
+    {
+     "name": "custom_field_contains",
+     "in": "query",
+     "wire": "custom_field_contains"
+    },
+    {
+     "name": "created_date_before",
+     "in": "query",
+     "wire": "created_date_before"
+    },
+    {
+     "name": "created_date_after",
+     "in": "query",
+     "wire": "created_date_after"
     }
    ],
    "input_schema": {
@@ -3900,6 +4134,46 @@
       "type": "integer",
       "default": 10,
       "description": "Number of records to be fetched per page. Use this parameter to control the size of each page of results. Maximum value is 200. Useful for optimizing data transfer and improving application performance."
+     },
+     "invoice_number_startswith": {
+      "type": "string",
+      "description": "Variant of invoice_number. Search invoices by invoice number. Filters invoices based on their unique identifier. Supports invoice_number_startswith and invoice_number_contains variants. Maximum length is 100 characters. Useful for finding specific invoices or invoices with similar numbering patterns."
+     },
+     "invoice_number_contains": {
+      "type": "string",
+      "description": "Variant of invoice_number. Search invoices by invoice number. Filters invoices based on their unique identifier. Supports invoice_number_startswith and invoice_number_contains variants. Maximum length is 100 characters. Useful for finding specific invoices or invoices with similar numbering patterns."
+     },
+     "item_name_startswith": {
+      "type": "string",
+      "description": "Variant of item_name. Search invoices by item name. Filters invoices based on product or service names in invoice line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding invoices with specific products or services."
+     },
+     "item_name_contains": {
+      "type": "string",
+      "description": "Variant of item_name. Search invoices by item name. Filters invoices based on product or service names in invoice line items. Supports item_name_startswith and item_name_contains variants. Maximum length is 100 characters. Useful for finding invoices with specific products or services."
+     },
+     "item_description_startswith": {
+      "type": "string",
+      "description": "Variant of item_description. Search invoices by item description. Filters invoices based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding invoices with specific item descriptions or technical specifications."
+     },
+     "item_description_contains": {
+      "type": "string",
+      "description": "Variant of item_description. Search invoices by item description. Filters invoices based on detailed descriptions of products or services in line items. Supports item_description_startswith and item_description_contains variants. Maximum length is 100 characters. Useful for finding invoices with specific item descriptions or technical specifications."
+     },
+     "custom_field_startswith": {
+      "type": "string",
+      "description": "Variant of custom_field. Search invoices by custom fields.Variants: custom_field_startswith and custom_field_contains"
+     },
+     "custom_field_contains": {
+      "type": "string",
+      "description": "Variant of custom_field. Search invoices by custom fields.Variants: custom_field_startswith and custom_field_contains"
+     },
+     "created_date_before": {
+      "type": "string",
+      "description": "Variant of created_date. Search invoices by creation date. Filters invoices based on the date they were created. Use yyyy-mm-dd format. Supports variants: created_date_start, created_date_end, created_date_before and created_date_after. Useful for finding invoices created within specific time periods or date ranges."
+     },
+     "created_date_after": {
+      "type": "string",
+      "description": "Variant of created_date. Search invoices by creation date. Filters invoices based on the date they were created. Use yyyy-mm-dd format. Supports variants: created_date_start, created_date_end, created_date_before and created_date_after. Useful for finding invoices created within specific time periods or date ranges."
      }
     }
    }
@@ -6059,6 +6333,21 @@
      "name": "body",
      "in": "body",
      "wire": "body"
+    },
+    {
+     "name": "x_unique_identifier_key",
+     "in": "header",
+     "wire": "X-Unique-Identifier-Key"
+    },
+    {
+     "name": "x_unique_identifier_value",
+     "in": "header",
+     "wire": "X-Unique-Identifier-Value"
+    },
+    {
+     "name": "x_upsert",
+     "in": "header",
+     "wire": "X-Upsert"
     }
    ],
    "input_schema": {
@@ -6648,10 +6937,24 @@
        }
       },
       "description": "JSON request body."
+     },
+     "x_unique_identifier_key": {
+      "type": "string",
+      "description": "API name of the unique custom field that selects the record, for example cf_unique_cf."
+     },
+     "x_unique_identifier_value": {
+      "type": "string",
+      "description": "Value of that custom field on the record to update."
+     },
+     "x_upsert": {
+      "type": "boolean",
+      "description": "Create a new record when no record has that custom field value."
      }
     },
     "required": [
-     "body"
+     "body",
+     "x_unique_identifier_key",
+     "x_unique_identifier_value"
     ]
    }
   }

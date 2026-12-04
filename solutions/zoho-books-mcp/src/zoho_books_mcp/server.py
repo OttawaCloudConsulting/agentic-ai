@@ -71,9 +71,11 @@ def build_server(manifest: dict, make_client) -> Server:
             return CallToolResult(content=[TextContent(type="text", text=f"unknown tool {params.name}")], is_error=True)
         arguments = params.arguments or {}
         missing = [n for n in spec["input_schema"].get("required", []) if n not in arguments]
-        if missing:
-            text = f"missing required arguments: {', '.join(missing)}"
-            return CallToolResult(content=[TextContent(type="text", text=text)], is_error=True)
+        unknown = [n for n in arguments if n not in spec["input_schema"]["properties"]]
+        if missing or unknown:
+            problems = [f"missing required arguments: {', '.join(missing)}"] if missing else []
+            problems += [f"unknown arguments: {', '.join(unknown)}"] if unknown else []
+            return CallToolResult(content=[TextContent(type="text", text="; ".join(problems))], is_error=True)
         client: ZohoClient = ctx.lifespan_context
         try:
             response = await client.call(spec, arguments)

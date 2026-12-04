@@ -76,6 +76,7 @@ Each server reads its configuration from these environment variables:
 | `ZOHO_REFRESH_TOKEN` | The refresh token for this server |
 | `ZOHO_ORGANIZATION_ID` | Organization ID, shown under Settings > Organization Profile in Zoho Books |
 | `ZOHO_DATA_CENTER` | One of `com`, `eu`, `in`, `com.au`, `jp`, `ca`, `sa`, `ae` |
+| `ZOHO_UPLOAD_DIR` | Optional. The only directory tools may upload files from. Leave unset to disable uploads. |
 
 Register each server an agent's role needs, with its own token:
 
@@ -92,11 +93,12 @@ If a variable is missing or the data center is unknown, the server exits with a 
 
 - Each tool makes one Zoho Books request. The organization ID is added from configuration, so tools never ask for it.
 - Read tools are marked read-only and delete tools are marked destructive, so MCP clients can ask before running them. Other writes are not marked either way.
-- Tools that upload a file take a local file path.
+- Tools that upload a file take a path inside `ZOHO_UPLOAD_DIR`, relative to it or absolute. Paths that resolve outside it, including through symlinks, are refused, so a tool such as `email_invoice` cannot send arbitrary local files.
+- List tools accept Zoho's filter variants, such as `date_start` and `date_end` on `list_expenses`, as separate arguments. Arguments a tool does not declare are rejected rather than ignored.
 - PDF and image responses come back as embedded resources. Zoho errors come back as tool errors with Zoho's message.
 
 ## Known limits
 
 - **Writes are not yet verified against a live organization.** All read tools that need no arguments, and reads by ID, have been run live. Writes, including file uploads sent with a JSON body, have been tested only against a mocked API. See [docs/decisions.md](docs/decisions.md#what-has-been-verified).
 - **Large tool lists.** Listing the tools costs roughly 55k tokens of context for `sales-ledger` and 21k for `bank-reconciliation`, mostly from the invoice and transaction body schemas. Register only the servers an agent's role needs.
-- **Only required arguments are checked.** Malformed input is rejected by Zoho, and its message is returned as the tool error.
+- **Argument values are not validated.** The server checks that required arguments are present and that no undeclared ones are passed. Malformed values are rejected by Zoho, and its message is returned as the tool error.

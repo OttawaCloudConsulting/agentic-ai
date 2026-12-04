@@ -2867,6 +2867,21 @@
      "name": "body",
      "in": "body",
      "wire": "body"
+    },
+    {
+     "name": "x_unique_identifier_key",
+     "in": "header",
+     "wire": "X-Unique-Identifier-Key"
+    },
+    {
+     "name": "x_unique_identifier_value",
+     "in": "header",
+     "wire": "X-Unique-Identifier-Value"
+    },
+    {
+     "name": "x_upsert",
+     "in": "header",
+     "wire": "X-Upsert"
     }
    ],
    "input_schema": {
@@ -3014,10 +3029,24 @@
        }
       },
       "description": "JSON request body."
+     },
+     "x_unique_identifier_key": {
+      "type": "string",
+      "description": "API name of the unique custom field that selects the record, for example cf_unique_cf."
+     },
+     "x_unique_identifier_value": {
+      "type": "string",
+      "description": "Value of that custom field on the record to update."
+     },
+     "x_upsert": {
+      "type": "boolean",
+      "description": "Create a new record when no record has that custom field value."
      }
     },
     "required": [
-     "body"
+     "body",
+     "x_unique_identifier_key",
+     "x_unique_identifier_value"
     ]
    }
   },

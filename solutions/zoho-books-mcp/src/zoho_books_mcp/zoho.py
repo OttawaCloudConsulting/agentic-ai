@@ -33,6 +33,7 @@ class Config:
     refresh_token: str
     organization_id: str
     data_center: str
+    upload_dir: Path | None = None
 
     @property
     def accounts_url(self) -> str:
@@ -55,7 +56,8 @@ class Config:
         missing = [var for var in names.values() if not env.get(var)]
         if missing:
             raise ZohoError(f"missing environment variables: {', '.join(missing)}")
-        config = cls(**{field: env[var] for field, var in names.items()})
+        upload_dir = Path(env["ZOHO_UPLOAD_DIR"]).expanduser().resolve() if env.get("ZOHO_UPLOAD_DIR") else None
+        config = cls(**{field: env[var] for field, var in names.items()}, upload_dir=upload_dir)
         if config.data_center not in ACCOUNTS_HOSTS:
             raise ZohoError(
                 f"ZOHO_DATA_CENTER={config.data_center!r} is not one of {sorted(ACCOUNTS_HOSTS)}"
@@ -68,6 +70,14 @@ class Response:
     content_type: str
     json: Any = None
     data: bytes = b""
+
+
+def wire_value(value: Any) -> str:
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, list):
+        return ",".join(str(v) for v in value)
+    return str(value)
 
 
 class ZohoClient:
@@ -96,10 +106,19 @@ class ZohoClient:
         self._expires_at = time.monotonic() + int(payload.get("expires_in", 3600)) - 60
         return self._token
 
+    def _upload_path(self, value: str) -> Path:
+        if self.config.upload_dir is None:
+            raise ZohoError("file uploads are disabled: set ZOHO_UPLOAD_DIR to the directory files may be uploaded from")
+        path = (self.config.upload_dir / Path(value).expanduser()).resolve()
+        if not path.is_relative_to(self.config.upload_dir):
+            raise ZohoError(f"{value} is outside ZOHO_UPLOAD_DIR ({self.config.upload_dir})")
+        return path
+
     async def call(self, tool: dict, arguments: dict[str, Any]) -> Response:
         path = tool["path"].replace("{organization_id}", quote(self.config.organization_id, safe=""))
         query: dict[str, Any] = {"organization_id": self.config.organization_id}
         form: dict[str, str] = {}
+        headers: dict[str, str] = {}
         files: dict[str, tuple[str, bytes]] = {}
         body = None
 
@@ -111,11 +130,13 @@ class ZohoClient:
             if location == "path":
                 path = path.replace("{" + wire + "}", quote(str(value), safe=""))
             elif location == "query":
-                query[wire] = str(value).lower() if isinstance(value, bool) else value
+                query[wire] = wire_value(value)
+            elif location == "header":
+                headers[wire] = wire_value(value)
             elif location == "form":
-                form[wire] = str(value)
+                form[wire] = wire_value(value)
             elif location == "file":
-                file_path = Path(value).expanduser()
+                file_path = self._upload_path(value)
                 files[wire] = (file_path.name, file_path.read_bytes())
             elif location == "body":
                 body = value
@@ -130,7 +151,7 @@ class ZohoClient:
         elif body is not None:
             request["json"] = body
 
-        headers = {"Authorization": f"Zoho-oauthtoken {await self._access_token()}"}
+        headers["Authorization"] = f"Zoho-oauthtoken {await self._access_token()}"
         r = await self.http.request(tool["method"], self.config.api_url + path, headers=headers, **request)
 
         content_type = r.headers.get("content-type", "").split(";")[0].strip()

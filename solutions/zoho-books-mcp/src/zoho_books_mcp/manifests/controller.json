@@ -1060,6 +1060,46 @@
      "name": "per_page",
      "in": "query",
      "wire": "per_page"
+    },
+    {
+     "name": "account_id_equal",
+     "in": "query",
+     "wire": "account_id_equal"
+    },
+    {
+     "name": "account_id_not_equal",
+     "in": "query",
+     "wire": "account_id_not_equal"
+    },
+    {
+     "name": "account_code_contains",
+     "in": "query",
+     "wire": "account_code_contains"
+    },
+    {
+     "name": "account_code_starts_with",
+     "in": "query",
+     "wire": "account_code_starts_with"
+    },
+    {
+     "name": "account_code_ends_with",
+     "in": "query",
+     "wire": "account_code_ends_with"
+    },
+    {
+     "name": "account_name_contains",
+     "in": "query",
+     "wire": "account_name_contains"
+    },
+    {
+     "name": "account_name_starts_with",
+     "in": "query",
+     "wire": "account_name_starts_with"
+    },
+    {
+     "name": "account_name_ends_with",
+     "in": "query",
+     "wire": "account_name_ends_with"
     }
    ],
    "input_schema": {
@@ -1110,6 +1150,38 @@
       "type": "integer",
       "default": 10,
       "description": "Number of records to be fetched per page."
+     },
+     "account_id_equal": {
+      "type": "string",
+      "description": "Variant of account_id. Search by account ID. Variants: account_id_equal, account_id_not_equal."
+     },
+     "account_id_not_equal": {
+      "type": "string",
+      "description": "Variant of account_id. Search by account ID. Variants: account_id_equal, account_id_not_equal."
+     },
+     "account_code_contains": {
+      "type": "string",
+      "description": "Variant of account_code. Search by account code. Variants: account_code_contains, account_code_starts_with, account_code_ends_with."
+     },
+     "account_code_starts_with": {
+      "type": "string",
+      "description": "Variant of account_code. Search by account code. Variants: account_code_contains, account_code_starts_with, account_code_ends_with."
+     },
+     "account_code_ends_with": {
+      "type": "string",
+      "description": "Variant of account_code. Search by account code. Variants: account_code_contains, account_code_starts_with, account_code_ends_with."
+     },
+     "account_name_contains": {
+      "type": "string",
+      "description": "Variant of account_name. Search by account name. Variants: account_name_contains, account_name_starts_with, account_name_ends_with."
+     },
+     "account_name_starts_with": {
+      "type": "string",
+      "description": "Variant of account_name. Search by account name. Variants: account_name_contains, account_name_starts_with, account_name_ends_with."
+     },
+     "account_name_ends_with": {
+      "type": "string",
+      "description": "Variant of account_name. Search by account name. Variants: account_name_contains, account_name_starts_with, account_name_ends_with."
      }
     }
    }

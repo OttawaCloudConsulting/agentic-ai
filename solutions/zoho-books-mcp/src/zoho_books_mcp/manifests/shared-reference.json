@@ -812,6 +812,76 @@
      "name": "per_page",
      "in": "query",
      "wire": "per_page"
+    },
+    {
+     "name": "contact_name_startswith",
+     "in": "query",
+     "wire": "contact_name_startswith"
+    },
+    {
+     "name": "contact_name_contains",
+     "in": "query",
+     "wire": "contact_name_contains"
+    },
+    {
+     "name": "company_name_startswith",
+     "in": "query",
+     "wire": "company_name_startswith"
+    },
+    {
+     "name": "company_name_contains",
+     "in": "query",
+     "wire": "company_name_contains"
+    },
+    {
+     "name": "first_name_startswith",
+     "in": "query",
+     "wire": "first_name_startswith"
+    },
+    {
+     "name": "first_name_contains",
+     "in": "query",
+     "wire": "first_name_contains"
+    },
+    {
+     "name": "last_name_startswith",
+     "in": "query",
+     "wire": "last_name_startswith"
+    },
+    {
+     "name": "last_name_contains",
+     "in": "query",
+     "wire": "last_name_contains"
+    },
+    {
+     "name": "address_startswith",
+     "in": "query",
+     "wire": "address_startswith"
+    },
+    {
+     "name": "address_contains",
+     "in": "query",
+     "wire": "address_contains"
+    },
+    {
+     "name": "email_startswith",
+     "in": "query",
+     "wire": "email_startswith"
+    },
+    {
+     "name": "email_contains",
+     "in": "query",
+     "wire": "email_contains"
+    },
+    {
+     "name": "phone_startswith",
+     "in": "query",
+     "wire": "phone_startswith"
+    },
+    {
+     "name": "phone_contains",
+     "in": "query",
+     "wire": "phone_contains"
     }
    ],
    "input_schema": {
@@ -882,6 +952,62 @@
       "type": "integer",
       "default": 10,
       "description": "Number of records to be fetched per page."
+     },
+     "contact_name_startswith": {
+      "type": "string",
+      "description": "Variant of contact_name. Search contacts by contact name. Max-length [100] Variants: contact_name_startswith and contact_name_contains. Max-length [100]"
+     },
+     "contact_name_contains": {
+      "type": "string",
+      "description": "Variant of contact_name. Search contacts by contact name. Max-length [100] Variants: contact_name_startswith and contact_name_contains. Max-length [100]"
+     },
+     "company_name_startswith": {
+      "type": "string",
+      "description": "Variant of company_name. Search contacts by company name. Max-length [100] Variants: company_name_startswith and company_name_contains"
+     },
+     "company_name_contains": {
+      "type": "string",
+      "description": "Variant of company_name. Search contacts by company name. Max-length [100] Variants: company_name_startswith and company_name_contains"
+     },
+     "first_name_startswith": {
+      "type": "string",
+      "description": "Variant of first_name. Search contacts by first name of the primary contact person. Max-length [100] Variants: first_name_startswith and first_name_contains"
+     },
+     "first_name_contains": {
+      "type": "string",
+      "description": "Variant of first_name. Search contacts by first name of the primary contact person. Max-length [100] Variants: first_name_startswith and first_name_contains"
+     },
+     "last_name_startswith": {
+      "type": "string",
+      "description": "Variant of last_name. Search contacts by last name of the primary contact person. Max-length [100] Variants: last_name_startswith and last_name_contains"
+     },
+     "last_name_contains": {
+      "type": "string",
+      "description": "Variant of last_name. Search contacts by last name of the primary contact person. Max-length [100] Variants: last_name_startswith and last_name_contains"
+     },
+     "address_startswith": {
+      "type": "string",
+      "description": "Variant of address. Search contacts by any of the address fields. Max-length [100] Variants: address_startswith and address_contains"
+     },
+     "address_contains": {
+      "type": "string",
+      "description": "Variant of address. Search contacts by any of the address fields. Max-length [100] Variants: address_startswith and address_contains"
+     },
+     "email_startswith": {
+      "type": "string",
+      "description": "Variant of email. Search contacts by email of the primary contact person. Max-length [100] Variants: email_startswith and email_contains"
+     },
+     "email_contains": {
+      "type": "string",
+      "description": "Variant of email. Search contacts by email of the primary contact person. Max-length [100] Variants: email_startswith and email_contains"
+     },
+     "phone_startswith": {
+      "type": "string",
+      "description": "Variant of phone. Search contacts by phone number of the primary contact person. Max-length [100] Variants: phone_startswith and phone_contains"
+     },
+     "phone_contains": {
+      "type": "string",
+      "description": "Variant of phone. Search contacts by phone number of the primary contact person. Max-length [100] Variants: phone_startswith and phone_contains"
      }
     }
    }
