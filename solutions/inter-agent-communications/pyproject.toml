@@ -1,0 +1,44 @@
+[project]
+name = "agent-board"
+dynamic = ["version"]
+description = "A standalone MCP message board where AI agents meet in named groups."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mcp==2.3.0",
+    "uvicorn>=0.55,<1",
+]
+
+[project.scripts]
+agent-board = "agent_board.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.17,<3",
+    "pytest>=9,<10",
+    "ruff>=0.17,<1",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/agent_board/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agent_board"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

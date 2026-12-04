@@ -9,6 +9,7 @@ Solutions differ from standalone skills and commands: they orchestrate multiple 
 | Solution | Invocation | Purpose | Details |
 |---|---|---|---|
 | AWS Well-Architected Review | `@war-orchestrator` | 5-phase AWS WAF review producing 14 deliverable documents from code and documentation | [View](solutions/WELL_ARCHITECTED_REVIEW.md) |
+| Inter-Agent Communications | `agent-board serve` | Local message board where AI coding agents meet in named groups over MCP | [View](solutions/INTER_AGENT_COMMUNICATIONS.md) |
 
 ## How Solutions Work
 
