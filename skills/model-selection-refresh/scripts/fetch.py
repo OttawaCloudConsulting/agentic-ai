@@ -299,9 +299,9 @@ def questions(data, results, previous=None):
             full = [f"{e['index']} {e['step'][6:]} {e['gain']:+.1f}" for e in gains if e["direct_both"] >= 1]
             add(f"cap:{m['id']}", f"{m['name']}'s family is capped at high, but you haven't confirmed the cap for this version. It is applied provisionally. "
                 f"Fully measured gains above high: {', '.join(full) or 'none measured'}. Keep the cap?")
-        elif fam not in pol["capped"] and fam not in pol["uncapped"]:
+        elif fam not in pol["capped"] and fam not in pol["uncapped"] and m["available"]:
             add(f"effort:{m['id']}", f"{m['name']} has no effort policy. It runs uncapped until you set one. Cap it at high?")
-        if fam in pol["capped"]:
+        if fam in pol["capped"] and m["available"]:
             for e in gains:
                 if e["direct_both"] >= 1 and e["gain"] >= ask["cap_gain"]:
                     add(f"gain:{m['id']}:{e['index']}:{e['step']}", f"{m['name']} gains {e['gain']:.1f} points on {data.indices[e['index']]['name']} going "
@@ -310,7 +310,7 @@ def questions(data, results, previous=None):
             add(f"cutoff:{m['id']}", f"{m['name']} ({m['released']}) is older than the release cutoff ({pol['released_after']}), so it is compared on raw "
                 "benchmark values and has no index score. Moving the cutoff would shift every model's preference scores. Keep it unranked?")
         efforts = {r["effort"] for b in data.meta["benchmarks_used"] + ["t3-cost-per-turn"] for r in data.rows(b) if r["model"] == m["name"]}
-        for e in sorted(efforts - set(pol["known_efforts"])):
+        for e in sorted(efforts - set(pol["known_efforts"])) if m["available"] else ():
             add(f"label:{m['id']}:{e}", f"{m['name']} has an effort level we haven't seen: {e}. "
                 + ("It is treated as above the cap." if e in pol["above_cap"] else "It is treated as within any cap.") + " Is that right?")
     for k, r in routing.items():

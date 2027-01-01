@@ -128,12 +128,13 @@ class Run:
             self.save()
             raise Stop("the notebook has content the user hasn't been shown: " + ", ".join(f"{len(v)} {k}" for k, v in extra.items())
                        + ". Show it to them, and approve again if they agree to delete it.")
-        self.state.update(approved=self.state["staged"], files=publish.file_hashes(staging), seen=now, backed_up=False)
+        labels = publish.label_ids(self.nlm)
+        self.state.update(seen_labels=sorted(labels), approved=self.state["staged"], files=publish.file_hashes(staging), seen=now, backed_up=False)
         self.state.setdefault("token", f"refresh-{secrets.token_hex(6)}")
         if self.state["stage"] != "publishing":
             self.state["stage"] = "approved"
         self.save()
-        self.log("Approved.")
+        self.log(f"Approved. Labels that will be deleted: {', '.join(sorted(labels.values())) or 'none'}.")
 
     def publish(self):
         self.need("approved", "publishing")

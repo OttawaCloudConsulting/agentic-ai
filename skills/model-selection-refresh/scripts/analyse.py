@@ -139,7 +139,7 @@ def same_task(data):
         points, unpriced = [], []
         for r in data.rows(b):
             label = f"{r['model']} {r['effort']}"
-            if not r.get("costUsd"):
+            if not r.get("costUsd") or "~" in (r.get("variantId") or ""):  # the plan price belongs to the normal setup
                 continue
             if label not in share:
                 unpriced.append(label)

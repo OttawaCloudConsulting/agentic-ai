@@ -84,6 +84,14 @@ class Data:
             out.setdefault(f"{r['model']} {r['effort']}" + ("‡" if "~" in (r.get("variantId") or "") else ""), r["value"])
         return out
 
+    def setups(self, bid):
+        """{"model effort‡": Priors' id} for the results `measured` marks with ‡, so two different setups are never compared."""
+        out = {}
+        for r in self.rows(bid):
+            if "~" in (r.get("variantId") or ""):
+                out.setdefault(f"{r['model']} {r['effort']}‡", r["variantId"])
+        return out
+
     def points(self, index, axis):
         """{label: point} for compared models on one trade-off chart."""
         return {p["label"]: p for p in self.load("index", f"{index}-{axis}.json")["points"]

@@ -342,7 +342,42 @@ class Data_(Case):
         self.assertEqual(analyse.coverage(data)["benchmarks"][bid]["Haiku 4.5"], ["default‡"])
         old = Data(folder)
         old._cache[os.path.join(folder, "benchmarks", f"{bid}.json")] = dict(bench, rows=kept)
-        self.assertIn((bid, "Haiku 4.5 default‡"), changelog.compare(old, data, *[analyse.analyse(data)] * 2)["gained"])
+        results = analyse.analyse(data)
+        against = lambda rows: (old._cache.update({os.path.join(folder, "benchmarks", f"{bid}.json"): dict(bench, rows=rows)}), changelog.compare(old, data, results, results))[1]
+        self.assertIn((bid, "Haiku 4.5 default‡"), against(kept)["gained"])
+        another = against(kept + [dict(own, value=40, variantId="claude-haiku-4.5@default~other")])
+        self.assertEqual((another["raw"], [s["config"] for s in another["setups"]]), ([], ["Haiku 4.5 default"]), "two setups aren't a score change")
+        merged = against(kept + [dict(own, variantId="claude-haiku-4.5@default")])
+        self.assertEqual((merged["moved"], len(merged["setups"])), ([], 1), "the effort is the same")
+        self.assertIn("| Haiku 4.5 | default | 12.3 |", docs.blocks(data, results)["setups"])
+        facts = docs.facts(data, results)
+        self.assertIn("12.3", facts["Haiku 4.5 default‡"])
+        self.assertNotIn("Haiku 4.5 default", facts)
+
+    def test_a_separate_setup_gets_no_plan_price_and_is_marked_in_profiles(self):
+        self.staged()
+        folder = os.path.join(self.root, "staging", "data")
+        bid = POLICY["same_task_benchmarks"][0]
+        bench = read(os.path.join(folder, "benchmarks", f"{bid}.json"))
+        row = next(r for r in bench["rows"] if r["model"] == "Opus 5.5" and r["effort"] == "max")
+        bench["rows"].insert(0, dict(row, value=99.99, variantId=row["variantId"] + "~own-setup"))
+        write(os.path.join(folder, "benchmarks", f"{bid}.json"), bench)
+        data = Data(folder)
+        self.assertNotIn(99.99, [p["score"] for p in analyse.same_task(data)[bid]["points"]])
+        self.assertIn("max‡", docs.blocks(data, analyse.analyse(data))["profile"])
+
+    def test_models_we_cannot_run_raise_no_cap_questions(self):
+        self.staged()
+        data = Data(os.path.join(self.root, "staging", "data"))
+        data.policy["ask"]["cap_gain"], data.policy["known_efforts"] = -99, []
+        results = analyse.analyse(data)
+        asked = lambda: [q["key"] for q in fetch.questions(data, results) if q["key"].split(":")[0] in ("cap", "effort", "gain", "label")]
+        self.assertEqual({k.split(":")[0] for k in asked()}, {"effort", "gain", "label"})
+        data.policy["capped"]["Astra"] = []
+        self.assertIn("cap:gpt-6.2-astra", asked())
+        for m in data.models:
+            m["available"] = False
+        self.assertEqual(asked(), [])
 
     def test_added_benchmark_is_described_not_compared(self):
         old, new = (Data(os.path.join(self.root, "current", "data")) for _ in range(2))
@@ -396,6 +431,22 @@ class Publishing(Case):
             self.assertEqual(self.nlm.changes, 0)
             self.assertEqual(self.marker(), "v1")
             self.assertEqual(self.new().state["stage"], "approved", "a refusal before deletion must not wedge the run")
+
+    def test_a_label_added_after_approval_stays(self):
+        self.staged().approve()
+        self.assertEqual(set(self.nlm._labels), {"l0"}, "approving leaves the notebook as it was")
+        self.nlm._labels["mine"] = {"id": "mine", "name": "personal"}
+        self.new().publish()
+        self.assertEqual({l["name"] for l in self.nlm.labels().values()}, {"documents", "data", "personal"})
+
+    def test_more_chats_than_can_be_listed_stop_the_run(self):
+        nlm = publish.Nlm("dev")
+        answer = lambda n: lambda *a, **k: {"sessions": [{"conversation_id": str(i), "turn_count": 1} for i in range(n)]}
+        nlm._run = answer(publish.CHAT_LIMIT - 1)
+        self.assertEqual(len(nlm.chats()), publish.CHAT_LIMIT - 1)
+        nlm._run = answer(publish.CHAT_LIMIT)
+        with self.assertRaisesRegex(Stop, "can't all be listed"):
+            nlm.chats()
 
     def test_approval_belongs_to_one_notebook(self):
         self.staged().approve()
@@ -526,6 +577,7 @@ class Publishing(Case):
         self.assertNotEqual(publish.plain("64.2"), publish.plain("6.42"))
         self.assertNotEqual(publish.plain("| -1.2 |"), publish.plain("1.2"))
         self.assertNotEqual(publish.plain("**-1.2**"), publish.plain("**1.2**"))
+        self.assertNotEqual(publish.plain("622 default‡"), publish.plain("622 default"))
 
     def test_same_data_ends_early_after_publishing(self):
         r = self.staged()
@@ -692,6 +744,8 @@ class Checks(Case):
         for wrong in (f"{pick['config']} \u2212{pick['score']:.1f}", f"{pick['config']} -{pick['score']:.1f}", f"{pick['config']} 99", f"{pick['config']} 0", pick["config"]):
             self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", wrong, 1)), wrong)
         self.assertTrue(self.errors(self.good.replace(f"| {pick['config']}", f"| Opus 4.8 high or {pick['config']}", 1)))
+        for wrong in (f"{pick['config']}‡ {pick['score']:.1f}", f"{pick['config']} {pick['score']:.1f} or Opus 4.1 max", f"{pick['config']} {pick['score']:.1f} or Haiku 5.5 low"):
+            self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", wrong, 1)), wrong)
         self.assertTrue(self.errors(self.good + "\nPairing is mandatory for critical work, as proposed."))
 
     def test_mind_map(self):
@@ -709,9 +763,11 @@ class Checks(Case):
         self.assertEqual(len(self.checker.mindmap(path)), 1)
         write(path, {"name": f"Research: Opus 4.1 max or {best} (Critical)"})
         self.assertEqual(len(self.checker.mindmap(path)), 1)
+        write(path, {"name": f"Research: {best} or Opus 4.1 max (Critical)"})
+        self.assertEqual(len(self.checker.mindmap(path)), 1)
         write(path, {"name": "Critical tier", "children": [{"name": "Fable max permitted for critical code review"}]})
         self.assertEqual(self.checker.mindmap(path), [])
-        for wrong in ("Haiku 5.5 low", "Opus 4.1 max", "Opus max", f"Opus 4.1 max or {pick}"):
+        for wrong in ("Haiku 5.5 low", "Opus 4.1 max", "Opus max", f"Opus 4.1 max or {pick}", f"{pick} or Opus 4.1 max", f"{pick} or Haiku 5.5 low"):
             write(path, tree(wrong))
             self.assertEqual(len(self.checker.mindmap(path)), 1, wrong)
 

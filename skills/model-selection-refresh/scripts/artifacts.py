@@ -30,7 +30,7 @@ class Checker:
             self.names[label.lower()] = label
             short = re.sub(r"^(GPT-([\d.]+) (\w+)|Gemini ([\d.]+) (\w+)) ", lambda m: f"{m[3]} {m[2]} " if m[2] else f"{m[5]} {m[4]} ", label)
             self.names.setdefault(short.lower(), label)
-        self.pattern = re.compile("|".join(rf"(?<![\w.]){re.escape(n)}(?!\w)" for n in sorted(self.names, key=len, reverse=True)))
+        self.pattern = re.compile("|".join(rf"(?<![\w.]){re.escape(n)}(?![\w‡])" for n in sorted(self.names, key=len, reverse=True)))
 
     @staticmethod
     def clean(text):
@@ -56,6 +56,10 @@ class Checker:
     def stranger(self, text):
         """A model name we don't compare, or a model without its version and effort, where a pick should be."""
         return re.search(r"\b(opus|sonnet|haiku|fable|astra|sol|neon|helium|terra|luna|carbon|hydrogen|gpt|gemini|claude)\b", text, re.I)
+
+    def others(self, text):
+        """A model named besides the configurations `configs` finds."""
+        return self.stranger(self.pattern.sub(" ", self.clean(text).lower()))
 
     def figures(self, text):
         """Wrong costs, times and scores stated right after a configuration."""
@@ -84,8 +88,8 @@ class Checker:
             return [] if re.match(r"none\b", text, re.I) else [f"{where}: {text[:60]!r}, should be None"]
         if not found or found[0][0] != want:
             return [f"{where}: {found[0][0] if found else text[:60]!r}, should be {want}"]
-        if self.stranger(text[:self.pattern.search(text.lower()).start()]):
-            return [f"{where}: names another model before {want}: {text[:60]!r}"]
+        if len(found) > 1 or self.others(text):
+            return [f"{where}: names another model besides {want}: {text[:80]!r}"]
         score = re.search(r"(?<![$\d.-])(\d+(?:\.\d+)?)(?![\d.]* ?(?:s\b|%))", found[0][1])
         if need_score and not score:
             return [f"{where}: no score, should be {self.routing[key][slot]['score']}"]
@@ -184,8 +188,7 @@ class Checker:
                 if not key or not named:
                     continue
                 tiered, mine = True, self.configs(text)
-                start = self.pattern.search(self.clean(text).lower())
-                got = " or ".join(c for c, _ in mine) if mine and not self.stranger(self.clean(text)[:start.start()]) else text.strip(" ,;")
+                got = " or ".join(c for c, _ in mine) if mine and not self.others(text) else text.strip(" ,;")
                 if mine or self.stranger(text):
                     errors.extend(f"{self.routing[key]['name']}, {LABELS[s].lower()}: {got}, should be {(self.routing[key][s] or {}).get('config')}"
                                for s in named if got != (self.routing[key][s] or {}).get("config"))
@@ -198,7 +201,7 @@ class Checker:
                     errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {name[:60]!r}, should be {want or 'None'}")
             if key and own and not tiered and found and not re.search("alternative|near|pair", " ".join(path), re.I):
                 want = (self.routing[key][own] or {}).get("config")
-                if found[0][0] != want or self.stranger(name[:self.pattern.search(name.lower()).start()]):
+                if [c for c, _ in found] != [want] or self.others(name):
                     errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {name[:60]!r}, should be {want or 'None'}")
             errors.extend(self.figures(name))
             for child in node.get("children", []):

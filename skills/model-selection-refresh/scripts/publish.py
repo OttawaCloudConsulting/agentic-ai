@@ -15,6 +15,7 @@ import time
 
 from common import Stop, read, write
 
+CHAT_LIMIT = 100
 DOC_LABEL, DATA_LABEL = "documents", "data"
 WORKERS = 4
 DOWNLOADS = {"audio": ("audio", "m4a"), "slide_deck": ("slide-deck", "pdf"), "report": ("report", "md"), "infographic": ("infographic", "png"),
@@ -55,7 +56,10 @@ class Nlm:
 
     def chats(self):
         """Sessions with at least one turn. NotebookLM always keeps one empty session."""
-        return [s for s in self._run("chats", "list", self.nb, "--limit", "100", "--json")["sessions"] if s["turn_count"]]
+        found = self._run("chats", "list", self.nb, "--limit", str(CHAT_LIMIT), "--json")["sessions"]
+        if len(found) >= CHAT_LIMIT:  # chats are deleted all at once, so one we can't see would go too
+            raise Stop(f"the notebook has {CHAT_LIMIT} or more chats, so they can't all be listed, shown and copied. Delete some by hand first.")
+        return [s for s in found if s["turn_count"]]
 
     def labels(self):
         """Only call this when a label exists: with none, NotebookLM invents some, which is slow and can time out."""
@@ -124,12 +128,12 @@ def _windows(answer):
 
 
 def plain(text):
-    """Letters and digits only. NotebookLM drops Markdown marks, list numbers and spacing, but keeps the text."""
+    """Letters, digits and the markers \u2020 and \u2021 only. NotebookLM drops Markdown marks, list numbers and spacing, but keeps the text."""
     text = re.sub(r"(?m)^[\s#]*\d+\.\s+", "", text)
     text = re.sub(r"[*`]+", "", text)
     text = re.sub(r"(?<=\d)\.(?=\d)", "\u00b7", text)  # keep decimal points and minus signs: 64.2 isn't 6.42 or -64.2
     text = re.sub(r"(?<![\w-])-(?=\d)", "\u2212", text)
-    return re.sub(r"[^\w\u00b7\u2212]+|_+", "", text)
+    return re.sub(r"[^\w\u00b7\u2212\u2020\u2021]+|_+", "", text)
 
 
 def source_files(folder):
@@ -162,6 +166,14 @@ def inventory(nlm):
     """What the notebook holds now, by id. Notes and chats include their text, so an edit or a new question counts as new content."""
     return {"sources": sorted(nlm.sources()), "artifacts": sorted(a["id"] for a in nlm.artifacts()), "notes": sorted(_note(n) for n in nlm.notes()),
             "chats": sorted(f"{c['conversation_id']}:{_hash(nlm.export_chat(c))}" for c in nlm.chats())}
+
+
+def label_ids(nlm):
+    """{id: name} of every label. NotebookLM invents labels when asked to list none, so one is added first and removed again."""
+    probe = nlm.create_label("model-selection-refresh check")
+    found = {i: l["name"] for i, l in nlm.labels().items() if i != probe}
+    nlm.delete_label(probe)
+    return found
 
 
 def check_target(nlm, local, approved=None):
@@ -219,7 +231,7 @@ def publish(root, folder, state, save, nlm, log=print):
     save()
     empty(nlm, state, log)
     _upload(files, state, save, nlm, log)
-    _label(journal, nlm)
+    _label(state, save, nlm, log)
     verify(files, state, save, nlm, log)
     unedited(folder, state)
     state["verified"] = True
@@ -342,11 +354,23 @@ def _kind(title):
     return DATA_LABEL if title.startswith("data" + os.sep) else DOC_LABEL
 
 
-def _label(journal, nlm):
-    ids = {name: nlm.create_label(name) for name in (DOC_LABEL, DATA_LABEL)}
-    for label in nlm.labels():  # the previous run's and any NotebookLM added itself
-        if label not in ids.values():
-            nlm.delete_label(label)
+def _label(state, save, nlm, log):
+    """Add our labels, then delete the approved old ones and any this run made before an interruption. Others stay."""
+    journal, made, ids = state["uploaded"], state.setdefault("made_labels", []), {}
+    for name in (DOC_LABEL, DATA_LABEL):
+        ids[name] = nlm.create_label(name)
+        made.append(ids[name])
+        save()
+    kept = []
+    for i, label in nlm.labels().items():
+        if i in ids.values():
+            continue
+        if i in state.get("seen_labels", []) or i in made:
+            nlm.delete_label(i)
+        else:
+            kept.append(label["name"])
+    if kept:
+        log(f"left these labels alone because they weren't there when you approved: {kept}")
     _pool(lambda item: nlm.move(item[1], ids[_kind(item[0])]), list(journal.items()))
 
 

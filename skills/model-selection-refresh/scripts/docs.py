@@ -82,7 +82,7 @@ def blocks(data, res):
         for i in meta["benchmarks_used"] if votes(i) and data.bench(i)["benchmark"]["unit"] == "elo" for r in data.rows(i) if r.get("ci")])
     b["setups"] = table(("Benchmark", "Model", "Effort", "Result"), [
         (data.bench(i)["benchmark"]["name"], r["model"], r["effort"], amount(r["value"], data.bench(i)["benchmark"]["unit"]))
-        for i in meta["benchmarks_used"] for r in data.rows(i) if "~" in r["variantId"] and i != "aa-artificial-analysis-long-context-reasoning"])
+        for i in meta["benchmarks_used"] for r in data.rows(i) if "~" in r["variantId"]])
     versions = []
     for family in dict.fromkeys(m["family"] for m in data.models):
         pair = sorted((m for m in data.models if m["family"] == family), key=lambda m: m["released"], reverse=True)
@@ -206,6 +206,8 @@ def blocks(data, res):
             for n in offered:
                 v = p["vals"].get(n)
                 mark = "" if not v or not data.capped(n, v["effort"]) else "*" if v["measured_within_cap"] else "†"
+                if v and round(direct_values(data, p["bid"]).get(f"{n} {v['effort']}", float("nan")), 2) != v["value"]:
+                    mark += "‡"
                 line.append(f"{'=' if v['tied'] else '#'}{v['rank']} {amount(v['value'])} {v['effort']}{mark}" if v else "–")
             rows.append(line)
         return table(["Skill"] + offered, rows)
@@ -275,7 +277,7 @@ def facts(data, res):
             add(l, v * 100)
     for i in data.meta["benchmarks_used"]:
         for l, v in data.measured(i).items():
-            add(l.rstrip("‡"), v)
+            add(l, v)
     return out
 
 

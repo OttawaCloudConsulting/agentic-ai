@@ -78,7 +78,7 @@ def compare(old, new, old_results, new_results):
     diff = {"entered": [m for m in n if m not in o], "left": [m for m in o if m not in n], "new_families": new.meta["new_families"],
             "availability": [m for m in n if m in o and n[m]["available"] != o[m]["available"]],
             "position": [m for m in n if m in o and n[m]["position"] != o[m]["position"]]}
-    diff["redefined"], raw, gained, lost = [], [], [], []
+    diff["redefined"], raw, gained, lost, diff["setups"] = [], [], [], [], []
     shared = [b for b in new.meta["benchmarks_used"] if b in old.meta["benchmarks_used"]]
     for b in shared:
         x, y = old.bench(b)["benchmark"], new.bench(b)["benchmark"]
@@ -86,16 +86,22 @@ def compare(old, new, old_results, new_results):
         if redefined:
             diff["redefined"].append({"id": b, "before": x["name"], "after": y["name"]})
         a, c = old.measured(b), new.measured(b)
+        was, now = old.setups(b), new.setups(b)
+        other = {l for l in was if l in now and was[l] != now[l]}
+        diff["setups"] += [{"benchmark": b, "config": l[:-1], "before": "a publisher's own setup", "after": "a different one"} for l in sorted(other)]
         both = lambda label: any(label.startswith(m + " ") for m in n if m in o)
         gained += [(b, l) for l in c if l not in a and both(l)]
         lost += [(b, l) for l in a if l not in c and both(l)]
         raw += [{"benchmark": b, "name": y["name"], "unit": y["unit"], "config": l, "before": a[l], "after": c[l], "redefined": redefined}
-                for l in c if l in a and round(a[l], 4) != round(c[l], 4)]
+                for l in c if l in a and l not in other and round(a[l], 4) != round(c[l], 4)]
     diff.update(raw=raw, gained=gained, lost=lost, weights_added=[b for b in new.meta["benchmarks_used"] if b not in shared],
                 weights_removed=[b for b in old.meta["benchmarks_used"] if b not in shared])
     split = lambda label: label.rsplit(" ", 1)
     diff["moved"] = [{"benchmark": b, "model": split(l)[0], "before": split(l)[1], "after": split(g)[1]} for b, l in lost for c, g in gained
-                     if b == c and split(l)[0] == split(g)[0]]
+                     if b == c and split(l)[0] == split(g)[0] and l.rstrip("‡") != g.rstrip("‡")]
+    kind = lambda label: "a publisher's own setup" if label.endswith("‡") else "the normal setup"
+    diff["setups"] += [{"benchmark": b, "config": l.rstrip("‡"), "before": kind(l), "after": kind(g)} for b, l in lost for c, g in gained
+                       if b == c and l != g and l.rstrip("‡") == g.rstrip("‡")]
     fo, fn = plan_factor(old), plan_factor(new)
     diff["plan"] = [{"model": m, "before": fo[m], "after": fn[m]} for m in fn if m in fo and abs(fn[m] / fo[m] - 1) > 0.05]
     co, cn, to, tn = (direct_values(old, "t3-cost-per-turn"), direct_values(new, "t3-cost-per-turn"),
@@ -158,8 +164,11 @@ def markdown(diff, old, new, new_results):
     say("‡ marks a publisher's own setup of the model. Priors keeps it apart from the normal one, so it can't support a pick.")
     say("**New results for models in both runs**", group(d["gained"]), "**Results no longer published**", group(d["lost"]))
     if d["moved"]:
-        say("**Results now listed at a different effort.** The publisher or Priors changed the label or the setup, so a pick can change although the model didn't.",
+        say("**Results now listed at a different effort.** One effort's result went and another's appeared. That is often only a new label, so a pick can change although the model didn't.",
             table(("Benchmark", "Model", "Effort before", "Effort after"), [(m["benchmark"], m["model"], m["before"], m["after"]) for m in d["moved"]]))
+    if d["setups"]:
+        say("**Results now from a different setup.** The effort is the same. Scores from two different publisher setups aren't compared.",
+            table(("Benchmark", "Configuration", "Before", "After"), [(s["benchmark"], s["config"], s["before"], s["after"]) for s in d["setups"]]))
     gaps = [(new.all_indices[k]["name"], m, ", ".join(v["missing"]) or "–", v["reason"].split(". Lower")[0].split(". Pass")[0]) for k, s in new_results["summary"].items()
             for m, v in s["models"].items() if v["score"] is None and k in new.indices]
     say("**Compared models with no index score**", table(("Index", "Model", "Missing benchmarks", "Reason from Priors"), gaps))
