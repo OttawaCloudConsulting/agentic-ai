@@ -171,8 +171,8 @@ class Run:
             if gone:
                 raise Stop(f"these artifacts are no longer in the notebook: {gone}. Run artifacts again to replace them. The backup is kept.")
             sources = self.nlm.sources()
-            if [t for t in self.state["files"] if sources.get(self.state["uploaded"].get(t)) != t]:
-                raise Stop("some sources are missing or renamed. Run artifacts again to put them back. The backup is kept.")
+            if self.state.get("unverified") or [t for t in self.state["files"] if sources.get(self.state["uploaded"].get(t)) != t]:
+                raise Stop("some sources are missing, renamed or not checked yet. Run artifacts again to put them back. The backup is kept.")
             others = len(set(sources) - set(self.state["uploaded"].values())), len(live - {j["kept"] for j in self.state["artifacts"].values()})
             if any(others):
                 self.log(f"Left alone because this run didn't make them: {others[0]} sources, {others[1]} artifacts. Tell the user.")

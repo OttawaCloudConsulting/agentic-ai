@@ -150,14 +150,18 @@ def digest(folder):
     return h.hexdigest()
 
 
+def _hash(text):
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
 def _note(n):
-    return f"{n['id']}:{hashlib.sha256(json.dumps(n, sort_keys=True).encode()).hexdigest()[:16]}"
+    return f"{n['id']}:{_hash(json.dumps(n, sort_keys=True))}"
 
 
 def inventory(nlm):
-    """What the notebook holds now, by id. Notes include their text and chats their turns, so an edit counts as new content."""
+    """What the notebook holds now, by id. Notes and chats include their text, so an edit or a new question counts as new content."""
     return {"sources": sorted(nlm.sources()), "artifacts": sorted(a["id"] for a in nlm.artifacts()), "notes": sorted(_note(n) for n in nlm.notes()),
-            "chats": sorted(f"{c['conversation_id']}:{c['turn_count']}" for c in nlm.chats())}
+            "chats": sorted(f"{c['conversation_id']}:{_hash(nlm.export_chat(c))}" for c in nlm.chats())}
 
 
 def check_target(nlm, local, approved=None):
@@ -216,7 +220,7 @@ def publish(root, folder, state, save, nlm, log=print):
     empty(nlm, state, log)
     _upload(files, state, save, nlm, log)
     _label(journal, nlm)
-    verify(files, state, nlm, log)
+    verify(files, state, save, nlm, log)
     unedited(folder, state)
     state["verified"] = True
     save()
@@ -230,15 +234,18 @@ def unedited(folder, state):
 def restore(folder, state, save, nlm, log):
     """Put back any of this run's sources that were deleted or renamed after publishing. Touches nothing else."""
     files, journal, present = source_files(folder), state["uploaded"], nlm.sources()
-    damaged = [t for t in files if present.get(journal.get(t)) != t]
+    damaged = [t for t in files if present.get(journal.get(t)) != t or t in state.get("unverified", [])]
     if damaged:
-        log(f"putting back {len(damaged)} sources that were deleted or renamed: {damaged}")
+        log(f"putting back {len(damaged)} sources that were deleted, renamed or never checked: {damaged}")
         for t in damaged:
             if journal.get(t) not in present:
                 journal.pop(t, None)
         _upload(files, state, save, nlm, log)
-        _label(journal, nlm)
-        _same_text({t: files[t] for t in damaged}, state, nlm)
+        _same_text({t: files[t] for t in damaged}, state, save, nlm)
+        names = {l["name"]: i for i, l in nlm.labels().items()}  # people's own labels stay
+        for t in damaged:
+            if _kind(t) in names:
+                nlm.move(journal[t], names[_kind(t)])
 
 
 def approved_text(title, path, state):
@@ -321,6 +328,7 @@ def _upload(files, state, save, nlm, log):
             source = nlm.add(copy)
         with lock:
             journal[title] = source
+            state.setdefault("unverified", []).append(title)
             save()
 
     todo = [f for f in files.items() if f[0] not in journal]
@@ -330,29 +338,36 @@ def _upload(files, state, save, nlm, log):
     log(f"uploaded {len(todo)} sources")
 
 
+def _kind(title):
+    return DATA_LABEL if title.startswith("data" + os.sep) else DOC_LABEL
+
+
 def _label(journal, nlm):
     ids = {name: nlm.create_label(name) for name in (DOC_LABEL, DATA_LABEL)}
     for label in nlm.labels():  # the previous run's and any NotebookLM added itself
         if label not in ids.values():
             nlm.delete_label(label)
-    _pool(lambda item: nlm.move(item[1], ids[DATA_LABEL if item[0].startswith("data" + os.sep) else DOC_LABEL]), list(journal.items()))
+    _pool(lambda item: nlm.move(item[1], ids[_kind(item[0])]), list(journal.items()))
 
 
-def verify(files, state, nlm, log):
+def verify(files, state, save, nlm, log):
     """The notebook must hold exactly the approved files, with nothing cut off and nothing old left."""
     journal, present = state["uploaded"], nlm.sources()
     if present != {i: t for t, i in journal.items()} or set(journal) != set(files):
         extra, absent = sorted(set(present.values()) - set(files)), sorted(set(files) - set(present.values()))
         raise Stop(f"the notebook's sources don't match the approved list. Extra: {extra}. Missing: {absent}. Run publish again.")
-    _same_text(files, state, nlm)
+    _same_text(files, state, save, nlm)
     log(f"verified {len(files)} sources: titles, count and text match")
 
 
-def _same_text(files, state, nlm):
+def _same_text(files, state, save, nlm):
     journal = state["uploaded"]
     wrong = [t for t, ok in _pool(lambda f: (f[0], plain(approved_text(*f, state)) == plain(nlm.content(journal[f[0]]))), list(files.items())) if not ok]
+    state["unverified"] = [t for t in state.get("unverified", []) if t not in files or t in wrong]
+    save()
     if wrong:
         nlm.delete_sources([journal.pop(t) for t in wrong])
+        save()
         raise Stop(f"these sources read back differently and were removed: {wrong}. Run the same command again to upload them again.")
 
 

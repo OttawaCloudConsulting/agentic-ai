@@ -405,16 +405,16 @@ class Publishing(Case):
 
     def test_content_arriving_during_the_backup_survives(self):
         self.staged().approve()
-        export = self.nlm.export_chat
-        self.nlm.export_chat = lambda s: (self.nlm._notes.append({"id": "late"}), self.nlm._sources.update(late=["README.md", "theirs"]), export(s))[2]
+        download = self.nlm.download
+        self.nlm.download = lambda *a: (self.nlm._notes.append({"id": "late"}), self.nlm._sources.update(late=["README.md", "theirs"]), download(*a))[2]
         with self.assertRaises(Stop):
             self.new().publish()
         self.assertEqual((len(self.nlm.notes()), self.nlm._sources["late"][1]), (1, "theirs"))
 
     def test_additions_during_the_backup_dont_wedge_the_run(self):
         self.staged().approve()
-        export = self.nlm.export_chat
-        self.nlm.export_chat = lambda s: (self.nlm._notes.append({"id": "late"}), export(s))[1]
+        download = self.nlm.download
+        self.nlm.download = lambda *a: (self.nlm._notes.append({"id": "late"}), download(*a))[1]
         with self.assertRaises(Stop):
             self.new().publish()
         self.new().discard()
@@ -447,8 +447,8 @@ class Publishing(Case):
         with self.assertRaisesRegex(Stop, "edited"):
             r.approve()
         self.staged().approve()
-        export = self.nlm.export_chat
-        self.nlm.export_chat = lambda s: (write(os.path.join(self.root, "staging", "README.md"), "edited"), export(s))[1]
+        download = self.nlm.download
+        self.nlm.download = lambda *a: (write(os.path.join(self.root, "staging", "README.md"), "edited"), download(*a))[1]
         with self.assertRaisesRegex(Stop, "approved"):
             self.new().publish()
         self.assertEqual(self.nlm.changes, 0)
@@ -581,16 +581,27 @@ class Artifacts(Case):
             text = f.read()
         self.assertEqual(next(s[1] for s in self.nlm._sources.values() if s[0] == "README.md"), text)
 
-    def test_someone_elses_chat_survives(self):
+    def test_chats_are_never_deleted_after_publishing(self):
         create = self.nlm.create
-        self.nlm.create = lambda args: (args[0] == "data-table" and self.nlm._chats.extend([{"conversation_id": "t", "turn_count": 1},
-                                                                                            {"conversation_id": "user", "turn_count": 1}]), create(args))[1]
-        self.new().artifacts(poll=0)
-        self.assertEqual(len(self.nlm.chats()), 2)
-        self.nlm.create = create
-        self.nlm._chats = [{"conversation_id": "user", "turn_count": 2}]
-        self.new().artifacts(poll=0)
+        self.nlm.create = lambda args: (self.nlm._chats.append({"conversation_id": args[0], "turn_count": 1}) if args[0] == "data-table" else None, create(args))[1]
+        for _ in range(2):
+            self.new().artifacts(poll=0)
         self.assertEqual(len(self.nlm.chats()), 1)
+
+    def test_interrupted_before_reading_back_a_restored_source(self):
+        self.new().artifacts(poll=0)
+        del self.nlm._sources[next(i for i, t in self.nlm.sources().items() if t == "README.md")]
+        self.nlm._labels["mine"] = {"id": "mine", "name": "personal"}
+        content, self.nlm.corrupt = self.nlm.content, {"README.md"}
+        self.nlm.content = lambda i: (_ for _ in ()).throw(Interrupted())
+        with self.assertRaises(Interrupted):
+            self.new().artifacts(poll=0)
+        self.nlm.content = content
+        with self.assertRaisesRegex(Stop, "README.md"):
+            self.new().artifacts(poll=0)
+        self.new().artifacts(poll=0)
+        self.assertFalse(self.new().state["unverified"])
+        self.assertIn("mine", self.nlm._labels)
 
     def test_settling_keeps_a_surviving_attempt(self):
         self.results["report"] = ["wrong pick"]
@@ -660,7 +671,7 @@ class Checks(Case):
         self.assertTrue(self.errors(self.good.replace(f"{pick['cost']:.4f}", "9.9999", 1)))
         self.assertTrue(self.errors(self.good.replace(f"| {pick['config']} {pick['score']:.1f} (${pick['cost']:.4f}, {pick['time']:.0f} s) |", "| |", 1)))
         self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", f"{pick['config']} (score 1.2)", 1)))
-        for wrong in (f"{pick['config']} -{pick['score']:.1f}", f"{pick['config']} 99", f"{pick['config']} 0", pick["config"]):
+        for wrong in (f"{pick['config']} \u2212{pick['score']:.1f}", f"{pick['config']} -{pick['score']:.1f}", f"{pick['config']} 99", f"{pick['config']} 0", pick["config"]):
             self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", wrong, 1)), wrong)
         self.assertTrue(self.errors(self.good.replace(f"| {pick['config']}", f"| Opus 4.8 high or {pick['config']}", 1)))
         self.assertTrue(self.errors(self.good + "\nPairing is mandatory for critical work, as proposed."))
@@ -680,7 +691,7 @@ class Checks(Case):
         self.assertEqual(len(self.checker.mindmap(path)), 1)
         write(path, {"name": "Critical tier", "children": [{"name": "Fable max permitted for critical code review"}]})
         self.assertEqual(self.checker.mindmap(path), [])
-        for wrong in ("Haiku 5.5 low", "Opus 4.1 max", "Opus max"):
+        for wrong in ("Haiku 5.5 low", "Opus 4.1 max", "Opus max", f"Opus 4.1 max or {pick}"):
             write(path, tree(wrong))
             self.assertEqual(len(self.checker.mindmap(path)), 1, wrong)
 
@@ -702,6 +713,7 @@ class Checks(Case):
 
         self.assertEqual(check(), [])
         self.assertTrue(check(lambda r: r[:5] + [0] + r[6:] if r[2] != "None" else r))
+        self.assertTrue(check(lambda r: r[:4] + [f"-{r[4]}"] + r[5:] if r[2] != "None" else r))
         self.assertTrue(check(lambda r: r[:7] + ["1%"] if r[2] != "None" else r))
 
 

@@ -34,6 +34,7 @@ class Checker:
 
     @staticmethod
     def clean(text):
+        text = str(text).replace("\u2212", "-")
         return re.sub(r"\s+", " ", re.sub(r"[*_`\\$]{2,}|[*_`\\]", "", str(text))).strip()
 
     def configs(self, text):
@@ -154,7 +155,7 @@ class Checker:
                 continue
             for name, value in (("score", want["score"]), ("cost", want["cost"]), ("time", want["time"]), ("direct", want["direct"])):
                 raw = get(name)
-                number = re.search(r"\d*\.?\d+", raw.replace(",", ""))
+                number = re.search(r"-?\d*\.?\d+", raw.replace(",", ""))
                 if not number:
                     errors.append(f"{where}: {name} is blank, should be {value}")
                     continue
@@ -196,8 +197,8 @@ class Checker:
                     errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {name[:60]!r}, should be {want or 'None'}")
             if key and own and not tiered and found and not re.search("alternative|near|pair", " ".join(path), re.I):
                 want = (self.routing[key][own] or {}).get("config")
-                if found[0][0] != want:
-                    errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {found[0][0]}, should be {want or 'None'}")
+                if found[0][0] != want or self.stranger(name[:self.pattern.search(name.lower()).start()]):
+                    errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {name[:60]!r}, should be {want or 'None'}")
             errors.extend(self.figures(name))
             for child in node.get("children", []):
                 walk(child, path)
@@ -239,13 +240,8 @@ def advance(root, state, save, nlm, log=print, wait=1500, poll=20):
         if len(j["attempts"]) >= MAX_ATTEMPTS:
             _settle(nlm, item, j, save)
             continue
-        quiet = not nlm.chats()
         try:
             j["attempts"].append({"id": create(nlm, item, plan["preamble"], state["uploaded"]), "status": "creating", "errors": []})
-            if item["kind"] == "data-table" and quiet:  # made by asking the chat, which was empty just before
-                state["our_chat"] = [[c["conversation_id"], c["turn_count"]] for c in nlm.chats()]
-                if len(state["our_chat"]) != 1 or state["our_chat"][0][1] > 2:  # somebody was chatting at the same time
-                    state["our_chat"] = None
         except Stop as e:  # nothing was made, so it doesn't count as an attempt
             log(f"{key}: not created: {e}")
         save()
@@ -277,11 +273,7 @@ def advance(root, state, save, nlm, log=print, wait=1500, poll=20):
             raise Stop(f"still generating: {sorted(waiting)}. Run artifacts again.")
         if any(j["attempts"] and j["attempts"][-1]["status"] == "creating" for j in journal.values()):
             time.sleep(poll)
-    chats = [[c["conversation_id"], c["turn_count"]] for c in nlm.chats()]
-    if chats and chats == state.get("our_chat"):
-        nlm.delete_chats()
-    elif chats:
-        log("the notebook has chats this run can't claim, so its chat history was left alone")
+    # Making the data table leaves a question in the chat. It stays until the next run, because all chats go at once and some may be a person's.
     return status(journal)
 
 
