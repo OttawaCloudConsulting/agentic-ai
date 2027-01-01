@@ -295,7 +295,7 @@ def questions(data, results, previous=None):
     for m in data.models:
         fam = m["family"]
         gains = _gains(data, m)
-        if fam in pol["capped"] and m["version"] not in pol["capped"][fam]:
+        if fam in pol["capped"] and m["version"] not in pol["capped"][fam] and m["available"]:  # a cap only matters for a model we can run
             full = [f"{e['index']} {e['step'][6:]} {e['gain']:+.1f}" for e in gains if e["direct_both"] >= 1]
             add(f"cap:{m['id']}", f"{m['name']}'s family is capped at high, but you haven't confirmed the cap for this version. It is applied provisionally. "
                 f"Fully measured gains above high: {', '.join(full) or 'none measured'}. Keep the cap?")
