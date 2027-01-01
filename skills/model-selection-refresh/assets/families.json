@@ -1,0 +1,24 @@
+{
+ "versions_compared": 2,
+ "labs": ["anthropic", "openai", "google"],
+ "families": {
+  "Opus":   {"lab": "Anthropic", "pattern": "claude-opus-[0-9.]+"},
+  "Sonnet": {"lab": "Anthropic", "pattern": "claude-sonnet-[0-9.]+"},
+  "Haiku":  {"lab": "Anthropic", "pattern": "claude-haiku-[0-9.]+"},
+  "Fable":  {"lab": "Anthropic", "pattern": "claude-fable-[0-9.]+"},
+  "Astra":  {"lab": "OpenAI", "pattern": "gpt-[0-9.]+-astra"},
+  "Sol":    {"lab": "OpenAI", "pattern": "gpt-[0-9.]+-sol"},
+  "Neon":   {"lab": "Google", "pattern": "gemini-[0-9.]+-neon"},
+  "Helium": {"lab": "Google", "pattern": "gemini-[0-9.]+-helium"}
+ },
+ "t3_names": {"gemini-4-helium": "gemini-helium"},
+ "duplicate_ids": [
+  "claude-opus-4.0", "claude-fable-5.0",
+  "claude-sonnet-06.20", "claude-sonnet-10.22", "claude-sonnet-2024.10"
+ ],
+ "dropped": ["gpt-[0-9.]+-luna", "gpt-[0-9.]+-terra", "gemini-[0-9.]+-carbon", "gemini-[0-9.]+-hydrogen"],
+ "ignored": [
+  ".*-pro", ".*-codex", ".*-cyber", ".*-instant", ".*-law.*", "claude-mythos-.*", "gpt-ada", "gpt-daybreak-.*",
+  "gpt-[0-9.]+", "gemini-[0-9.]+", "gemini-[0-9.]+-flash.*", "gemini-[0-9.]+-argon", ".*argon.*", "gemma-.*", "aa-.*"
+ ]
+}
