@@ -206,7 +206,8 @@ def blocks(data, res):
             for n in offered:
                 v = p["vals"].get(n)
                 mark = "" if not v or not data.capped(n, v["effort"]) else "*" if v["measured_within_cap"] else "†"
-                if v and round(direct_values(data, p["bid"]).get(f"{n} {v['effort']}", float("nan")), 2) != v["value"]:
+                best = max((r for r in data.rows(p["bid"]) if v and (r["model"], r["effort"]) == (n, v["effort"])), key=lambda r: r["value"], default=None)
+                if best and "~" in best["variantId"]:
                     mark += "‡"
                 line.append(f"{'=' if v['tied'] else '#'}{v['rank']} {amount(v['value'])} {v['effort']}{mark}" if v else "–")
             rows.append(line)

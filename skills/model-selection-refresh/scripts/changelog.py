@@ -96,12 +96,13 @@ def compare(old, new, old_results, new_results):
                 for l in c if l in a and l not in other and round(a[l], 4) != round(c[l], 4)]
     diff.update(raw=raw, gained=gained, lost=lost, weights_added=[b for b in new.meta["benchmarks_used"] if b not in shared],
                 weights_removed=[b for b in old.meta["benchmarks_used"] if b not in shared])
+    kind = lambda label: "a publisher's own setup" if label.endswith("‡") else "the normal setup"
+    same = [(b, l, g) for b, l in lost for c, g in gained if b == c and l.rstrip("‡") == g.rstrip("‡")]
+    diff["setups"] += [{"benchmark": b, "config": l.rstrip("‡"), "before": kind(l), "after": kind(g)} for b, l, g in same]
+    settled = {(b, x) for b, l, g in same for x in (l, g)}  # these only changed setup, so they say nothing about effort
     split = lambda label: label.rsplit(" ", 1)
     diff["moved"] = [{"benchmark": b, "model": split(l)[0], "before": split(l)[1], "after": split(g)[1]} for b, l in lost for c, g in gained
-                     if b == c and split(l)[0] == split(g)[0] and l.rstrip("‡") != g.rstrip("‡")]
-    kind = lambda label: "a publisher's own setup" if label.endswith("‡") else "the normal setup"
-    diff["setups"] += [{"benchmark": b, "config": l.rstrip("‡"), "before": kind(l), "after": kind(g)} for b, l in lost for c, g in gained
-                       if b == c and l != g and l.rstrip("‡") == g.rstrip("‡")]
+                     if b == c and split(l)[0] == split(g)[0] and not {(b, l), (b, g)} & settled]
     fo, fn = plan_factor(old), plan_factor(new)
     diff["plan"] = [{"model": m, "before": fo[m], "after": fn[m]} for m in fn if m in fo and abs(fn[m] / fo[m] - 1) > 0.05]
     co, cn, to, tn = (direct_values(old, "t3-cost-per-turn"), direct_values(new, "t3-cost-per-turn"),
@@ -128,7 +129,7 @@ def compare(old, new, old_results, new_results):
         ("models entered or left the comparison", diff["entered"] or diff["left"] or diff["position"]),
         ("a new model family appeared", [f for f in diff["new_families"] if f not in old.meta["new_families"]]),
         ("compared models gained or lost benchmark results", gained or lost),
-        ("a benchmark was redefined", diff["redefined"]), ("plan prices changed", diff["plan"]),
+        ("a result now comes from a different setup", diff["setups"]), ("a benchmark was redefined", diff["redefined"]), ("plan prices changed", diff["plan"]),
         ("T3 Code availability changed", diff["availability"]),
         ("policy or settings changed", diff["policy"] or diff["settings"] or diff["weights_added"] or diff["weights_removed"]),
         ("a pick changed", diff["picks"]), ("a new policy question arose", diff["questions"])) if hit]

@@ -12,6 +12,14 @@ MAX_ATTEMPTS = 3  # the first try and two retries
 TASK_WORDS = {"build": r"build", "quality": r"review|quality", "ui": r"front-?end|\bui\b", "docs": r"documentation|\bdocs\b", "research": r"research",
               "office": r"office", "finance": r"financ", "salesmkt": r"sales", "agentic": r"agentic"}
 
+_TIER = "(?:" + "|".join(LABELS[s] for s in SLOTS) + ")"
+HEADING = re.compile(rf"(?:^|[;|.,(]\s*)({_TIER}(?:\s*(?:/|,|&|\+|\band\b)\s*{_TIER})*)(?:\s+(?:picks?|tiers?))?\s*(?::|[–—-]\s|$)", re.I)
+ANNOTATION = re.compile(r"[.;,(]?\s*\b(?:near-?\s?miss(?:es)?|est(?:\.|imated)?\s+alternatives?)\s*:", re.I)
+
+
+def slots_in(heading):
+    return [s for s in SLOTS if re.search(rf"\b{LABELS[s]}\b", heading, re.I)]
+
 
 def spec():
     return read(os.path.join(ASSETS, "artifacts.json"))
@@ -81,15 +89,21 @@ class Checker:
         want = (self.routing[key][slot] or {}).get("config")
         where = f"{self.routing[key]['name']}, {LABELS[slot].lower()}"
         text = self.clean(cell)
-        found = self.configs(text)
         if not text:
             return [f"{where}: blank, should be {want or 'None'}"]
+        text, *notes = ANNOTATION.split(text)  # the guide's own "Near-miss: ..." and "Est. alternative: ..."
+        r = self.routing[key]
+        allowed = {c for near in r["near_miss"].values() for c in near} | {(r.get(f"{slot}_est_alternative") or {}).get("config")}
+        for n in notes:
+            if self.others(n) or "‡" in n or {c for c, _ in self.configs(n)} - allowed:
+                return [f"{where}: wrong near-miss or alternative: {n.strip()[:80]!r}"]
+        found = self.configs(text)
         if want is None:
-            return [] if re.match(r"none\b", text, re.I) else [f"{where}: {text[:60]!r}, should be None"]
+            return [] if re.match(r"none\b", text, re.I) and not found and not self.others(text) else [f"{where}: {text[:60]!r}, should be None"]
         if not found or found[0][0] != want:
             return [f"{where}: {found[0][0] if found else text[:60]!r}, should be {want}"]
-        if len(found) > 1 or self.others(text):
-            return [f"{where}: names another model besides {want}: {text[:80]!r}"]
+        if len(found) > 1 or self.others(text) or "‡" in text or re.search(r"\bnone\b", text, re.I):
+            return [f"{where}: should be {want} and nothing else: {text[:80]!r}"]
         score = re.search(r"(?<![$\d.-])(\d+(?:\.\d+)?)(?![\d.]* ?(?:s\b|%))", found[0][1])
         if need_score and not score:
             return [f"{where}: no score, should be {self.routing[key][slot]['score']}"]
@@ -181,28 +195,18 @@ class Checker:
             texts.append(name)
             path = above + [name]
             key = next((k for k in (self.task(t) for t in reversed(path)) if k), None)
-            found = self.configs(name)
-            tiered = False
-            for text, tiers in re.findall(r"([^()]*)\(([^()]*)\)", name):  # "Build and ship: Opus 5.6 max (Critical/Fast)"
-                named = [s for s in SLOTS if re.search(rf"\b{LABELS[s]}\b", tiers, re.I)]
-                if not key or not named:
-                    continue
-                tiered, mine = True, self.configs(text)
-                got = " or ".join(c for c, _ in mine) if mine and not self.others(text) else text.strip(" ,;")
-                if mine or self.stranger(text):
-                    errors.extend(f"{self.routing[key]['name']}, {LABELS[s].lower()}: {got}, should be {(self.routing[key][s] or {}).get('config')}"
-                               for s in named if got != (self.routing[key][s] or {}).get("config"))
-            # "Critical: ..." in the node itself, or a parent "Critical" below a task
-            own = next((s for s in SLOTS for i, t in enumerate(path[-2:]) if re.match(rf"{LABELS[s]}( pick| tier)?\b\W*(:|$)", t, re.I)
-                        and (i == len(path[-2:]) - 1 or any(self.task(p) for p in above))), None)
-            if key and own and not tiered and not found and not re.search("alternative|near|pair", " ".join(path), re.I):
-                want = (self.routing[key][own] or {}).get("config")
-                if self.stranger(name) or (want and re.search(r"\bnone\b", name, re.I)):
-                    errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {name[:60]!r}, should be {want or 'None'}")
-            if key and own and not tiered and found and not re.search("alternative|near|pair", " ".join(path), re.I):
-                want = (self.routing[key][own] or {}).get("config")
-                if [c for c, _ in found] != [want] or self.others(name):
-                    errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {name[:60]!r}, should be {want or 'None'}")
+            parts = [(s, text) for text, tiers in re.findall(r"([^()]*)\(([^()]*)\)", name)  # "Build and ship: Opus 5.6 max (Critical/Fast)"
+                     for s in SLOTS if re.search(rf"\b{LABELS[s]}\b", tiers, re.I)]
+            if not parts:  # "Critical/Fast: Opus 5.6 max; Bulk: ...", or a parent "Critical" below a task
+                heads = list(HEADING.finditer(name))
+                parts = [(s, name[h.end():n.start() if n else len(name)]) for h, n in zip(heads, heads[1:] + [None]) for s in slots_in(h[1])]
+                parent = HEADING.fullmatch(above[-1]) if above else None
+                if not heads and parent and any(self.task(p) for p in above):
+                    parts = [(s, name) for s in slots_in(parent[1])]
+            if key and not re.search("alternative|near|pair", " ".join(above), re.I) and not re.search("pair", name, re.I):
+                for s, text in parts:
+                    if self.configs(text) or self.stranger(text) or re.search(r"\bnone\b", text, re.I):
+                        errors.extend(self.pick(key, s, text, need_score=False))
             errors.extend(self.figures(name))
             for child in node.get("children", []):
                 walk(child, path)

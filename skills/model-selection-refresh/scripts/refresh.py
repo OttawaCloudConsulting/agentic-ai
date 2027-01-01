@@ -46,6 +46,11 @@ class Run:
     def save(self):
         write(self.path("state.json"), self.state)
 
+    def _reset(self, **state):
+        """Start a new state. Only the labels we made earlier carry over, so the next run knows them as ours."""
+        self.state = {**state, "made_labels": self.state.get("made_labels", [])}
+        self.save()
+
     def need(self, *stages):
         if self.state["stage"] not in stages:
             raise Stop(f"this needs a run at stage {' or '.join(stages)}, but it is at {self.state['stage']!r}")
@@ -62,8 +67,7 @@ class Run:
         if os.path.exists(staging):
             shutil.rmtree(staging)
         if not check_only:
-            self.state = {"stage": "idle"}
-            self.save()
+            self._reset(stage="idle")
         try:
             return self._analyse(staging, current, catalog, priors, force, notes, check_only)
         finally:
@@ -91,9 +95,8 @@ class Run:
         for name, value in {**results, "changelog": diff}.items():
             write(os.path.join(staging, "data", f"{name}.json"), value)
         write(os.path.join(staging, "data", "routing.txt"), analyse.routing_text(results["routing"]))
-        self.state = {"stage": "written", "date": data.meta["date"], "version": data.meta["version"], "staged": publish.digest(staging),
-                      "target": read(self.path("local.json"))["notebook"], "shown": publish.inventory(self.nlm)}
-        self.save()
+        self._reset(stage="written", date=data.meta["date"], version=data.meta["version"], staged=publish.digest(staging),
+                    target=read(self.path("local.json"))["notebook"], shown=publish.inventory(self.nlm))
         self.log(f"\nReady for approval: {staging}\nWhy: {'; '.join(diff['reasons']) or 'forced'}\n{len(diff['picks'])} picks changed. Questions for the user:")
         for q in data.meta["asked"]:
             self.log(f"- {q['text']}")
@@ -122,19 +125,23 @@ class Run:
             raise Stop("the staged files were edited after the run wrote them. Run again instead of editing them.")
         now = publish.inventory(self.nlm)
         extra, _ = publish.additions(self.nlm, self.state["shown"], self.state)
-        if extra:
+        token = self.state.setdefault("token", f"refresh-{secrets.token_hex(6)}")
+        labels = {f"{i}:{name}": name for i, name in publish.label_ids(self.nlm, token).items()}
+        new = {k: n for k, n in labels.items() if k not in self.state.get("shown_labels", []) + self.state.get("made_labels", [])}
+        if extra or new:
             self.holdings()
-            self.state["shown"] = now
+            for name in new.values():
+                self.log(f"- label: {name}")
+            self.state.update(shown=now, shown_labels=sorted(labels))
             self.save()
+            extra.update({"labels": new} if new else {})
             raise Stop("the notebook has content the user hasn't been shown: " + ", ".join(f"{len(v)} {k}" for k, v in extra.items())
                        + ". Show it to them, and approve again if they agree to delete it.")
-        labels = publish.label_ids(self.nlm)
         self.state.update(seen_labels=sorted(labels), approved=self.state["staged"], files=publish.file_hashes(staging), seen=now, backed_up=False)
-        self.state.setdefault("token", f"refresh-{secrets.token_hex(6)}")
         if self.state["stage"] != "publishing":
             self.state["stage"] = "approved"
         self.save()
-        self.log(f"Approved. Labels that will be deleted: {', '.join(sorted(labels.values())) or 'none'}.")
+        self.log("Approved.")
 
     def publish(self):
         self.need("approved", "publishing")
@@ -193,8 +200,7 @@ class Run:
             raise Stop("the notebook is already being replaced. Finish the run instead.")
         if os.path.exists(self.path("staging")):
             shutil.rmtree(self.path("staging"))
-        self.state = {"stage": "idle"}
-        self.save()
+        self._reset(stage="idle")
 
 
 def main():

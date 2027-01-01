@@ -16,6 +16,7 @@ import time
 from common import Stop, read, write
 
 CHAT_LIMIT = 100
+PROBE_LABEL = "model-selection-refresh check"
 DOC_LABEL, DATA_LABEL = "documents", "data"
 WORKERS = 4
 DOWNLOADS = {"audio": ("audio", "m4a"), "slide_deck": ("slide-deck", "pdf"), "report": ("report", "md"), "infographic": ("infographic", "png"),
@@ -97,6 +98,9 @@ class Nlm:
     def create_label(self, name):
         return self._run("label", "create", self.nb, name, "--json")["label_id"]
 
+    def rename_label(self, label, name):
+        self._run("label", "rename", self.nb, label, name, "--json")
+
     def move(self, source, label):
         self._run("label", "move", self.nb, source, label, "--json")
 
@@ -168,12 +172,17 @@ def inventory(nlm):
             "chats": sorted(f"{c['conversation_id']}:{_hash(nlm.export_chat(c))}" for c in nlm.chats())}
 
 
-def label_ids(nlm):
-    """{id: name} of every label. NotebookLM invents labels when asked to list none, so one is added first and removed again."""
-    probe = nlm.create_label("model-selection-refresh check")
-    found = {i: l["name"] for i, l in nlm.labels().items() if i != probe}
-    nlm.delete_label(probe)
-    return found
+def label_ids(nlm, token):
+    """{id: name} of every label but this run's unfinished ones. NotebookLM invents labels when asked to list none, so one is
+    added first and removed again, with any left by an interrupted attempt."""
+    probe = nlm.create_label(PROBE_LABEL)
+    try:
+        found = {i: l["name"] for i, l in nlm.labels().items()}
+    finally:
+        nlm.delete_label(probe)
+    for i in [i for i, name in found.items() if name == PROBE_LABEL and i != probe]:
+        nlm.delete_label(i)
+    return {i: name for i, name in found.items() if name != PROBE_LABEL and token not in name}
 
 
 def check_target(nlm, local, approved=None):
@@ -355,17 +364,18 @@ def _kind(title):
 
 
 def _label(state, save, nlm, log):
-    """Add our labels, then delete the approved old ones and any this run made before an interruption. Others stay."""
-    journal, made, ids = state["uploaded"], state.setdefault("made_labels", []), {}
+    """Add our labels, then delete the approved old ones and our own earlier ones. Others stay, and so do renamed ones.
+    Each starts with the run's token in its name, so one made just before an interruption is recognised."""
+    journal, made, token, ids, kept = state["uploaded"], state.setdefault("made_labels", []), state["token"], {}, []
     for name in (DOC_LABEL, DATA_LABEL):
-        ids[name] = nlm.create_label(name)
-        made.append(ids[name])
+        ids[name] = nlm.create_label(f"{name} {token}")
+        made.append(f"{ids[name]}:{name}")
         save()
-    kept = []
+        nlm.rename_label(ids[name], name)
     for i, label in nlm.labels().items():
         if i in ids.values():
             continue
-        if i in state.get("seen_labels", []) or i in made:
+        if f"{i}:{label['name']}" in state.get("seen_labels", []) + made or token in label["name"]:
             nlm.delete_label(i)
         else:
             kept.append(label["name"])

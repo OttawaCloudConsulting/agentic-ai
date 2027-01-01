@@ -128,7 +128,7 @@ class FakeNlm:
 
     def __init__(self):
         self.nb, self._title, self.ids = "dev", "Test notebook", 0
-        self._sources, self._artifacts, self._labels = {"old-1": ["old.md", "old text"], "old-2": ["data/old.json", "{}"]}, {}, {"l0": {"id": "l0", "name": "auto"}}
+        self._sources, self._artifacts, self._labels = {"old-1": ["old.md", "old text"], "old-2": ["data/old.json", "{}"]}, {}, {}
         self._artifacts["old-art"] = {"id": "old-art", "type": "report", "status": "completed"}
         self._notes, self._chats, self.changes, self.break_after = [], [{"conversation_id": "c", "turn_count": 2}], 0, None
         self.corrupt, self.bad, self.allowance = set(), set(), 90
@@ -192,6 +192,9 @@ class FakeNlm:
         i = self._id("l")
         self._labels[i] = {"id": i, "name": name}
         return i
+
+    def rename_label(self, i, name):
+        self._labels[i]["name"] = name
 
     def move(self, *_):
         self._change()
@@ -349,6 +352,11 @@ class Data_(Case):
         self.assertEqual((another["raw"], [s["config"] for s in another["setups"]]), ([], ["Haiku 4.5 default"]), "two setups aren't a score change")
         merged = against(kept + [dict(own, variantId="claude-haiku-4.5@default")])
         self.assertEqual((merged["moved"], len(merged["setups"])), ([], 1), "the effort is the same")
+        data._cache[os.path.join(folder, "benchmarks", f"{bid}.json")] = dict(bench, rows=kept + [own, dict(own, effort="none", variantId="claude-haiku-4.5@none~own-setup")])
+        both = against(kept + [dict(own, effort=e, variantId=f"claude-haiku-4.5@{e}") for e in ("default", "none")])
+        self.assertEqual((both["moved"], len(both["setups"])), ([], 2), "two setup changes aren't effort changes")
+        self.assertIn("a result now comes from a different setup", both["reasons"])
+        data = Data(folder)
         self.assertIn("| Haiku 4.5 | default | 12.3 |", docs.blocks(data, results)["setups"])
         facts = docs.facts(data, results)
         self.assertIn("12.3", facts["Haiku 4.5 default‡"])
@@ -360,11 +368,12 @@ class Data_(Case):
         bid = POLICY["same_task_benchmarks"][0]
         bench = read(os.path.join(folder, "benchmarks", f"{bid}.json"))
         row = next(r for r in bench["rows"] if r["model"] == "Opus 5.5" and r["effort"] == "max")
-        bench["rows"].insert(0, dict(row, value=99.99, variantId=row["variantId"] + "~own-setup"))
+        row["value"] = 99.001
+        bench["rows"].insert(0, dict(row, value=99.004, variantId=row["variantId"] + "~own-setup"))  # the same once rounded
         write(os.path.join(folder, "benchmarks", f"{bid}.json"), bench)
         data = Data(folder)
-        self.assertNotIn(99.99, [p["score"] for p in analyse.same_task(data)[bid]["points"]])
-        self.assertIn("max‡", docs.blocks(data, analyse.analyse(data))["profile"])
+        self.assertNotIn(99.004, [p["score"] for p in analyse.same_task(data)[bid]["points"]])
+        self.assertIn("99.0 max‡", docs.blocks(data, analyse.analyse(data))["profile"])
 
     def test_models_we_cannot_run_raise_no_cap_questions(self):
         self.staged()
@@ -433,11 +442,58 @@ class Publishing(Case):
             self.assertEqual(self.new().state["stage"], "approved", "a refusal before deletion must not wedge the run")
 
     def test_a_label_added_after_approval_stays(self):
-        self.staged().approve()
-        self.assertEqual(set(self.nlm._labels), {"l0"}, "approving leaves the notebook as it was")
-        self.nlm._labels["mine"] = {"id": "mine", "name": "personal"}
+        names = lambda: sorted(l["name"] for l in self.nlm._labels.values())
+        add = lambda name: self.nlm._labels.update({name: {"id": name, "name": name}})
+        add("old")
+        with self.assertRaisesRegex(Stop, "1 labels"):
+            self.staged().approve()
+        self.new().approve()
+        self.assertEqual(names(), ["old"], "approving leaves the notebook as it was")
+        add("mine")
+        self.nlm.move = lambda *_: (_ for _ in ()).throw(Interrupted())  # while sources are being moved to their labels
+        with self.assertRaises(Interrupted):
+            self.new().publish()
+        self.assertEqual(names(), ["data", "documents", "mine"])
+        del self.nlm.move
+        self.nlm._notes.append({"id": "n"})
+        with self.assertRaisesRegex(Stop, "1 notes, 1 labels"):
+            self.new().approve()
+        self.nlm._labels["mine"]["name"] = "renamed"
+        with self.assertRaisesRegex(Stop, "1 labels"):
+            self.new().approve()
+        self.new().approve()
+        add("later")
+        self.finish(self.new())
+        self.assertEqual(names(), ["data", "documents", "later"])
+        write(os.path.join(self.root, "state.json"), dict(self.new().state, stage="done"))
+        self.new().run(CATALOG, force=True)
+        with self.assertRaisesRegex(Stop, "1 labels"):  # "later", but not the two the last run made
+            self.new().approve()
+
+    def test_interrupted_label_creation_leaves_nothing_behind(self):
+        names = lambda: sorted(l["name"] for l in self.nlm._labels.values())
+        listing = self.nlm.labels
+        def fail():
+            raise Stop("listing failed")
+        self.nlm.labels = fail
+        with self.assertRaisesRegex(Stop, "listing failed"):
+            self.staged().approve()
+        self.assertEqual(names(), [])
+        self.nlm.labels = listing
+        self.nlm.create_label(publish.PROBE_LABEL)  # left by a killed approval
+        self.new().approve()
+        self.assertEqual(names(), [])
+        create = self.nlm.create_label
+        def killed(name):
+            create(name)
+            raise Interrupted()
+        self.nlm.create_label = killed
+        with self.assertRaises(Interrupted):
+            self.new().publish()
+        self.nlm.create_label = create
+        self.assertEqual(len(names()), 1)
         self.new().publish()
-        self.assertEqual({l["name"] for l in self.nlm.labels().values()}, {"documents", "data", "personal"})
+        self.assertEqual(names(), ["data", "documents"])
 
     def test_more_chats_than_can_be_listed_stop_the_run(self):
         nlm = publish.Nlm("dev")
@@ -744,7 +800,12 @@ class Checks(Case):
         for wrong in (f"{pick['config']} \u2212{pick['score']:.1f}", f"{pick['config']} -{pick['score']:.1f}", f"{pick['config']} 99", f"{pick['config']} 0", pick["config"]):
             self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", wrong, 1)), wrong)
         self.assertTrue(self.errors(self.good.replace(f"| {pick['config']}", f"| Opus 4.8 high or {pick['config']}", 1)))
-        for wrong in (f"{pick['config']}‡ {pick['score']:.1f}", f"{pick['config']} {pick['score']:.1f} or Opus 4.1 max", f"{pick['config']} {pick['score']:.1f} or Haiku 5.5 low"):
+        full = f"{pick['config']} {pick['score']:.1f} (${pick['cost']:.4f}, {pick['time']:.0f} s)"
+        self.checker.routing["build"]["near_miss"] = {"3": ["Haiku 5.5 low"]}
+        self.assertEqual(self.errors(self.good.replace(full, f"{full}. Near-miss: Haiku 5.5 low", 1)), [])
+        for wrong in ("Haiku 5.5 medium", "Opus 4.1 max"):
+            self.assertTrue(self.errors(self.good.replace(full, f"{full}. Near-miss: {wrong}", 1)), wrong)
+        for wrong in (f"{pick['config']}†‡ {pick['score']:.1f}", f"{pick['config']} ‡ {pick['score']:.1f}", f"None or {pick['config']} {pick['score']:.1f}", f"{pick['config']}‡ {pick['score']:.1f}", f"{pick['config']} {pick['score']:.1f} or Opus 4.1 max", f"{pick['config']} {pick['score']:.1f} or Haiku 5.5 low"):
             self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", wrong, 1)), wrong)
         self.assertTrue(self.errors(self.good + "\nPairing is mandatory for critical work, as proposed."))
 
@@ -765,6 +826,14 @@ class Checks(Case):
         self.assertEqual(len(self.checker.mindmap(path)), 1)
         write(path, {"name": f"Research: {best} or Opus 4.1 max (Critical)"})
         self.assertEqual(len(self.checker.mindmap(path)), 1)
+        usual, wrong = self.checker.routing["research"]["standard"]["config"], "Haiku 5.5 low"
+        for name, errors in ((f"Critical: {best}; Standard: {usual}", 0), (f"Critical: {best}; Standard: {wrong}", 1), (f"Critical/Standard: {wrong}", 2),
+                             (f"Critical and Standard picks: {wrong}", 2), (f"Critical: {best}‡ or {wrong}", 1), (f"Critical: {best} ‡", 1), ("Critical: None", 1),
+                             (f"Critical: None or {best}", 1), ("Critical: use when mistakes are expensive", 0)):
+            write(path, {"name": "Research and knowledge", "children": [{"name": name}]})
+            self.assertEqual(len(self.checker.mindmap(path)), errors, name)
+        write(path, {"name": "Research and knowledge", "children": [{"name": "Critical/Standard", "children": [{"name": wrong}]}]})
+        self.assertEqual(len(self.checker.mindmap(path)), 2)
         write(path, {"name": "Critical tier", "children": [{"name": "Fable max permitted for critical code review"}]})
         self.assertEqual(self.checker.mindmap(path), [])
         for wrong in ("Haiku 5.5 low", "Opus 4.1 max", "Opus max", f"Opus 4.1 max or {pick}", f"{pick} or Opus 4.1 max", f"{pick} or Haiku 5.5 low"):

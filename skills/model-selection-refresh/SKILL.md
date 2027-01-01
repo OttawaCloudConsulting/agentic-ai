@@ -37,7 +37,7 @@ Scripts do the work. You run them, pass policy questions to the user, read the s
 
 - A message starting `STOPPED:` says what failed. Nothing later has happened.
 - **Interrupted while publishing or making artifacts:** run the same command again. It continues from `R/state.json`. Until it finishes, the notebook may be incomplete.
-- **Content the user hasn't approved deleting:** it was left alone. `approve` lists it and stops once; show it to the user, then `approve` and `publish` again if they agree.
+- **Content or labels the user hasn't seen:** they were left alone. `approve` lists them and stops once; show them to the user, then `approve` and `publish` again if they agree.
 - **"Left alone because this run didn't make them":** tell the user. After an interruption it can be a duplicate artifact of ours, but nothing proves it, so never delete it without asking.
 - `status` shows the stage. `discard` drops a staged run that hasn't started publishing.
 - **The same source keeps reading back differently:** NotebookLM is reformatting it. Compare the two texts, fix `plain()` in `scripts/publish.py` or the template, and never skip the check.
