@@ -176,7 +176,6 @@ class Checker:
             texts.append(name)
             path = above + [name]
             key = next((k for k in (self.task(t) for t in reversed(path)) if k), None)
-            slot = next((s for t in reversed(path) for s in SLOTS if re.search(rf"\b{LABELS[s]}\b", t, re.I)), None)
             found = self.configs(name)
             for config, after in found:  # "Build and ship: Opus 5.6 max (Critical/Fast)"
                 tiers = re.match(r" ?\(([^)]*)\)", after)
@@ -190,12 +189,10 @@ class Checker:
                 want = (self.routing[key][own] or {}).get("config")
                 if self.stranger(name) or (want and re.search(r"\bnone\b", name, re.I)):
                     errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {name[:60]!r}, should be {want or 'None'}")
-            if key and found:
-                r = self.routing[key]
-                if slot and re.search(rf"\b{LABELS[slot]}\b", " ".join(path[-2:]), re.I) and not re.search("alternative|near|pair", " ".join(path), re.I):
-                    want = (r[slot] or {}).get("config")
-                    if found[0][0] != want:
-                        errors.append(f"{r['name']}, {LABELS[slot].lower()}: {found[0][0]}, should be {want or 'None'}")
+            if key and own and found and not re.search("alternative|near|pair", " ".join(path), re.I):
+                want = (self.routing[key][own] or {}).get("config")
+                if found[0][0] != want:
+                    errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {found[0][0]}, should be {want or 'None'}")
             errors.extend(self.figures(name))
             for child in node.get("children", []):
                 walk(child, path)
