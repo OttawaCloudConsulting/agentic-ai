@@ -1,0 +1,76 @@
+{
+ "released_after": "2026-06-30",
+ "index_settings": {
+  "excludeModels": [], "costBasis": "subscription", "planReading": "shared", "planResets": false,
+  "costSource": "t3-code", "timeSource": "t3-code"
+ },
+ "task_indices": {
+  "build":    {"id": "occ-build", "name": "Build and ship code", "strictness": 80, "weights": {"aa-frontiercode-2-0": 40, "aa-terminalbench-v4-1": 30, "vals-vibe-code-v1-1": 15, "vals-code-migration-v1.1": 15}},
+  "quality":  {"id": "occ-quality", "name": "Code quality, review, tests", "strictness": 80, "weights": {"bughunt": 35, "swe-atlas-tw-v1-1": 25, "swe-atlas-refactoring-v1-1": 25, "swe-atlas-qna-v1-1": 15}},
+  "ui":       {"id": "occ-ui", "name": "Front-end and UI", "strictness": 80, "weights": {"arena-webdev": 70, "aa-3d": 30}},
+  "docs":     {"id": "occ-docs", "name": "Documentation and writing (preference)", "strictness": 80, "weights": {"arena-text-industry-writing-and-literature-and-language": 40, "arena-text-instruction-following": 30, "arena-text-industry-software-and-it-services": 30}},
+  "research": {"id": "occ-research", "name": "Research and knowledge", "strictness": 80, "weights": {"aa-omniscience-v1-1-accuracy": 25, "aa-omniscience-v1-1-non-hallucination": 25, "aa-omniscience-v1-1-software-engineering": 20, "aa-omniscience-v1-1-business": 15, "aa-mlcr-aa": 15}},
+  "office":   {"id": "occ-office", "name": "Office deliverables", "strictness": 80, "weights": {"aa-briefcase": 60, "aa-gdp-pdf": 40}},
+  "finance":  {"id": "occ-finance", "name": "Finance and data analysis", "strictness": 80, "weights": {"vals-finance-agent-v2.1": 35, "vals-excel-modeling-v1.1": 35, "julius-deepfinance": 30}},
+  "salesmkt": {"id": "occ-salesmkt", "name": "Sales and marketing copy (preference proxy)", "strictness": 80, "weights": {"arena-text-industry-business-and-management-and-financial-operations": 60, "arena-text-creative-writing": 40}},
+  "agentic":  {"id": "occ-agentic", "name": "Agentic automation and tool use", "strictness": 80, "weights": {"aa-automationbench-aa": 40, "arena-agent": 30, "arena-agent-steerability": 15, "arena-agent-tool-hallucination": 15}}
+ },
+ "domain_indices": {
+  "dev":  {"id": "occ-dev", "name": "OCC Development", "strictness": 50, "weights": {"aa-frontiercode-2-0": 50, "aa-terminalbench-v4-1": 50}},
+  "biz":  {"id": "occ-biz", "name": "OCC Business and office", "strictness": 50, "weights": {"aa-briefcase": 40, "aa-automationbench-aa": 30, "aa-gdp-pdf": 30}},
+  "know": {"id": "occ-know", "name": "OCC Knowledge and reliability", "strictness": 50, "weights": {"aa-omniscience-v1-1-accuracy": 50, "aa-omniscience-v1-1-non-hallucination": 50}},
+  "occ":  {"id": "occ-blend", "name": "OCC Blend (dev 50 / biz 30 / know 20)", "strictness": 50, "weights": {"aa-frontiercode-2-0": 25, "aa-terminalbench-v4-1": 25, "aa-briefcase": 12, "aa-automationbench-aa": 9, "aa-gdp-pdf": 9, "aa-omniscience-v1-1-accuracy": 10, "aa-omniscience-v1-1-non-hallucination": 10}}
+ },
+ "tolerance": {"standard": 3, "routine": 5, "near_miss": 0.5},
+ "min_direct": 0.5,
+ "capped": {"Fable": ["5.2"], "Astra": ["6.2"], "Sol": ["6.2"], "Neon": ["4"]},
+ "uncapped": ["Opus", "Sonnet", "Haiku"],
+ "above_cap": ["xhigh", "max", "ultra", "persistent"],
+ "known_efforts": ["default", "none", "low", "medium", "high", "xhigh", "max", "ultra"],
+ "critical_exceptions": [{"index": "quality", "family": "Fable", "effort": "max"}],
+ "bulk_family": "Haiku",
+ "bulk_overrides": {"research": {"family": "Neon", "effort": "low"}, "agentic": {"family": "Neon", "effort": "low"}},
+ "thin_users": 30,
+ "ask": {"cap_gain": 5, "cheap_tier_margin": 5, "new_benchmark_share": 0.8},
+ "settled_questions": [],
+ "same_task_benchmarks": ["aa-frontiercode-2-0", "aa-terminalbench-v4-1", "aa-briefcase", "aa-gdp-pdf", "aa-automationbench-aa", "vals-vibe-code-v1-1", "vals-finance-agent-v2.1", "vals-excel-modeling-v1.1"],
+ "judgement_picks": [
+  {"task": "Architecture and system design", "picks": [["Fable", "high"], ["Opus", "max"]], "basis": "No benchmark. Use the first for critical work"},
+  {"task": "Web research (live browsing)", "picks": [["Neon", "high"]], "basis": "Not measured"},
+  {"task": "Subagent grunt work", "picks": [["Haiku", "high"]], "basis": "No benchmark"}
+ ],
+ "extra_benchmarks": ["aa-artificial-analysis-long-context-reasoning"],
+ "skills": [
+  ["Writing preference (Arena)", "arena-text-industry-writing-and-literature-and-language", "write"],
+  ["Instruction following (Arena)", "arena-text-instruction-following", "write"],
+  ["Recall accuracy", "aa-omniscience-v1-1-accuracy", "know"],
+  ["Non-hallucination", "aa-omniscience-v1-1-non-hallucination", "check"],
+  ["Software-eng. knowledge", "aa-omniscience-v1-1-software-engineering", "know"],
+  ["Long context (MLCR)", "aa-mlcr-aa", "read"],
+  ["FrontierCode (build)", "aa-frontiercode-2-0", "build"],
+  ["Terminal-Bench (build)", "aa-terminalbench-v4-1", "build"],
+  ["Bug Hunt (review)", "bughunt", "review"],
+  ["Test writing", "swe-atlas-tw-v1-1", "review"],
+  ["Refactoring", "swe-atlas-refactoring-v1-1", "build"],
+  ["Codebase QnA", "swe-atlas-qna-v1-1", "read"],
+  ["Office files (Briefcase)", "aa-briefcase", "office"],
+  ["PDF Q&A (GDP.pdf)", "aa-gdp-pdf", "check"],
+  ["Excel modelling", "vals-excel-modeling-v1.1", "finance"],
+  ["Finance Agent", "vals-finance-agent-v2.1", "finance"],
+  ["Automation", "aa-automationbench-aa", "agent"],
+  ["Agent steerability", "arena-agent-steerability", "agent"],
+  ["Tool-hallucination avoidance", "arena-agent-tool-hallucination", "agent"],
+  ["Web front-end (Arena)", "arena-webdev", "ui"]
+ ],
+ "pairings": [
+  {"task": "User documentation, technical writing", "pattern": "Write, then fact-check", "index": "docs", "tiers": ["standard"], "skill": "Non-hallucination", "partners": 1, "why": "Checks claims, names, commands and versions against sources"},
+  {"task": "Docs from long sources", "pattern": "Read, then write", "index": "docs", "tiers": ["standard"], "skill": "Long context (MLCR)", "partners": 1, "partner_first": true, "same_lab_ok": true, "why": "The partner extracts a brief from the long source before the writer starts. Rests on one benchmark"},
+  {"task": "Sales and marketing copy", "pattern": "Write, then claim-check", "index": "salesmkt", "tiers": ["standard"], "skill": "Non-hallucination", "partners": 1, "why": "Checks product claims, figures and competitor statements"},
+  {"task": "Research and knowledge", "pattern": "Draft, add breadth, verify", "index": "research", "tiers": ["critical", "standard"], "skill": "Recall accuracy", "partners": 1, "why": "The partner adds what the drafter doesn't recall, and the drafter then checks the additions. Use only when closed-book breadth matters"},
+  {"task": "Build and ship code", "pattern": "Build, then hunt bugs", "index": "build", "tiers": ["critical", "standard"], "skill": "Bug Hunt (review)", "partners": 2, "why": "A second lab looks for bugs the builder missed. Two candidates are shown because the stronger one can cost much more"},
+  {"task": "Build and ship code (tests)", "pattern": "Build, then write tests", "index": "build", "tiers": ["critical", "standard"], "skill": "Test writing", "partners": 1, "same_lab_ok": true, "why": "Independent tests. Treat overlapping intervals as a tie"},
+  {"task": "Office deliverables", "pattern": "Produce, then check against sources", "index": "office", "tiers": ["critical", "standard"], "skill": "PDF Q&A (GDP.pdf)", "partners": 1, "why": "Checks the output against the source files"},
+  {"task": "Finance and data analysis", "pattern": "Model, then check figures", "index": "finance", "tiers": ["critical", "standard"], "skill": "Non-hallucination", "partners": 1, "why": "Checks figures. It doesn't rebuild the model"},
+  {"task": "Bulk work without tools", "pattern": "Execute, then spot-check", "index": "docs", "tiers": ["bulk"], "skill": "Non-hallucination", "partners": 1, "why": "Checks a sample. For bulk work that uses tools, use the agentic bulk pick instead"}
+ ]
+}

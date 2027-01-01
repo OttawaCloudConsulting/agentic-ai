@@ -1,0 +1,44 @@
+{
+ "preamble": "Audience: reviewers new to this work. routing-guide.md holds the current picks. pairing-guide.md is only a proposal that nobody has adopted or tried, so never call pairing required. Always name a model with its version and its reasoning effort, for example 'Opus 5.6 max' or 'Gemini 4 Neon high', never 'Opus max' or 'Neon'. Copy every score, cost and time exactly from the documents. Where the guide says None, write None.",
+ "artifacts": [
+  {
+   "key": "audio-deep-dive", "title": "Deep dive: choosing models by task", "kind": "audio", "check": "playable",
+   "args": ["--format", "deep_dive", "--length", "long"], "sources": "documents",
+   "focus": "Explain how OCC chooses which AI model and effort to use for each task type from Priors benchmark data: the models compared and why Luna, Terra, Carbon and Hydrogen were dropped; the subscription and T3 Code cost basis; the effort caps; the direct-coverage rule; the four stakes tiers plus fast and bulk; the current picks by task type; which newest versions can't be ranked yet and why; the proposed pairing guide; the limits and open decisions."
+  },
+  {
+   "key": "audio-critique", "title": "Critique: weak points of the guide", "kind": "audio", "check": "playable",
+   "args": ["--format", "critique", "--length", "default"], "sources": "documents",
+   "focus": "Act as sceptical reviewers of the current guide. Probe its weak points: one cost and time figure per configuration used for every task type; picks marked est. that rest on under 100% direct coverage; thin data behind the UI, review and finance picks; tolerances that are an OCC convention and not a statistical test; Sol kept on user experience and not benchmark data; pairings that have not been tried. For each, say what evidence would settle it."
+  },
+  {
+   "key": "slides-review", "title": "Review deck: method, picks and limits", "kind": "slides", "check": "read",
+   "args": ["--format", "detailed_deck", "--length", "default"], "sources": "documents",
+   "focus": "A review deck: problem and scope; the models compared and those dropped; method (cost basis, effort caps, direct coverage, stakes tiers, fallback and other-plan rules); the picks for all nine task types with index scores, as plain tables with every cell filled; whether each new version is better than the last; newest versions that can't be ranked yet; the proposed pairings; limits; open decisions."
+  },
+  {
+   "key": "slides-briefing", "title": "Decision briefing for team leads", "kind": "slides", "check": "read",
+   "args": ["--format", "presenter_slides", "--length", "short"], "sources": ["routing-guide.md", "pairing-guide.md", "README.md"],
+   "focus": "Decision briefing for team leads: which model and effort to use for each of the nine task types at the standard tier, when to move up to critical, the cheap bulk option, the other-plan pick when a subscription hits its limit, and the decisions still open. Show picks as plain tables with every cell filled."
+  },
+  {
+   "key": "report-brief", "title": "Reviewer's brief", "kind": "report", "check": "report",
+   "args": ["--format", "Create Your Own"], "sources": ["routing-guide.md", "pairing-guide.md", "README.md", "PROCESS.md"],
+   "focus": "Write a reviewer's brief with these sections: 1) a one-paragraph summary; 2) the current picks as one Markdown table with a row for each of the nine task types and the columns Task type, Critical, Standard, Routine, Fast, Fallback, Other plan, Bulk, each cell giving the full configuration name and index score, marking est. picks; 3) the rules that produce the table; 4) a checklist of specific figures a reviewer should re-check in Priors, each with the expected value and the file that states it; 5) limits; 6) open decisions. Take picks only from routing-guide.md."
+  },
+  {
+   "key": "infographic-routing", "title": "Routing map", "kind": "infographic", "check": "read",
+   "args": ["--orientation", "landscape", "--detail", "detailed"], "sources": ["routing-guide.md", "pairing-guide.md"],
+   "focus": "Routing map: for each of the nine task types show the standard pick, the critical pick and the bulk pick, each with version and effort. Add side notes on the effort caps and on the 50% direct-coverage rule."
+  },
+  {
+   "key": "mind-map", "title": "Model selection: method, decisions, routing", "kind": "mindmap", "check": "mindmap",
+   "args": [], "sources": "documents", "focus": null
+  },
+  {
+   "key": "data-table-routing", "title": "Routing table", "kind": "data-table", "check": "table",
+   "args": [], "sources": ["routing-guide.md"],
+   "focus": "From routing-guide.md section 2 only, build the routing table with one row per task type and tier: nine task types times seven tiers (Critical, Standard, Routine, Fast, Fallback, Other plan, Bulk), 63 rows. Columns in this order: Task type, Tier, Model, Effort, Index score, Cost per turn, Time per turn, Direct coverage, Est., Notes. Model is the full name with version and without the effort. Where the guide says None, write None in the Model column and leave the figures empty. Otherwise fill every figure, and use 100% direct coverage where the guide doesn't mark the pick est."
+  }
+ ]
+}
