@@ -818,14 +818,18 @@ class Checks(Case):
         self.assertTrue(self.errors(self.good.replace(f"| {pick['config']}", f"| Opus 4.8 high or {pick['config']}", 1)))
         build, usual = self.checker.routing["build"], self.checker.routing["build"]["standard"]["config"]
         build["near_miss"], build["fallback_est_alternative"] = {"3": ["Haiku 5.5 low"], "5": ["Haiku 5.5 max"]}, {"config": "Opus 5.5 low", "score": 61.2, "direct": 0.35}
+        self.checker.scores["build"].update({"Opus 5.5 low": 61.2, "Haiku 5.5 low": 44.4})
+        self.checker.shares["build"].update({"Opus 5.5 low": 0.35, "Haiku 5.5 low": 0.7})
         alternative = lambda text: self.checker.pick("build", "fallback", f"{build['fallback']['config']}. Est. alternative: {text}", need_score=False)
         near = lambda slot, text: self.checker.pick("build", slot, f"{build[slot]['config']}. Near-miss: {text}", need_score=False)
         self.assertEqual(near("standard", "Haiku 5.5 low") + near("routine", "Haiku 5.5 max") + alternative("Opus 5.5 low 61.2 (35% direct)"), [])
-        for slot, wrong in (("standard", "Haiku 5.5 max"), ("standard", "Opus 4.1 max"), ("critical", "Haiku 5.5 low"), ("fallback", "Opus 5.5 low"), ("standard", "Haiku 5.5 low or max")):
+        self.assertEqual(near("standard", "Haiku 5.5 low 44.4 (70% direct)") + alternative("Opus 5.5 low, low direct coverage (35%)"), [])
+        for slot, wrong in (("standard", "Haiku 5.5 max"), ("standard", "Opus 4.1 max"), ("critical", "Haiku 5.5 low"), ("fallback", "Opus 5.5 low"), ("standard", "Haiku 5.5 low or max"),
+                            ("standard", "Haiku 5.5 low 73.2"), ("standard", "Haiku 5.5 low (85% direct)")):
             self.assertTrue(near(slot, wrong), wrong)
         for wrong in ("Haiku 5.5 low", "Opus 5.5 low 68.6 (35% direct)", "Opus 5.5 low 61.2 (100% direct)"):
             self.assertTrue(alternative(wrong), wrong)
-        for more in ("/high", " or max", ", high", " to max"):
+        for more in ("/high", " or max", ", high", " to max", "/default", " (or high)"):
             self.assertTrue(self.checker.pick("build", "standard", usual + more, need_score=False), more)
         self.assertEqual(self.checker.pick("build", "standard", f"{usual} - high-stakes work goes elsewhere", need_score=False), [])
         for wrong in (f"{pick['config']}†‡ {pick['score']:.1f}", f"{pick['config']} ‡ {pick['score']:.1f}", f"None or {pick['config']} {pick['score']:.1f}", f"{pick['config']}‡ {pick['score']:.1f}", f"{pick['config']} {pick['score']:.1f} or Opus 4.1 max", f"{pick['config']} {pick['score']:.1f} or Haiku 5.5 low"):
@@ -888,6 +892,7 @@ class Checks(Case):
         self.assertTrue(check(lambda r: r[:4] + [f"-{r[4]}"] + r[5:] if r[2] != "None" else r))
         self.assertTrue(check(lambda r: r[:7] + ["1%"] if r[2] != "None" else r))
         self.assertTrue(check(lambda r: r + ["", "Est. alternative: Opus 5.5 max 99.9 (100% direct)"]))
+        self.assertTrue(check(lambda r: r[:2] + [f"{r[2]} {r[3]}", "ultra"] + r[4:] if r[2] != "None" else r), "the Effort column disagrees with the model cell")
         self.assertTrue(check(lambda r: r + ["", "Opus 4.1 max is better"]))
         self.assertEqual(check(lambda r: r + ["", "Thin cost data; Override"]), [])
         self.checker.routing["build"]["other_plan"] = None

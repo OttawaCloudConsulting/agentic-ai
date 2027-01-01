@@ -15,7 +15,7 @@ TASK_WORDS = {"build": r"build", "quality": r"review|quality", "ui": r"front-?en
 _TIER = "(?:" + "|".join(LABELS[s] for s in SLOTS) + ")"
 HEADING = re.compile(rf"(?:^|[;|.,(]\s*)({_TIER}(?:\s*(?:/|,|&|\+|\band\b)\s*{_TIER})*)(?:\s+(?:picks?|tiers?))?\s*(?::|[–—-]\s|$)", re.I)
 ANNOTATION = re.compile(r"[.;,(]?\s*\b(near-?\s?miss(?:es)?|est(?:\.|imated)?\s+alternatives?)\s*:", re.I)
-MORE_EFFORTS = re.compile(r"[\s*]*(?:/|,|&|\+|[–—-]|\b(?:or|and|to)\b)\s*(?:none|minimal|low|medium|high|xhigh|max|ultra|persistent)\b(?!-)", re.I)  # "medium/high"
+MORE_EFFORTS = re.compile(r"[\s*]*\(?\s*(?:/|,|&|\+|[–—-]|\b(?:or|and|to)\b)\s*(?:none|default|minimal|low|medium|high|xhigh|max|ultra|persistent)\b(?!-|\s+[a-z]{3})", re.I)  # "medium/high"
 
 
 def slots_in(heading):
@@ -33,6 +33,8 @@ class Checker:
         data = Data(os.path.join(folder, "data"))
         res = {n: read(os.path.join(folder, "data", f"{n}.json")) for n in ("routing", "coverage")}
         self.routing, self.facts, self.tolerance = res["routing"], facts(data, res), data.policy["tolerance"]
+        self.scores = {k: {f"{r['model']} {r['effort']}": r["score"] for r in data.load("index", f"{k}-scores.json")["rows"]} for k in self.routing}
+        self.shares = res["coverage"]["indices"]
         self.costs, self.times = ({l: p["x"] for l, p in data.points("dev", a).items()} for a in ("cost", "time"))
         self.names = {}
         for label in self.facts:
@@ -96,9 +98,9 @@ class Checker:
                 right = {c for c, _ in named} <= set(r["near_miss"].get(str(self.tolerance.get(slot, "")), []))
             else:
                 right = not named or bool(alternative) and [c for c, _ in named] == [alternative["config"]]
-                if named and right:
-                    share, score = re.search(r"(\d+(?:\.\d+)?) ?%", named[0][1]), re.search(r"(?<![$\d.-])(\d+(?:\.\d+)?)(?![\d.]* ?(?:s\b|%))", named[0][1])
-                    right = (not share or self.close(share[1], alternative["direct"] * 100)) and (not score or self.close(score[1], alternative["score"]))
+            for c, after in named:
+                share, score = re.search(r"(\d+(?:\.\d+)?) ?%", after), re.search(r"(?<![$\d.-])(\d+(?:\.\d+)?)(?![\d.]* ?(?:s\b|%))", after)
+                right = right and (not share or self.close(share[1], self.shares[key].get(c, 0) * 100)) and (not score or self.close(score[1], self.scores[key].get(c)))
             if not right or self.others(note) or "‡" in note or any(MORE_EFFORTS.match(after) for _, after in named):
                 return body, [f"{where}: wrong {kind.lower()}: {note.strip()[:80]!r}"]
         return body, []
@@ -186,6 +188,8 @@ class Checker:
             model, effort = get("model"), get("effort")
             wrong = self.pick(key, slot, model if model.lower().endswith(" " + effort.lower()) or not want else f"{model} {effort}", need_score=False)
             errors += wrong
+            if want and not wrong and effort.lower() != want["config"].rsplit(" ", 1)[1].lower():
+                errors.append(f"{where}: effort {effort!r}, should be {want['config'].rsplit(' ', 1)[1]}")
             body, bad = self.annotations(key, slot, get("notes"))
             errors += bad
             if {c for c, _ in self.configs(body)} - {(want or {}).get("config")} or self.others(body):
