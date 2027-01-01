@@ -106,11 +106,13 @@ class Run:
         lost = [a["type"] for a in self.nlm.artifacts() if a["type"] not in publish.DOWNLOADS or a["status"] != "completed"]
         if lost:
             self.log(f"These artifacts can't be copied first: {lost}")
-        self.log(f"The notebook holds {len(notes)} notes and {len(chats)} used chats. Publishing deletes them and keeps a copy until the run is done.")
+        self.log(f"The notebook holds {len(notes)} notes and {len(chats)} used chats. Publishing deletes them, and every source, artifact and label. "
+                 "Notes, chats and artifacts are copied first, and the copy is kept until the run is done.")
         for n in notes:
             self.log(f"- note: {n.get('title') or n['id']}")
         for c in chats:
-            self.log(f"- chat, {c['turn_count']} turns: {c.get('preview', '')[:100]}")
+            self.log(f"- chat, {c['turn_count']} turns: {c.get('preview', '')[:100]}"
+                     + (". It may be longer: only the latest 20 turns can be read and copied, so older ones would be lost" if c["turn_count"] >= 20 else ""))
 
     def approve(self):
         self.need("written", "approved", "publishing")

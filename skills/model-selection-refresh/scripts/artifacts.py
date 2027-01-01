@@ -184,7 +184,8 @@ class Checker:
                 if not key or not named:
                     continue
                 tiered, mine = True, self.configs(text)
-                got = mine[-1][0] if mine else text.strip(" ,;")
+                start = self.pattern.search(self.clean(text).lower())
+                got = " or ".join(c for c, _ in mine) if mine and not self.stranger(self.clean(text)[:start.start()]) else text.strip(" ,;")
                 if mine or self.stranger(text):
                     errors.extend(f"{self.routing[key]['name']}, {LABELS[s].lower()}: {got}, should be {(self.routing[key][s] or {}).get('config')}"
                                for s in named if got != (self.routing[key][s] or {}).get("config"))

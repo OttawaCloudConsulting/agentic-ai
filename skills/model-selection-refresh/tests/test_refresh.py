@@ -689,6 +689,8 @@ class Checks(Case):
         best = self.checker.routing["research"]["critical"]["config"]
         write(path, {"name": f"Research: Opus 4.1 max (Standard), {best} (Critical)"})
         self.assertEqual(len(self.checker.mindmap(path)), 1)
+        write(path, {"name": f"Research: Opus 4.1 max or {best} (Critical)"})
+        self.assertEqual(len(self.checker.mindmap(path)), 1)
         write(path, {"name": "Critical tier", "children": [{"name": "Fable max permitted for critical code review"}]})
         self.assertEqual(self.checker.mindmap(path), [])
         for wrong in ("Haiku 5.5 low", "Opus 4.1 max", "Opus max", f"Opus 4.1 max or {pick}"):
