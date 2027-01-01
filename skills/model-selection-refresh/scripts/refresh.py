@@ -126,6 +126,7 @@ class Run:
         now = publish.inventory(self.nlm)
         extra, _ = publish.additions(self.nlm, self.state["shown"], self.state)
         token = self.state.setdefault("token", f"refresh-{secrets.token_hex(6)}")
+        self.save()  # the token must survive an interruption, or a label carrying it isn't recognised as ours
         labels = {f"{i}:{name}": name for i, name in publish.label_ids(self.nlm, token).items()}
         new = {k: n for k, n in labels.items() if k not in self.state.get("shown_labels", []) + self.state.get("made_labels", [])}
         if extra or new:

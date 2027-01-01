@@ -356,6 +356,10 @@ class Data_(Case):
         both = against(kept + [dict(own, effort=e, variantId=f"claude-haiku-4.5@{e}") for e in ("default", "none")])
         self.assertEqual((both["moved"], len(both["setups"])), ([], 2), "two setup changes aren't effort changes")
         self.assertIn("a result now comes from a different setup", both["reasons"])
+        high = lambda e: dict(own, effort=e, variantId=f"claude-haiku-4.5@{e}~own-setup")
+        data._cache[os.path.join(folder, "benchmarks", f"{bid}.json")] = dict(bench, rows=kept + [high("high"), high("low")])
+        self.assertEqual(against(kept + [high("default"), high("none")])["moved"], [], "nothing says which effort became which")
+        self.assertEqual(len(against(kept + [high("default"), high("low")])["moved"]), 1)
         data = Data(folder)
         self.assertIn("| Haiku 4.5 | default | 12.3 |", docs.blocks(data, results)["setups"])
         facts = docs.facts(data, results)
@@ -480,7 +484,14 @@ class Publishing(Case):
             self.staged().approve()
         self.assertEqual(names(), [])
         self.nlm.labels = listing
-        self.nlm.create_label(publish.PROBE_LABEL)  # left by a killed approval
+        token = self.new().state["token"]
+        self.nlm.create_label(f"{publish.PROBE_LABEL} {token}")  # left by a killed approval
+        theirs = [self.nlm.create_label(publish.PROBE_LABEL), self.nlm.create_label(f"Keep {token} archive")]
+        with self.assertRaisesRegex(Stop, "2 labels"):
+            self.new().approve()
+        self.assertEqual(set(self.nlm._labels), set(theirs), "names that only resemble ours are someone else's")
+        for i in theirs:
+            self.nlm.delete_label(i)
         self.new().approve()
         self.assertEqual(names(), [])
         create = self.nlm.create_label
@@ -492,8 +503,13 @@ class Publishing(Case):
             self.new().publish()
         self.nlm.create_label = create
         self.assertEqual(len(names()), 1)
+        next(iter(self.nlm._labels.values()))["name"] += " - Keep"
+        self.nlm.create_label = killed
+        with self.assertRaises(Interrupted):
+            self.new().publish()
+        self.nlm.create_label = create
         self.new().publish()
-        self.assertEqual(names(), ["data", "documents"])
+        self.assertEqual(names(), ["data", "documents", f"documents {token} - Keep"])
 
     def test_more_chats_than_can_be_listed_stop_the_run(self):
         nlm = publish.Nlm("dev")
@@ -800,13 +816,24 @@ class Checks(Case):
         for wrong in (f"{pick['config']} \u2212{pick['score']:.1f}", f"{pick['config']} -{pick['score']:.1f}", f"{pick['config']} 99", f"{pick['config']} 0", pick["config"]):
             self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", wrong, 1)), wrong)
         self.assertTrue(self.errors(self.good.replace(f"| {pick['config']}", f"| Opus 4.8 high or {pick['config']}", 1)))
-        full = f"{pick['config']} {pick['score']:.1f} (${pick['cost']:.4f}, {pick['time']:.0f} s)"
-        self.checker.routing["build"]["near_miss"] = {"3": ["Haiku 5.5 low"]}
-        self.assertEqual(self.errors(self.good.replace(full, f"{full}. Near-miss: Haiku 5.5 low", 1)), [])
-        for wrong in ("Haiku 5.5 medium", "Opus 4.1 max"):
-            self.assertTrue(self.errors(self.good.replace(full, f"{full}. Near-miss: {wrong}", 1)), wrong)
+        build, usual = self.checker.routing["build"], self.checker.routing["build"]["standard"]["config"]
+        build["near_miss"], build["fallback_est_alternative"] = {"3": ["Haiku 5.5 low"], "5": ["Haiku 5.5 max"]}, {"config": "Opus 5.5 low", "score": 61.2, "direct": 0.35}
+        alternative = lambda text: self.checker.pick("build", "fallback", f"{build['fallback']['config']}. Est. alternative: {text}", need_score=False)
+        near = lambda slot, text: self.checker.pick("build", slot, f"{build[slot]['config']}. Near-miss: {text}", need_score=False)
+        self.assertEqual(near("standard", "Haiku 5.5 low") + near("routine", "Haiku 5.5 max") + alternative("Opus 5.5 low 61.2 (35% direct)"), [])
+        for slot, wrong in (("standard", "Haiku 5.5 max"), ("standard", "Opus 4.1 max"), ("critical", "Haiku 5.5 low"), ("fallback", "Opus 5.5 low"), ("standard", "Haiku 5.5 low or max")):
+            self.assertTrue(near(slot, wrong), wrong)
+        for wrong in ("Haiku 5.5 low", "Opus 5.5 low 68.6 (35% direct)", "Opus 5.5 low 61.2 (100% direct)"):
+            self.assertTrue(alternative(wrong), wrong)
+        for more in ("/high", " or max", ", high", " to max"):
+            self.assertTrue(self.checker.pick("build", "standard", usual + more, need_score=False), more)
+        self.assertEqual(self.checker.pick("build", "standard", f"{usual} - high-stakes work goes elsewhere", need_score=False), [])
         for wrong in (f"{pick['config']}†‡ {pick['score']:.1f}", f"{pick['config']} ‡ {pick['score']:.1f}", f"None or {pick['config']} {pick['score']:.1f}", f"{pick['config']}‡ {pick['score']:.1f}", f"{pick['config']} {pick['score']:.1f} or Opus 4.1 max", f"{pick['config']} {pick['score']:.1f} or Haiku 5.5 low"):
             self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", wrong, 1)), wrong)
+        self.checker.names["haiku 5.5 none"], build["bulk"] = "Haiku 5.5 none", {"config": "Haiku 5.5 none", "score": 40.0}
+        self.checker.pattern = artifacts.re.compile("haiku 5.5 none|" + self.checker.pattern.pattern)
+        self.assertEqual(self.checker.pick("build", "bulk", "Haiku 5.5 none 40.0"), [], "none is also an effort")
+        self.assertTrue(self.checker.pick("build", "bulk", "None or Haiku 5.5 none 40.0"))
         self.assertTrue(self.errors(self.good + "\nPairing is mandatory for critical work, as proposed."))
 
     def test_mind_map(self):
@@ -860,6 +887,12 @@ class Checks(Case):
         self.assertTrue(check(lambda r: r[:5] + [0] + r[6:] if r[2] != "None" else r))
         self.assertTrue(check(lambda r: r[:4] + [f"-{r[4]}"] + r[5:] if r[2] != "None" else r))
         self.assertTrue(check(lambda r: r[:7] + ["1%"] if r[2] != "None" else r))
+        self.assertTrue(check(lambda r: r + ["", "Est. alternative: Opus 5.5 max 99.9 (100% direct)"]))
+        self.assertTrue(check(lambda r: r + ["", "Opus 4.1 max is better"]))
+        self.assertEqual(check(lambda r: r + ["", "Thin cost data; Override"]), [])
+        self.checker.routing["build"]["other_plan"] = None
+        self.assertEqual(check(), [])
+        self.assertTrue(check(lambda r: r[:3] + ["high", 64.2, 0.02, 300, "70%"] if r[2] == "None" else r))
 
 
 if __name__ == "__main__":

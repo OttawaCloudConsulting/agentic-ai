@@ -101,8 +101,14 @@ def compare(old, new, old_results, new_results):
     diff["setups"] += [{"benchmark": b, "config": l.rstrip("‡"), "before": kind(l), "after": kind(g)} for b, l, g in same]
     settled = {(b, x) for b, l, g in same for x in (l, g)}  # these only changed setup, so they say nothing about effort
     split = lambda label: label.rsplit(" ", 1)
-    diff["moved"] = [{"benchmark": b, "model": split(l)[0], "before": split(l)[1], "after": split(g)[1]} for b, l in lost for c, g in gained
-                     if b == c and split(l)[0] == split(g)[0] and not {(b, l), (b, g)} & settled]
+    diff["moved"], ends = [], {}
+    for side, labels in (("before", lost), ("after", gained)):
+        for b, l in labels:
+            if (b, l) not in settled:
+                ends.setdefault((b, split(l)[0]), {"before": [], "after": []})[side].append(split(l)[1])
+    for (b, m), e in ends.items():
+        if len(e["before"]) == len(e["after"]) == 1:  # with more, nothing says which became which: they stay listed as gained and lost
+            diff["moved"].append({"benchmark": b, "model": m, "before": e["before"][0], "after": e["after"][0]})
     fo, fn = plan_factor(old), plan_factor(new)
     diff["plan"] = [{"model": m, "before": fo[m], "after": fn[m]} for m in fn if m in fo and abs(fn[m] / fo[m] - 1) > 0.05]
     co, cn, to, tn = (direct_values(old, "t3-cost-per-turn"), direct_values(new, "t3-cost-per-turn"),

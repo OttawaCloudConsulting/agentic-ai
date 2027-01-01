@@ -14,7 +14,8 @@ TASK_WORDS = {"build": r"build", "quality": r"review|quality", "ui": r"front-?en
 
 _TIER = "(?:" + "|".join(LABELS[s] for s in SLOTS) + ")"
 HEADING = re.compile(rf"(?:^|[;|.,(]\s*)({_TIER}(?:\s*(?:/|,|&|\+|\band\b)\s*{_TIER})*)(?:\s+(?:picks?|tiers?))?\s*(?::|[–—-]\s|$)", re.I)
-ANNOTATION = re.compile(r"[.;,(]?\s*\b(?:near-?\s?miss(?:es)?|est(?:\.|imated)?\s+alternatives?)\s*:", re.I)
+ANNOTATION = re.compile(r"[.;,(]?\s*\b(near-?\s?miss(?:es)?|est(?:\.|imated)?\s+alternatives?)\s*:", re.I)
+MORE_EFFORTS = re.compile(r"[\s*]*(?:/|,|&|\+|[–—-]|\b(?:or|and|to)\b)\s*(?:none|minimal|low|medium|high|xhigh|max|ultra|persistent)\b(?!-)", re.I)  # "medium/high"
 
 
 def slots_in(heading):
@@ -31,7 +32,7 @@ class Checker:
     def __init__(self, folder):
         data = Data(os.path.join(folder, "data"))
         res = {n: read(os.path.join(folder, "data", f"{n}.json")) for n in ("routing", "coverage")}
-        self.routing, self.facts = res["routing"], facts(data, res)
+        self.routing, self.facts, self.tolerance = res["routing"], facts(data, res), data.policy["tolerance"]
         self.costs, self.times = ({l: p["x"] for l, p in data.points("dev", a).items()} for a in ("cost", "time"))
         self.names = {}
         for label in self.facts:
@@ -85,24 +86,39 @@ class Checker:
                     errors.append(f"{label}: score {m} is not one of its figures")
         return errors
 
+    def annotations(self, key, slot, text):
+        """(text before the guide's "Near-miss: ..." and "Est. alternative: ...", errors in those)."""
+        r, where = self.routing[key], f"{self.routing[key]['name']}, {LABELS[slot].lower()}"
+        body, *rest = ANNOTATION.split(self.clean(text))
+        for kind, note in zip(rest[::2], rest[1::2]):
+            named, alternative = self.configs(note), r.get(f"{slot}_est_alternative")
+            if kind.lower().startswith("near"):
+                right = {c for c, _ in named} <= set(r["near_miss"].get(str(self.tolerance.get(slot, "")), []))
+            else:
+                right = not named or bool(alternative) and [c for c, _ in named] == [alternative["config"]]
+                if named and right:
+                    share, score = re.search(r"(\d+(?:\.\d+)?) ?%", named[0][1]), re.search(r"(?<![$\d.-])(\d+(?:\.\d+)?)(?![\d.]* ?(?:s\b|%))", named[0][1])
+                    right = (not share or self.close(share[1], alternative["direct"] * 100)) and (not score or self.close(score[1], alternative["score"]))
+            if not right or self.others(note) or "‡" in note or any(MORE_EFFORTS.match(after) for _, after in named):
+                return body, [f"{where}: wrong {kind.lower()}: {note.strip()[:80]!r}"]
+        return body, []
+
     def pick(self, key, slot, cell, need_score=True):
         want = (self.routing[key][slot] or {}).get("config")
         where = f"{self.routing[key]['name']}, {LABELS[slot].lower()}"
         text = self.clean(cell)
         if not text:
             return [f"{where}: blank, should be {want or 'None'}"]
-        text, *notes = ANNOTATION.split(text)  # the guide's own "Near-miss: ..." and "Est. alternative: ..."
-        r = self.routing[key]
-        allowed = {c for near in r["near_miss"].values() for c in near} | {(r.get(f"{slot}_est_alternative") or {}).get("config")}
-        for n in notes:
-            if self.others(n) or "‡" in n or {c for c, _ in self.configs(n)} - allowed:
-                return [f"{where}: wrong near-miss or alternative: {n.strip()[:80]!r}"]
+        text, wrong = self.annotations(key, slot, text)
+        if wrong:
+            return wrong
         found = self.configs(text)
         if want is None:
             return [] if re.match(r"none\b", text, re.I) and not found and not self.others(text) else [f"{where}: {text[:60]!r}, should be None"]
         if not found or found[0][0] != want:
             return [f"{where}: {found[0][0] if found else text[:60]!r}, should be {want}"]
-        if len(found) > 1 or self.others(text) or "‡" in text or re.search(r"\bnone\b", text, re.I):
+        rest = self.pattern.sub(" ", text.lower())  # an effort can be called "none" too
+        if len(found) > 1 or self.others(text) or "‡" in text or re.search(r"\bnone\b", rest) or MORE_EFFORTS.match(found[0][1]):
             return [f"{where}: should be {want} and nothing else: {text[:80]!r}"]
         score = re.search(r"(?<![$\d.-])(\d+(?:\.\d+)?)(?![\d.]* ?(?:s\b|%))", found[0][1])
         if need_score and not score:
@@ -156,6 +172,7 @@ class Checker:
             ("task", "task"), ("tier", "tier"), ("model", "model"), ("effort", "effort"), ("score", "score"), ("cost", "cost"), ("time", "time"), ("direct", "direct"))}
         if None in column.values():
             return [f"missing columns: {[k for k, v in column.items() if v is None]}"]
+        column["notes"] = next((i for i, c in enumerate(rows[start]) if re.search("note", str(c), re.I)), len(rows[start]))
         errors, seen = [], []
         for r in rows[start + 1:]:
             get = lambda name: self.clean(r[column[name]]) if column[name] < len(r) else ""
@@ -169,6 +186,13 @@ class Checker:
             model, effort = get("model"), get("effort")
             wrong = self.pick(key, slot, model if model.lower().endswith(" " + effort.lower()) or not want else f"{model} {effort}", need_score=False)
             errors += wrong
+            body, bad = self.annotations(key, slot, get("notes"))
+            errors += bad
+            if {c for c, _ in self.configs(body)} - {(want or {}).get("config")} or self.others(body):
+                errors.append(f"{where}: the notes name another model: {body[:80]!r}")
+            if not want:
+                errors += [f"{where}: {name} is {get(name)!r}, but there is no pick" for name in ("effort", "score", "cost", "time", "direct")
+                           if not re.fullmatch(r"(none|n/?a|[–—-])?", get(name), re.I)]
             if wrong or not want:
                 continue
             for name, value in (("score", want["score"]), ("cost", want["cost"]), ("time", want["time"]), ("direct", want["direct"])):

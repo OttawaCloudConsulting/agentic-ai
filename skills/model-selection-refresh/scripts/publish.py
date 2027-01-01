@@ -174,15 +174,21 @@ def inventory(nlm):
 
 def label_ids(nlm, token):
     """{id: name} of every label but this run's unfinished ones. NotebookLM invents labels when asked to list none, so one is
-    added first and removed again, with any left by an interrupted attempt."""
-    probe = nlm.create_label(PROBE_LABEL)
+    added first and removed again, with any this run left when interrupted. Only exact names with this run's token are ours."""
+    name = f"{PROBE_LABEL} {token}"
+    probe = nlm.create_label(name)
     try:
         found = {i: l["name"] for i, l in nlm.labels().items()}
     finally:
         nlm.delete_label(probe)
-    for i in [i for i, name in found.items() if name == PROBE_LABEL and i != probe]:
+    for i in [i for i, n in found.items() if n == name and i != probe]:
         nlm.delete_label(i)
-    return {i: name for i, name in found.items() if name != PROBE_LABEL and token not in name}
+    return {i: n for i, n in found.items() if n not in (name, *_unfinished(token))}
+
+
+def _unfinished(token):
+    """Names our labels carry between being created and being recorded."""
+    return [f"{name} {token}" for name in (DOC_LABEL, DATA_LABEL)]
 
 
 def check_target(nlm, local, approved=None):
@@ -375,7 +381,7 @@ def _label(state, save, nlm, log):
     for i, label in nlm.labels().items():
         if i in ids.values():
             continue
-        if f"{i}:{label['name']}" in state.get("seen_labels", []) + made or token in label["name"]:
+        if f"{i}:{label['name']}" in state.get("seen_labels", []) + made or label["name"] in _unfinished(token):
             nlm.delete_label(i)
         else:
             kept.append(label["name"])
