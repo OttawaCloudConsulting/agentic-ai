@@ -126,8 +126,9 @@ def _windows(answer):
 def plain(text):
     """Letters and digits only. NotebookLM drops Markdown marks, list numbers and spacing, but keeps the text."""
     text = re.sub(r"(?m)^[\s#]*\d+\.\s+", "", text)
+    text = re.sub(r"[*`]+", "", text)
     text = re.sub(r"(?<=\d)\.(?=\d)", "\u00b7", text)  # keep decimal points and minus signs: 64.2 isn't 6.42 or -64.2
-    text = re.sub(r"(?<![\w*-])-(?=\d)", "\u2212", text)
+    text = re.sub(r"(?<![\w-])-(?=\d)", "\u2212", text)
     return re.sub(r"[^\w\u00b7\u2212]+|_+", "", text)
 
 
@@ -172,47 +173,82 @@ def _upload_name(title):
     return name if name.endswith((".md", ".txt")) else name + ".txt"
 
 
-def preflight(root, folder, state, nlm):
-    """Everything that can refuse a publication, before anything is deleted. Changes nothing."""
-    local = read(os.path.join(root, "local.json"))
-    check_target(nlm, local, state["target"])
-    if digest(folder) != state["approved"]:
-        raise Stop("the staged files changed after you approved them. Approve them again.")
-    files = source_files(folder)
-    missing = [d for d in ("README.md", "PROCESS.md", "model-comparison.md", "effort-and-cost.md", "routing-guide.md", "pairing-guide.md") if d not in files]
-    if missing or not any(t.startswith("changelog-") for t in files):
-        raise Stop(f"the document set is incomplete: {missing or 'no changelog'}")
-    if not state.get("backed_up") and nlm.usage() < local.get("min_allowance", 40):
-        raise Stop(f"only {nlm.usage():.0f}% of the NotebookLM allowance is left. Nothing was changed; resume after it resets.")
-    now, titles = inventory(nlm), nlm.sources()
-    ours = set(state.get("uploaded", {}).values()) | {i for i, t in titles.items() if t in files or t in map(_upload_name, files)}
-    added = {k: [i for i in now[k] if i not in state["seen"][k] and not (k == "sources" and i in ours)] for k in now}
-    if any(added.values()):
-        raise Stop("someone added content to the notebook after you approved: " + ", ".join(f"{len(v)} {k}" for k, v in added.items() if v)
-                   + ". Nothing was deleted now. Look at it, then approve again.")
-    return files
+def additions(nlm, seen, journal, files):
+    """What the notebook holds beyond the approved inventory and this run's own uploads, by kind."""
+    now, titles, own = inventory(nlm), nlm.sources(), set(journal.values())
+
+    def copy_of_ours(source):  # uploaded just before an interruption, so never recorded. Only an identical text counts.
+        for title, path in files.items():
+            if titles[source] in (title, _upload_name(title)):
+                with open(path, encoding="utf-8") as f:
+                    return plain(f.read()) == plain(nlm.content(source))
+        return False
+
+    extra = {k: [i for i in now[k] if i not in seen[k] and i not in own] for k in now}
+    ours = [i for i in extra["sources"] if copy_of_ours(i)]
+    extra["sources"] = [i for i in extra["sources"] if i not in ours]
+    return {k: v for k, v in extra.items() if v}, ours
+
+
+def refuse_additions(nlm, state, files):
+    extra, ours = additions(nlm, state["seen"], state.get("uploaded", {}), files)
+    if extra:
+        raise Stop("the notebook has content you haven't approved deleting: " + ", ".join(f"{len(v)} {k}" for k, v in extra.items())
+                   + ". It was left alone. Look at it, then approve again.")
+    return ours
 
 
 def publish(root, folder, state, save, nlm, log=print):
     """Empty the notebook, refill it from `folder`, and read everything back. `save()` stores the journal."""
-    files = preflight(root, folder, state, nlm)
-    journal = state.setdefault("uploaded", {})
+    local = read(os.path.join(root, "local.json"))
+    check_target(nlm, local, state["target"])
+    unedited(folder, state)
+    files, journal = source_files(folder), state.setdefault("uploaded", {})
+    refuse_additions(nlm, state, files)
     if not state.get("backed_up"):
+        left = nlm.usage()
+        if left < local.get("min_allowance", 40):
+            raise Stop(f"only {left:.0f}% of the NotebookLM allowance is left. Nothing was changed; resume after it resets.")
         backup(root, nlm, log)
         state["backed_up"] = True
-        save()
-    empty(nlm, journal, log)
+    unedited(folder, state)
+    state["stage"] = "publishing"  # from here on the notebook changes, so the run can only be finished, not discarded
+    save()
+    empty(nlm, state, files, log)
     _upload(files, journal, save, nlm, log)
     _label(journal, nlm)
     verify(files, journal, nlm, log)
+    unedited(folder, state)
+    state["verified"] = True
+    save()
+
+
+def unedited(folder, state):
+    if not os.path.exists(folder) or digest(folder) != state["approved"]:
+        raise Stop("the staged files aren't the ones you approved. Restore them, or discard the run if publishing hasn't started.")
+
+
+def restore(folder, state, save, nlm, log):
+    """Put back any of this run's sources that went missing after publishing. Adds only."""
+    journal, present = state["uploaded"], nlm.sources()
+    lost = [t for t, i in journal.items() if i not in present]
+    if lost:
+        log(f"putting back {len(lost)} sources that went missing: {lost}")
+        for t in lost:
+            del journal[t]
+        _upload(source_files(folder), journal, save, nlm, log)
+        _label(journal, nlm)
 
 
 def backup(root, nlm, log):
     """NotebookLM can't re-import artifacts, so this is the only copy of the old ones."""
+    items = nlm.artifacts()
+    busy = [a["type"] for a in items if a["status"] not in ("completed", "failed")]
+    if busy:
+        raise Stop(f"the notebook is still generating {busy}, so it can't be copied yet. Nothing was changed; try again when it's done.")
     folder = os.path.join(root, "backup")
     folder = os.path.join(folder, str(len(os.listdir(folder)) + 1 if os.path.exists(folder) else 1))  # never overwrite an earlier copy
     os.makedirs(folder)
-    items = nlm.artifacts()
     write(os.path.join(folder, "artifacts.json"), items)
     write(os.path.join(folder, "notes.json"), nlm.notes())
     chats = nlm.chats()
@@ -224,24 +260,30 @@ def backup(root, nlm, log):
     log(f"backed up {len(ready)} of {len(items)} artifacts, {len(chats)} chats")
 
 
-def empty(nlm, keep, log):
-    """Delete everything except sources this run already uploaded, then confirm each list is empty."""
-    for a in nlm.artifacts():
-        nlm.delete_artifact(a["id"])
-    for n in nlm.notes():
-        nlm.delete_note(n["id"])
-    if nlm.chats():
-        nlm.delete_chats()
+def empty(nlm, state, files, log):
+    """Delete only what the user approved, plus unrecorded copies of our own files. Anything else stops the run and stays."""
+    seen, journal = state["seen"], state["uploaded"]
+    ours = refuse_additions(nlm, state, files)
+    now = inventory(nlm)
+    for a in set(now["artifacts"]) & set(seen["artifacts"]):
+        nlm.delete_artifact(a)
+    for n in set(now["notes"]) & set(seen["notes"]):
+        nlm.delete_note(n)
     present = nlm.sources()
-    for title in [t for t, i in keep.items() if i not in present]:
-        del keep[title]
-    old = [i for i in present if i not in keep.values()]
+    for title in [t for t, i in journal.items() if i not in present]:
+        del journal[title]
+    old = [i for i in present if (i in seen["sources"] or i in ours) and i not in journal.values()]
     if old:
         nlm.delete_sources(old)
-    left = {"artifacts": nlm.artifacts(), "notes": nlm.notes(), "chats": nlm.chats(), "sources": [i for i in nlm.sources() if i not in keep.values()]}
-    if any(left.values()):
-        raise Stop(f"the notebook isn't empty after deletion: {[k for k, v in left.items() if v]}. Run publish again.")
-    log(f"emptied the notebook ({len(old)} old sources deleted, {len(keep)} already uploaded)")
+    if nlm.chats():  # NotebookLM can only delete all chats at once, so look again right before
+        refuse_additions(nlm, state, files)
+        nlm.delete_chats()
+    refuse_additions(nlm, state, files)
+    now = inventory(nlm)
+    left = [k for k, v in now.items() if [i for i in v if i not in journal.values()]]
+    if left:
+        raise Stop(f"the notebook isn't empty after deletion: {left}. Run publish again.")
+    log(f"emptied the notebook ({len(old)} old sources deleted, {len(journal)} already uploaded)")
 
 
 def _pool(work, items):

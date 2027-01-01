@@ -90,7 +90,8 @@ class Run:
         for name, value in {**results, "changelog": diff}.items():
             write(os.path.join(staging, "data", f"{name}.json"), value)
         write(os.path.join(staging, "data", "routing.txt"), analyse.routing_text(results["routing"]))
-        self.state = {"stage": "written", "date": data.meta["date"], "version": data.meta["version"]}
+        self.state = {"stage": "written", "date": data.meta["date"], "version": data.meta["version"], "staged": publish.digest(staging),
+                      "target": read(self.path("local.json"))["notebook"], "shown": publish.inventory(self.nlm)}
         self.save()
         self.log(f"\nReady for approval: {staging}\nWhy: {'; '.join(diff['reasons']) or 'forced'}\n{len(diff['picks'])} picks changed. Questions for the user:")
         for q in data.meta["asked"]:
@@ -101,6 +102,9 @@ class Run:
     def holdings(self):
         """What people added to the notebook that publishing would delete."""
         notes, chats = self.nlm.notes(), self.nlm.chats()
+        lost = [a["type"] for a in self.nlm.artifacts() if a["type"] not in publish.DOWNLOADS or a["status"] != "completed"]
+        if lost:
+            self.log(f"These artifacts can't be copied first: {lost}")
         self.log(f"The notebook holds {len(notes)} notes and {len(chats)} used chats. Publishing deletes them and keeps a copy until the run is done.")
         for n in notes:
             self.log(f"- note: {n.get('title') or n['id']}")
@@ -109,33 +113,34 @@ class Run:
 
     def approve(self):
         self.need("written", "approved", "publishing")
-        local = read(self.path("local.json"))
-        publish.check_target(self.nlm, local, self.state.get("target"))
-        if self.state["stage"] == "publishing":  # new content appeared midway and the user has now seen it
-            if publish.digest(self.path("staging")) != self.state["approved"]:
-                raise Stop("the staged files changed while publishing. Restore the approved ones.")
-            self.state["backed_up"] = False  # so the new content is copied too
-        self.state.update(approved=publish.digest(self.path("staging")), target=local["notebook"], seen=publish.inventory(self.nlm))
+        staging = self.path("staging")
+        publish.check_target(self.nlm, read(self.path("local.json")), self.state["target"])
+        if publish.digest(staging) != self.state["staged"]:
+            raise Stop("the staged files were edited after the run wrote them. Run again instead of editing them.")
+        now = publish.inventory(self.nlm)
+        extra, _ = publish.additions(self.nlm, self.state["shown"], self.state.get("uploaded", {}), publish.source_files(staging))
+        if extra:
+            self.holdings()
+            self.state["shown"] = now
+            self.save()
+            raise Stop("the notebook has content the user hasn't been shown: " + ", ".join(f"{len(v)} {k}" for k, v in extra.items())
+                       + ". Show it to them, and approve again if they agree to delete it.")
+        self.state.update(approved=self.state["staged"], seen=now, backed_up=False)
         if self.state["stage"] != "publishing":
             self.state["stage"] = "approved"
         self.save()
-        self.holdings()
         self.log("Approved.")
 
     def publish(self):
         self.need("approved", "publishing")
         if not self.state.get("verified"):
-            publish.preflight(self.root, self.path("staging"), self.state, self.nlm)
-            self.state["stage"] = "publishing"
-            self.save()
             publish.publish(self.root, self.path("staging"), self.state, self.save, self.nlm, self.log)
-            self.state["verified"] = True
-            self.save()
         publish.promote(self.root, self.state, self.save)
         self.log("Sources are live and current/ is updated. Next: artifacts.")
 
     def artifacts(self, **timing):
         self._target()
+        publish.restore(self.path("current"), self.state, self.save, self.nlm, self.log)
         return self._finish(artifacts.advance(self.root, self.state, self.save, self.nlm, self.log, **timing))
 
     def _target(self):
@@ -162,7 +167,13 @@ class Run:
             live = {a["id"] for a in self.nlm.artifacts() if a["status"] == "completed"}
             gone = [k for k, j in self.state["artifacts"].items() if j.get("kept") not in live]
             if gone:
-                raise Stop(f"these artifacts are no longer in the notebook: {gone}. The backup is kept.")
+                raise Stop(f"these artifacts are no longer in the notebook: {gone}. Run artifacts again to replace them. The backup is kept.")
+            sources = self.nlm.sources()
+            if [t for t, i in self.state["uploaded"].items() if sources.get(i) != t]:
+                raise Stop("some sources are missing or renamed. Run artifacts again to put them back. The backup is kept.")
+            others = len(set(sources) - set(self.state["uploaded"].values())), len(live - {j["kept"] for j in self.state["artifacts"].values()})
+            if any(others):
+                self.log(f"Left alone because this run didn't make them: {others[0]} sources, {others[1]} artifacts. Tell the user.")
             self.state["stage"] = "done"
             self.save()
             if os.path.exists(self.path("backup")):

@@ -302,6 +302,23 @@ class Data_(Case):
                 with self.assertRaises(Stop):
                     fetch.validate(Data(out))
 
+    def test_an_odd_cost_on_one_index_only_stops_the_run(self):
+        out = os.path.join(self.root, "odd")
+        fetch.fetch(out, CATALOG, self.priors, QUIET)
+        for name in os.listdir(os.path.join(out, "index")):
+            path = os.path.join(out, "index", name)
+            chart = read(path)
+            for p in list(chart.get("points", [])):
+                if p["label"] == "Haiku 5.5 max":
+                    p["x"] = 1e-6 if name == "build-cost.json" else p["x"]
+                    if not name.startswith("build"):
+                        chart["points"].remove(p)
+            if "rows" in chart and not name.startswith("build"):
+                chart["rows"] = [r for r in chart["rows"] if r["label"] != "Haiku 5.5 max"]
+            write(path, chart)
+        with self.assertRaisesRegex(Stop, "Haiku 5.5 max"):
+            fetch.validate(Data(out))
+
     def test_bulk_override_needs_its_own_coverage(self):
         self.staged()
         data = Data(os.path.join(self.root, "staging", "data"))
@@ -353,7 +370,7 @@ class Publishing(Case):
                                   (lambda: setattr(self.nlm, "allowance", 5), "allowance"), (lambda: self.nlm._notes.append({"id": "n"}), "notes"),
                                   (lambda: self.nlm._chats.append({"conversation_id": "new", "turn_count": 1}), "chats"),
                                   (lambda: self.nlm._artifacts.update(x={"id": "x", "type": "report", "status": "completed"}), "artifacts"),
-                                  (lambda: write(os.path.join(self.root, "staging", "README.md"), "edited"), "changed after you approved")):
+                                  (lambda: write(os.path.join(self.root, "staging", "README.md"), "edited"), "aren't the ones you approved")):
             self.nlm = FakeNlm()
             break_it()
             with self.assertRaisesRegex(Stop, message):
@@ -379,10 +396,47 @@ class Publishing(Case):
         self.nlm._notes.append({"id": "n", "title": "Keep me"})
         with self.assertRaisesRegex(Stop, "approve again"):
             self.new().publish()
+        with self.assertRaisesRegex(Stop, "hasn't been shown"):
+            self.new().approve()
         self.assertEqual(len(self.nlm.notes()), 1)
         self.new().approve()
         self.finish(self.new())
         self.assertEqual(len(os.listdir(os.path.join(self.root, "backup"))), 2, "the first backup must survive a second approval")
+
+    def test_content_arriving_during_the_backup_survives(self):
+        self.staged().approve()
+        export = self.nlm.export_chat
+        self.nlm.export_chat = lambda s: (self.nlm._notes.append({"id": "late"}), self.nlm._sources.update(late=["README.md", "theirs"]), export(s))[2]
+        with self.assertRaises(Stop):
+            self.new().publish()
+        self.assertEqual((len(self.nlm.notes()), self.nlm._sources["late"][1]), (1, "theirs"))
+
+    def test_target_changed_before_approval(self):
+        self.staged()
+        write(os.path.join(self.root, "local.json"), {"notebook": {"id": "other", "title": "Test notebook"}})
+        self.nlm.nb = "other"
+        with self.assertRaises(Stop):
+            self.new().approve()
+
+    def test_staging_edits_never_reach_current(self):
+        r = self.staged()
+        write(os.path.join(self.root, "staging", "README.md"), "edited before approval")
+        with self.assertRaisesRegex(Stop, "edited"):
+            r.approve()
+        self.staged().approve()
+        export = self.nlm.export_chat
+        self.nlm.export_chat = lambda s: (write(os.path.join(self.root, "staging", "README.md"), "edited"), export(s))[1]
+        with self.assertRaisesRegex(Stop, "approved"):
+            self.new().publish()
+        self.assertEqual(self.nlm.changes, 0)
+        self.new().discard()
+
+    def test_artifact_still_generating_is_not_deleted(self):
+        self.nlm._artifacts["old-art"]["status"] = "in_progress"
+        self.staged().approve()
+        with self.assertRaisesRegex(Stop, "still generating"):
+            self.new().publish()
+        self.assertEqual(self.nlm.changes, 0)
 
     def test_lost_staging_is_not_mistaken_for_published(self):
         self.staged().approve()
@@ -430,6 +484,7 @@ class Publishing(Case):
         self.assertNotEqual(publish.plain(sent), publish.plain("1. Which tier?\n\nAdopt this?\nA\n64.3"))
         self.assertNotEqual(publish.plain("64.2"), publish.plain("6.42"))
         self.assertNotEqual(publish.plain("| -1.2 |"), publish.plain("1.2"))
+        self.assertNotEqual(publish.plain("**-1.2**"), publish.plain("**1.2**"))
 
     def test_same_data_ends_early_after_publishing(self):
         r = self.staged()
@@ -460,17 +515,45 @@ class Artifacts(Case):
             self.new().artifacts(poll=0)
         self.nlm.break_after = None
         self.nlm._artifacts["theirs"] = {"id": "theirs", "type": "report", "status": "completed"}
-        with self.assertRaisesRegex(Stop, "didn't make"):
-            self.new().artifacts(poll=0)
-        del self.nlm._artifacts["theirs"]
         status = self.new().artifacts(poll=0)
-        self.assertEqual(len(self.nlm.artifacts()), 8)
+        self.assertEqual(len(self.nlm.artifacts()), 9)
         waiting = [k for k, v in status.items() if v == "needs reading"]
         self.assertEqual(sorted(waiting), ["infographic-routing", "slides-briefing", "slides-review"])
         for k in waiting:
             self.new().verdict(k, True, [])
         self.assertEqual(self.new().state["stage"], "done")
+        self.assertIn("theirs", self.nlm._artifacts)
         self.assertFalse(os.path.exists(os.path.join(self.root, "backup")))
+
+    def test_a_lost_source_is_put_back_before_finishing(self):
+        status = self.new().artifacts(poll=0)
+        lost = next(i for i, t in self.nlm.sources().items() if t == "README.md")
+        del self.nlm._sources[lost]
+        waiting = [k for k, v in status.items() if v == "needs reading"]
+        with self.assertRaisesRegex(Stop, "missing"):
+            for k in waiting:
+                self.new().verdict(k, True, [])
+        self.assertTrue(os.path.exists(os.path.join(self.root, "backup")))
+        self.new().artifacts(poll=0)
+        self.assertEqual(self.new().state["stage"], "done")
+        self.assertIn("README.md", self.nlm.sources().values())
+
+    def test_someone_elses_chat_survives(self):
+        self.new().artifacts(poll=0)
+        self.nlm._chats = [{"conversation_id": "user", "turn_count": 2}]
+        self.new().artifacts(poll=0)
+        self.assertEqual(len(self.nlm.chats()), 1)
+
+    def test_settling_keeps_a_surviving_attempt(self):
+        self.results["report"] = ["wrong pick"]
+        for _ in range(3):
+            self.new().artifacts(poll=0)
+        attempts = self.new().state["artifacts"]["report-brief"]["attempts"]
+        del self.nlm._artifacts[attempts[0]["id"]]
+        for _ in range(3):
+            status = self.new().artifacts(poll=0)
+        self.assertEqual(status["report-brief"], "failed")
+        self.assertEqual(len([a for a in self.nlm.artifacts() if a["type"] == "report"]), 1)
 
     def test_creation_failures_never_count_as_finished(self):
         self.nlm.create = lambda args: (_ for _ in ()).throw(Stop("no"))
@@ -529,6 +612,8 @@ class Checks(Case):
         self.assertTrue(self.errors(self.good.replace(f"{pick['cost']:.4f}", "9.9999", 1)))
         self.assertTrue(self.errors(self.good.replace(f"| {pick['config']} {pick['score']:.1f} (${pick['cost']:.4f}, {pick['time']:.0f} s) |", "| |", 1)))
         self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", f"{pick['config']} (score 1.2)", 1)))
+        for wrong in (f"{pick['config']} 99", f"{pick['config']} 0", pick["config"]):
+            self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", wrong, 1)), wrong)
         self.assertTrue(self.errors(self.good.replace(f"| {pick['config']}", f"| Opus 4.8 high or {pick['config']}", 1)))
         self.assertTrue(self.errors(self.good + "\nPairing is mandatory for critical work, as proposed."))
 
@@ -540,6 +625,8 @@ class Checks(Case):
         self.assertEqual(self.checker.mindmap(path), [])
         write(path, {"name": "Research: Haiku 5.5 low (Critical/Standard)"})
         self.assertEqual(len(self.checker.mindmap(path)), 2)
+        write(path, {"name": "Research: Opus 4.1 max (Critical/Standard)"})
+        self.assertTrue(self.checker.mindmap(path))
         write(path, {"name": "Critical tier", "children": [{"name": "Fable max permitted for critical code review"}]})
         self.assertEqual(self.checker.mindmap(path), [])
         for wrong in ("Haiku 5.5 low", "Opus 4.1 max", "Opus max"):

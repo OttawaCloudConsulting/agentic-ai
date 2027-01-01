@@ -37,8 +37,8 @@ Scripts do the work. You run them, pass policy questions to the user, read the s
 
 - A message starting `STOPPED:` says what failed. Nothing later has happened.
 - **Interrupted while publishing or making artifacts:** run the same command again. It continues from `R/state.json`. Until it finishes, the notebook may be incomplete.
-- **Content added after approval:** nothing new is deleted. Show the user what was added, then `approve` and `publish` again once they agree.
-- **An artifact the run didn't make:** ask the user. Delete it only if they say so.
+- **Content the user hasn't approved deleting:** it was left alone. `approve` lists it and stops once; show it to the user, then `approve` and `publish` again if they agree.
+- **"Left alone because this run didn't make them":** tell the user. After an interruption it can be a duplicate artifact of ours, but nothing proves it, so never delete it without asking.
 - `status` shows the stage. `discard` drops a staged run that hasn't started publishing.
 - **Cost or time source check failed:** Priors accepts unknown source names without an error, so its names have probably changed. Find the new one and update `index_settings`. Never skip the check.
 - **A benchmark is gone:** the user chooses a replacement. Don't pick one.

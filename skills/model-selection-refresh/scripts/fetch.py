@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 
 from analyse import SLOTS, configs
-from common import ASSETS, Data, Stop, read, write
+from common import ASSETS, Data, Stop, read, share_direct, write
 
 API = "https://mypriors.com/api"
 
@@ -230,7 +230,7 @@ def validate(data):
         lost = {m["id"] for m in data.models} - listed
         if lost:
             raise Stop(f"{key}: no score and no reason for {sorted(lost)}")
-    _reconcile(data, cost)
+    _reconcile(data, cost, seconds)
     users = _by_config(data, "t3-cost-per-turn", "users")
     data.meta["not_priced"] = {m: sorted(e) for m, e in not_priced.items()}
     data.meta["thin"] = sorted(l for l, n in users.items() if n is not None and n < policy["thin_users"])
@@ -238,7 +238,7 @@ def validate(data):
     return data
 
 
-def _reconcile(data, api_cost):
+def _reconcile(data, api_cost, seconds):
     """T3 Code cost, time and tokens are one figure per configuration, so every index must repeat them. Scores must match the ranking."""
     seen = {}
     for key in data.all_indices:
@@ -250,6 +250,22 @@ def _reconcile(data, api_cost):
                     raise Stop(f"{key}: {axis} of {label} is {p['x']}, but {first} on another index")
                 if label not in scores or abs(p["score"] - scores[label]) > 0.011:
                     raise Stop(f"{key}: {label} scores {p['score']} on the {axis} chart but {scores.get(label)} in the ranking")
+    factor = {}
+    for (axis, label), x in seen.items():
+        source = {"cost": api_cost, "time": seconds}.get(axis)
+        if source is None:
+            continue
+        if not source.get(label):
+            raise Stop(f"{label} has a {axis}, but T3 Code has no {axis} for it")
+        if axis == "time" and abs(x - source[label]) > 0.01 * source[label]:
+            raise Stop(f"time of {label} is {x}, but T3 Code says {source[label]}")
+        if axis == "cost":
+            factor.setdefault(label.rsplit(" ", 1)[0], {})[label] = (x, source[label])
+    for model, pairs in factor.items():  # one plan discount per model, so every effort must give the same one
+        typical = statistics.median(x / api for x, api in pairs.values())
+        for label, (x, api) in pairs.items():
+            if abs(x - typical * api) > max(0.1 * typical * api, 0.0001):
+                raise Stop(f"cost of {label} is {x}, but {typical * api:.4f} is expected from T3 Code's cost per turn")
     wrong = [l for l, p in data.points("dev", "cost-api").items() if api_cost.get(l) and abs(p["x"] / api_cost[l] - 1) > 0.02]
     if wrong:
         raise Stop(f"API-price costs don't match T3 Code's cost per turn for {wrong}")
@@ -259,6 +275,18 @@ def _by_config(data, bid, field):
     return {f"{r['model']} {r['effort']}": r.get(field) for r in data.rows(bid) if "~" not in r["variantId"]}
 
 
+def _gains(data, model):
+    """Points gained above high. From the ranking, not the charts, so efforts without a cost count too."""
+    out = []
+    for k, ix in data.indices.items():
+        at = {r["effort"]: r["score"] for r in data.load("index", f"{k}-scores.json")["rows"] if r["modelId"] == model["id"]}
+        for e in data.policy["above_cap"]:
+            if "high" in at and e in at:
+                out.append({"index": k, "step": f"high->{e}", "gain": round(at[e] - at["high"], 2),
+                            "direct_both": share_direct(data, ix["weights"], (model["name"], "high"), (model["name"], e))})
+    return out
+
+
 def questions(data, results, previous=None):
     """Where the data disagrees with policy. The run asks; it never decides."""
     pol, ask, out = data.policy, data.policy["ask"], list(data.meta["questions"])
@@ -266,7 +294,7 @@ def questions(data, results, previous=None):
     routing = results["routing"]
     for m in data.models:
         fam = m["family"]
-        gains = [e for e in results["effort-check"] if e["model"] == m["name"]]
+        gains = _gains(data, m)
         if fam in pol["capped"] and m["version"] not in pol["capped"][fam]:
             full = [f"{e['index']} {e['step'][6:]} {e['gain']:+.1f}" for e in gains if e["direct_both"] >= 1]
             add(f"cap:{m['id']}", f"{m['name']}'s family is capped at high, but you haven't confirmed the cap for this version. It is applied provisionally. "
@@ -306,7 +334,7 @@ def questions(data, results, previous=None):
         old = {b["id"]: b for b in previous.load("benchmark-catalog.json")["benchmarks"]}
         categories = {c for b in data.meta["benchmarks_used"] for c in data.bench(b)["benchmark"]["categories"]}
         for b in data.load("benchmark-catalog.json")["benchmarks"]:
-            if b["id"] in data.meta["benchmarks_used"] and b["id"] in old and old[b["id"]]["name"] != b["name"]:
+            if b["id"] in data.meta["benchmarks_used"] and b["id"] in old and any(old[b["id"]][k] != b[k] for k in ("name", "unit", "higherIsBetter")):
                 add(f"redefined:{b['id']}:{b['name']}", f"{old[b['id']]['name']} is now {b['name']} under the same id. Its scores aren't comparable with the last run. Keep its weight?")
             elif len(old) == old_total and b["id"] not in old and set(b["categories"] or []) & categories and len(b["compared"]) >= ask["new_benchmark_share"] * len(data.models):
                 fresh.append(b)

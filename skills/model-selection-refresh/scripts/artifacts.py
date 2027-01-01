@@ -8,8 +8,6 @@ from changelog import LABELS
 from common import ASSETS, Data, Stop, read
 from docs import facts
 
-KINDS = {"audio": ["audio"], "slides": ["slide_deck"], "report": ["report"], "infographic": ["infographic"], "mindmap": ["mind_map"],
-         "data-table": ["data_table", "data_table_xlsx"]}
 MAX_ATTEMPTS = 3  # the first try and two retries
 TASK_WORDS = {"build": r"build", "quality": r"review|quality", "ui": r"front-?end|\bui\b", "docs": r"documentation|\bdocs\b", "research": r"research",
               "office": r"office", "finance": r"financ", "salesmkt": r"sales", "agentic": r"agentic"}
@@ -74,7 +72,7 @@ class Checker:
                     errors.append(f"{label}: score {m} is not one of its figures")
         return errors
 
-    def pick(self, key, slot, cell):
+    def pick(self, key, slot, cell, need_score=True):
         want = (self.routing[key][slot] or {}).get("config")
         where = f"{self.routing[key]['name']}, {LABELS[slot].lower()}"
         text = self.clean(cell)
@@ -87,7 +85,9 @@ class Checker:
             return [f"{where}: {found[0][0] if found else text[:60]!r}, should be {want}"]
         if self.stranger(text[:self.pattern.search(text.lower()).start()]):
             return [f"{where}: names another model before {want}: {text[:60]!r}"]
-        score = re.search(r"(?<![$\d.])(\d+\.\d+)(?!\d* ?(?:s\b|%))", found[0][1])
+        score = re.search(r"(?<![$\d.])(\d+(?:\.\d+)?)(?![\d.]* ?(?:s\b|%))", found[0][1])
+        if need_score and not score:
+            return [f"{where}: no score, should be {self.routing[key][slot]['score']}"]
         if score and not self.close(score[1], self.routing[key][slot]["score"]):
             return [f"{where}: score {score[1]}, should be {self.routing[key][slot]['score']}"]
         return []
@@ -148,7 +148,7 @@ class Checker:
             seen.append((key, slot))
             want, where = self.routing[key][slot], f"{self.routing[key]['name']}, {LABELS[slot].lower()}"
             model, effort = get("model"), get("effort")
-            wrong = self.pick(key, slot, model if model.lower().endswith(" " + effort.lower()) or not want else f"{model} {effort}")
+            wrong = self.pick(key, slot, model if model.lower().endswith(" " + effort.lower()) or not want else f"{model} {effort}", need_score=False)
             errors += wrong
             if wrong or not want:
                 continue
@@ -182,6 +182,9 @@ class Checker:
                 for s in SLOTS if key and tiers else ():
                     if re.search(rf"\b{LABELS[s]}\b", tiers[1], re.I) and config != (self.routing[key][s] or {}).get("config"):
                         errors.append(f"{self.routing[key]['name']}, {LABELS[s].lower()}: {config}, should be {(self.routing[key][s] or {}).get('config')}")
+            claimed = re.search(rf"\((?:[^)]*\b)?({'|'.join(LABELS.values())})\b[^)]*\)", name, re.I)
+            if key and claimed and not found and self.stranger(name):
+                errors.append(f"{self.routing[key]['name']}: {name[:60]!r} isn't a configuration we compare")
             # "Critical: ..." in the node itself, or a parent "Critical" below a task
             own = next((s for s in SLOTS for i, t in enumerate(path[-2:]) if re.match(rf"{LABELS[s]}( pick| tier)?\b\W*(:|$)", t, re.I)
                         and (i == len(path[-2:]) - 1 or any(self.task(p) for p in above))), None)
@@ -220,14 +223,12 @@ def advance(root, state, save, nlm, log=print, wait=1500, poll=20):
     """Create what is missing, wait, download and check. Returns the artifacts that still need a person or an agent to read them."""
     plan, journal = spec(), state.setdefault("artifacts", {})
     items = {a["key"]: a for a in plan["artifacts"]}
-    known = {t["id"] for j in journal.values() for t in j["attempts"]}
-    for a in [a for a in nlm.artifacts() if a["id"] not in known]:
-        # Ours if a creation of this kind was announced but never recorded, because the run was interrupted between the two.
-        lost = next((k for k, j in journal.items() if j.get("creating") and a["type"] in KINDS[items[k]["kind"]]), None)
-        if not lost:
-            raise Stop(f"the notebook has an artifact this run didn't make ({a['type']} {a['id']}). Ask the user about it; nothing was deleted.")
-        journal[lost].update(creating=False, attempts=journal[lost]["attempts"] + [{"id": a["id"], "status": "creating", "errors": []}])
-        save()
+    live = {a["id"] for a in nlm.artifacts()}
+    for j in journal.values():  # deleted by someone since: make it again
+        j["attempts"] = [t for t in j["attempts"] if t["id"] in live]
+        if j["result"] and j.get("kept") not in live:
+            j.update(result=None, kept=None)
+    # An artifact made just before an interruption isn't in the journal. Nothing proves it is ours, so it is left alone and reported.
     for key, item in items.items():
         j = journal.setdefault(key, {"attempts": [], "result": None})
         last = j["attempts"][-1] if j["attempts"] else None
@@ -236,13 +237,13 @@ def advance(root, state, save, nlm, log=print, wait=1500, poll=20):
         if len(j["attempts"]) >= MAX_ATTEMPTS:
             _settle(nlm, item, j, save)
             continue
-        j["creating"] = True
-        save()
+        quiet = not nlm.chats()
         try:
             j["attempts"].append({"id": create(nlm, item, plan["preamble"], state["uploaded"]), "status": "creating", "errors": []})
+            if item["kind"] == "data-table" and quiet:  # made by asking the chat, which was empty just before
+                state["our_chat"] = [[c["conversation_id"], c["turn_count"]] for c in nlm.chats()]
         except Stop as e:  # nothing was made, so it doesn't count as an attempt
             log(f"{key}: not created: {e}")
-        j["creating"] = False
         save()
         log(f"{key}: attempt {len(j['attempts'])}")
     checker, deadline = Checker(os.path.join(root, "current")), time.time() + wait
@@ -272,12 +273,11 @@ def advance(root, state, save, nlm, log=print, wait=1500, poll=20):
             raise Stop(f"still generating: {sorted(waiting)}. Run artifacts again.")
         if any(j["attempts"] and j["attempts"][-1]["status"] == "creating" for j in journal.values()):
             time.sleep(poll)
-    made = len(journal["data-table-routing"]["attempts"])
-    turns = sum(c["turn_count"] for c in nlm.chats())
-    if 0 < turns <= 2 * made:  # the data table is made through the chat: one question and its answer per attempt
+    chats = [[c["conversation_id"], c["turn_count"]] for c in nlm.chats()]
+    if chats and chats == state.get("our_chat"):
         nlm.delete_chats()
-    elif turns:
-        log("the notebook has chats this run didn't make, so its chat history was left alone")
+    elif chats:
+        log("the notebook has chats this run can't claim, so its chat history was left alone")
     return status(journal)
 
 
@@ -293,11 +293,16 @@ def _inspect(root, nlm, checker, item, attempt, kind, number):
 
 def _settle(nlm, item, j, save):
     """Keep the passing or best attempt and delete the rest. A failed one says so in its title. Safe to repeat."""
-    made, live = j["attempts"], {a["id"] for a in nlm.artifacts()}
+    live = {a["id"] for a in nlm.artifacts()}
+    made = [a for a in j["attempts"] if a["id"] in live]
+    if not made:
+        j["attempts"] = []  # all deleted by someone: start again
+        save()
+        return
     passed = [a for a in made if a["status"] == "passed"]
     keep = passed[0] if passed else min(made, key=lambda a: len(a["errors"]))
     for a in made:
-        if a is not keep and a["id"] in live:
+        if a is not keep:
             nlm.delete_artifact(a["id"])
     nlm.rename_artifact(keep["id"], item["title"] if passed else f"FAILED CHECK: {item['title']}")
     j.update(kept=keep["id"], result="passed" if passed else "failed", errors=keep["errors"])
