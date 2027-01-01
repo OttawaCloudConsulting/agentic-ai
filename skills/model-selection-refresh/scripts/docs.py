@@ -57,7 +57,7 @@ def blocks(data, res):
         return table(["Model"] + [data.all_indices[k]["name"] for k in keys], rows)
     keys = list(data.indices)
     b["domain_scores"], b["task_scores"] = scores(list(pol["domain_indices"])), scores(keys[:5]) + "\n" + scores(keys[5:])
-    b["not_ranked"] = table(("Index", "Model", "Benchmarks with no direct result", "Raw results it does have"), [
+    b["not_ranked"] = table(("Index", "Model", "Benchmarks with no result", "Raw results it does have"), [
         (data.all_indices[k]["name"], n, ", ".join(data.bench(i)["benchmark"]["name"] for i in s["missing"]) or "none",
          "; ".join(best_raw(data, i, n) for i in data.all_indices[k]["weights"] if i not in s["missing"]) or "none")
         for k in keys for n, s in res["summary"][k]["models"].items() if s["score"] is None])
@@ -80,7 +80,7 @@ def blocks(data, res):
     b["preference"] = table(("Benchmark", "Model", "Effort", "Rating", "95% interval"), [
         (data.bench(i)["benchmark"]["name"], r["model"], r["effort"], amount(r["value"], "elo"), f"{r['ci'][0]:,.0f} to {r['ci'][1]:,.0f}")
         for i in meta["benchmarks_used"] if votes(i) and data.bench(i)["benchmark"]["unit"] == "elo" for r in data.rows(i) if r.get("ci")])
-    b["harness"] = table(("Benchmark", "Model", "Effort", "Result"), [
+    b["setups"] = table(("Benchmark", "Model", "Effort", "Result"), [
         (data.bench(i)["benchmark"]["name"], r["model"], r["effort"], amount(r["value"], data.bench(i)["benchmark"]["unit"]))
         for i in meta["benchmarks_used"] for r in data.rows(i) if "~" in r["variantId"] and i != "aa-artificial-analysis-long-context-reasoning"])
     versions = []
@@ -223,7 +223,7 @@ def blocks(data, res):
 
 
 def best_raw(data, bid, name, titled=True):
-    v, x = {l: s for l, s in direct_values(data, bid).items() if l.startswith(name + " ")}, data.bench(bid)["benchmark"]
+    v, x = {l: s for l, s in data.measured(bid).items() if l.startswith(name + " ")}, data.bench(bid)["benchmark"]
     if not v:
         return "–"
     label = (max if x["higherIsBetter"] else min)(v, key=v.get)
@@ -274,8 +274,8 @@ def facts(data, res):
         for l, v in res["coverage"]["indices"][k].items():
             add(l, v * 100)
     for i in data.meta["benchmarks_used"]:
-        for l, v in direct_values(data, i).items():
-            add(l, v)
+        for l, v in data.measured(i).items():
+            add(l.rstrip("‡"), v)
     return out
 
 

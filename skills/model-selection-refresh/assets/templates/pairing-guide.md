@@ -27,7 +27,7 @@ The producer is the routing guide's pick. The partner has the best measured resu
 
 ## 3. Skill profile within the effort caps
 
-Ranks among the {{offered_count}} models T3 Code offers: rank, value, effort. `=` marks a tie. A dash means no result within the cap. Both profiles include results from a separate harness; the pairs above don't.
+Ranks among the {{offered_count}} models T3 Code offers: rank, value, effort. `=` marks a tie. A dash means no result within the cap. Both profiles include results from a separate setup; the pairs above don't.
 
 {{profile}}
 

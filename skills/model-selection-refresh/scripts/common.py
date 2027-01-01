@@ -66,15 +66,23 @@ class Data:
         return self.load("benchmarks", f"{bid}.json")
 
     def rows(self, bid):
-        """Measured rows for compared models, including separate harness variants."""
+        """Measured rows for compared models, including separate setups."""
         return [r for r in self.bench(bid)["rows"] if r["model"] in self.by_name and number(r.get("value"))]
 
     def direct_rows(self, bid):
-        """(model, effort) pairs measured directly. Harness variants ("~" in the id) don't count: Priors keeps them apart."""
+        """(model, effort) pairs measured directly. Separate setups ("~" in the id) don't count: Priors keeps them apart."""
         key = ("direct", bid)
         if key not in self._cache:
             self._cache[key] = {(r["model"], r["effort"]) for r in self.rows(bid) if "~" not in (r.get("variantId") or "")}
         return self._cache[key]
+
+    def measured(self, bid):
+        """{"model effort": value} for every result. A publisher's own setup ("~" in the id) is marked ‡: it is a real result for
+        the model, but not for the configuration that has T3 Code's cost and time. The best one counts if there are several."""
+        out = {}
+        for r in self.rows(bid):
+            out.setdefault(f"{r['model']} {r['effort']}" + ("‡" if "~" in (r.get("variantId") or "") else ""), r["value"])
+        return out
 
     def points(self, index, axis):
         """{label: point} for compared models on one trade-off chart."""

@@ -28,7 +28,7 @@ These aren't ranked: either too little of the index is measured, or the model is
 
 ## 5. Raw results
 
-Each model's best published result, with its effort. A dash means no result.
+Each model's best published result, with its effort. A dash means no result. ‡ means the publisher's own setup (see "Results from a separate setup").
 
 {{raw}}
 
@@ -38,11 +38,11 @@ Overlapping intervals are a tie.
 
 {{preference}}
 
-### Results from a separate harness
+### Results from a separate setup
 
-The same model tested inside another tool. Priors keeps these apart, so they don't count towards direct coverage. Treat them as side evidence.
+The same model, tested in a setup the publisher defines, such as its own reasoning setting. These are real results. Priors keeps them apart from the configuration that has a cost and a time, so they don't count towards direct coverage and can't support a pick.
 
-{{harness}}
+{{setups}}
 
 ## 6. Strengths and weaknesses
 

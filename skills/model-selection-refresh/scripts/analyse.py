@@ -188,10 +188,10 @@ def profile(data, uncapped=False):
 
 
 def coverage(data):
-    """Which efforts each compared model is measured at on each benchmark we use, and the direct share per index."""
+    """Which efforts each compared model is measured at on each benchmark we use (‡ for a separate setup), and the direct share per index."""
     bench = {}
     for b in data.meta["benchmarks_used"]:
-        bench[b] = {m: sorted(e for (n, e) in data.direct_rows(b) if n == m) for m in data.by_name}
+        bench[b] = {m: sorted(e for n, e in (l.rsplit(" ", 1) for l in data.measured(b)) if n == m) for m in data.by_name}
     index = {}
     for k, ix in data.all_indices.items():
         efforts = {(m, e) for b in ix["weights"] for (m, e) in data.direct_rows(b)}
@@ -210,7 +210,7 @@ def summary(data):
         models = {}
         for m in data.models:
             mine = [r for r in scores if r["modelId"] == m["id"]]
-            missing = [b for b in ix["weights"] if not any(n == m["name"] for n, _ in data.direct_rows(b))]
+            missing = [b for b in ix["weights"] if not any(l.rsplit(" ", 1)[0] == m["name"] for l in data.measured(b))]
             if mine:
                 top = max(mine, key=lambda r: r["score"])
                 models[m["name"]] = {"score": top["score"], "effort": top["effort"], "field_rank": ranks.get(m["id"], {}).get("rank"),
@@ -237,7 +237,7 @@ def dominance(data):
 
 def pairings(data, routing, prof):
     """Producer from the routing pick, partner from the best within-cap value on the skill it covers.
-    Separate harness results are left out: the price shown is for the normal configuration."""
+    Separate setups are left out: the price shown is for the normal configuration."""
     out = []
     for p in data.policy["pairings"]:
         bid = prof[p["skill"]]["bid"]

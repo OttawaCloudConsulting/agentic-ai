@@ -85,7 +85,7 @@ def compare(old, new, old_results, new_results):
         redefined = (x["name"], x["unit"], x["higherIsBetter"]) != (y["name"], y["unit"], y["higherIsBetter"])
         if redefined:
             diff["redefined"].append({"id": b, "before": x["name"], "after": y["name"]})
-        a, c = direct_values(old, b), direct_values(new, b)
+        a, c = old.measured(b), new.measured(b)
         both = lambda label: any(label.startswith(m + " ") for m in n if m in o)
         gained += [(b, l) for l in c if l not in a and both(l)]
         lost += [(b, l) for l in a if l not in c and both(l)]
@@ -155,9 +155,10 @@ def markdown(diff, old, new, new_results):
         f"{len([r for r in d['raw'] if not r['redefined']]) - len(big)} smaller changes.")
     say("## 4. Coverage")
     group = lambda pairs: "\n".join(f"- {b}: {', '.join(sorted(l for c, l in pairs if c == b))}" for b in dict.fromkeys(c for c, _ in pairs)) or "- None"
+    say("‡ marks a publisher's own setup of the model. Priors keeps it apart from the normal one, so it can't support a pick.")
     say("**New results for models in both runs**", group(d["gained"]), "**Results no longer published**", group(d["lost"]))
     if d["moved"]:
-        say("**Results now listed at a different effort.** The publisher or Priors changed the label, so a pick can change although the model didn't.",
+        say("**Results now listed at a different effort.** The publisher or Priors changed the label or the setup, so a pick can change although the model didn't.",
             table(("Benchmark", "Model", "Effort before", "Effort after"), [(m["benchmark"], m["model"], m["before"], m["after"]) for m in d["moved"]]))
     gaps = [(new.all_indices[k]["name"], m, ", ".join(v["missing"]) or "–", v["reason"].split(". Lower")[0].split(". Pass")[0]) for k, s in new_results["summary"].items()
             for m, v in s["models"].items() if v["score"] is None and k in new.indices]

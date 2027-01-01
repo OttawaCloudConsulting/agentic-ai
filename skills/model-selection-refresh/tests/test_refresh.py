@@ -326,6 +326,24 @@ class Data_(Case):
             data.direct_rows(b).discard(("Gemini 4 Neon", "low"))
         self.assertIsNone(analyse.route_index(data, "research")["bulk"])
 
+    def test_a_separate_setup_is_a_result_but_not_direct_coverage(self):
+        self.staged()
+        folder = os.path.join(self.root, "staging", "data")
+        bid = next(iter(INDICES["build"]["weights"]))
+        bench = read(os.path.join(folder, "benchmarks", f"{bid}.json"))
+        kept = [r for r in bench["rows"] if r["model"] != "Haiku 4.5"]
+        own = dict(bench["rows"][0], model="Haiku 4.5", modelId="claude-haiku-4.5", effort="default", value=12.34, variantId="claude-haiku-4.5@default~own-setup")
+        for rows, missing, shown in ((kept, True, "–"), (kept + [own], False, "12.3 default‡")):
+            write(os.path.join(folder, "benchmarks", f"{bid}.json"), dict(bench, rows=rows))
+            data = Data(folder)
+            self.assertEqual(bid in analyse.summary(data)["build"]["models"]["Haiku 4.5"]["missing"], missing)
+            self.assertEqual(docs.best_raw(data, bid, "Haiku 4.5", titled=False), shown)
+            self.assertNotIn(("Haiku 4.5", "default"), data.direct_rows(bid), "it can't support a pick")
+        self.assertEqual(analyse.coverage(data)["benchmarks"][bid]["Haiku 4.5"], ["default‡"])
+        old = Data(folder)
+        old._cache[os.path.join(folder, "benchmarks", f"{bid}.json")] = dict(bench, rows=kept)
+        self.assertIn((bid, "Haiku 4.5 default‡"), changelog.compare(old, data, *[analyse.analyse(data)] * 2)["gained"])
+
     def test_added_benchmark_is_described_not_compared(self):
         old, new = (Data(os.path.join(self.root, "current", "data")) for _ in range(2))
         old.meta = dict(old.meta, benchmarks_used=[b for b in old.meta["benchmarks_used"] if b != "bughunt"])

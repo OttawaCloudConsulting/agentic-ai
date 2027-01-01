@@ -5,7 +5,7 @@
   "costSource": "t3-code", "timeSource": "t3-code"
  },
  "task_indices": {
-  "build":    {"id": "occ-build", "name": "Build and ship code", "strictness": 80, "weights": {"aa-frontiercode-2-0": 40, "aa-terminalbench-v4-1": 30, "vals-vibe-code-v1-1": 15, "vals-code-migration-v1.1": 15}},
+  "build":    {"id": "occ-build", "name": "Build and ship code", "strictness": 80, "weights": {"aa-frontiercode-2-0": 40, "aa-terminalbench-v4-1": 30, "vals-vibe-code-v1-1-1": 15, "vals-code-migration-v1.1": 15}},
   "quality":  {"id": "occ-quality", "name": "Code quality, review, tests", "strictness": 80, "weights": {"bughunt": 35, "swe-atlas-tw-v1-1": 25, "swe-atlas-refactoring-v1-1": 25, "swe-atlas-qna-v1-1": 15}},
   "ui":       {"id": "occ-ui", "name": "Front-end and UI", "strictness": 80, "weights": {"arena-webdev": 70, "aa-3d": 30}},
   "docs":     {"id": "occ-docs", "name": "Documentation and writing (preference)", "strictness": 80, "weights": {"arena-text-industry-writing-and-literature-and-language": 40, "arena-text-instruction-following": 30, "arena-text-industry-software-and-it-services": 30}},
@@ -13,7 +13,7 @@
   "office":   {"id": "occ-office", "name": "Office deliverables", "strictness": 80, "weights": {"aa-briefcase": 60, "aa-gdp-pdf": 40}},
   "finance":  {"id": "occ-finance", "name": "Finance and data analysis", "strictness": 80, "weights": {"vals-finance-agent-v2.1": 35, "vals-excel-modeling-v1.1": 35, "julius-deepfinance": 30}},
   "salesmkt": {"id": "occ-salesmkt", "name": "Sales and marketing copy (preference proxy)", "strictness": 80, "weights": {"arena-text-industry-business-and-management-and-financial-operations": 60, "arena-text-creative-writing": 40}},
-  "agentic":  {"id": "occ-agentic", "name": "Agentic automation and tool use", "strictness": 80, "weights": {"aa-automationbench-aa": 40, "arena-agent": 30, "arena-agent-steerability": 15, "arena-agent-tool-hallucination": 15}}
+  "agentic":  {"id": "occ-agentic", "name": "Agentic automation and tool use", "strictness": 80, "weights": {"aa-automationbench-aa": 47, "arena-agent": 35, "arena-agent-steerability": 18}}
  },
  "domain_indices": {
   "dev":  {"id": "occ-dev", "name": "OCC Development", "strictness": 50, "weights": {"aa-frontiercode-2-0": 50, "aa-terminalbench-v4-1": 50}},
@@ -33,7 +33,7 @@
  "thin_users": 30,
  "ask": {"cap_gain": 5, "cheap_tier_margin": 5, "new_benchmark_share": 0.8},
  "settled_questions": [],
- "same_task_benchmarks": ["aa-frontiercode-2-0", "aa-terminalbench-v4-1", "aa-briefcase", "aa-gdp-pdf", "aa-automationbench-aa", "vals-vibe-code-v1-1", "vals-finance-agent-v2.1", "vals-excel-modeling-v1.1"],
+ "same_task_benchmarks": ["aa-frontiercode-2-0", "aa-terminalbench-v4-1", "aa-briefcase", "aa-gdp-pdf", "aa-automationbench-aa", "vals-vibe-code-v1-1-1", "vals-finance-agent-v2.1", "vals-excel-modeling-v1.1"],
  "judgement_picks": [
   {"task": "Architecture and system design", "picks": [["Fable", "high"], ["Opus", "max"]], "basis": "No benchmark. Use the first for critical work"},
   {"task": "Web research (live browsing)", "picks": [["Neon", "high"]], "basis": "Not measured"},
@@ -59,7 +59,6 @@
   ["Finance Agent", "vals-finance-agent-v2.1", "finance"],
   ["Automation", "aa-automationbench-aa", "agent"],
   ["Agent steerability", "arena-agent-steerability", "agent"],
-  ["Tool-hallucination avoidance", "arena-agent-tool-hallucination", "agent"],
   ["Web front-end (Arena)", "arena-webdev", "ui"]
  ],
  "pairings": [

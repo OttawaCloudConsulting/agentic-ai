@@ -29,6 +29,10 @@ def convert(study, out, with_dropped=False):
     src = os.path.join(study, "data")
     os.makedirs(os.path.join(out, "index"), exist_ok=True)
     policy, used = read(os.path.join(ASSETS, "policy.json")), []
+    policy["task_indices"]["build"]["weights"] = {"aa-frontiercode-2-0": 40, "aa-terminalbench-v4-1": 30, "vals-vibe-code-v1-1": 15, "vals-code-migration-v1.1": 15}
+    policy["task_indices"]["agentic"]["weights"] = {"aa-automationbench-aa": 40, "arena-agent": 30, "arena-agent-steerability": 15, "arena-agent-tool-hallucination": 15}
+    policy["same_task_benchmarks"] = ["vals-vibe-code-v1-1" if b == "vals-vibe-code-v1-1-1" else b for b in policy["same_task_benchmarks"]]
+    policy["skills"].append(["Tool-hallucination avoidance", "arena-agent-tool-hallucination", "agent"])
     for path in sorted(glob.glob(os.path.join(src, "iter07-bench-*.json")) + glob.glob(os.path.join(src, "iter02-bench-*.json"))
                        + [os.path.join(src, "iter03-bench-t3-cost-per-turn.json")]):
         d = read(path)

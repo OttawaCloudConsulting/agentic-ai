@@ -10,7 +10,7 @@ Priors data of {{date}}, version {{version}}.
 2. **Download one snapshot.** Raw scores come from Priors' dataset. Index scores, plan-adjusted cost, time and tokens come from its tool API. The run starts again if Priors publishes new data midway.
 3. **Check the data** (section 4).
 4. **Score nine kinds of work.** Each has an index: a weighted mix of benchmarks that fit it. An overall blend and its three domains give the broad picture.
-5. **Work out direct coverage.** Priors fills in efforts nobody measured from the same model's other efforts, and still counts them as measured. **Direct coverage** is the share of an index measured at exactly that model and effort. Separate harness variants don't count.
+5. **Work out direct coverage.** Priors fills in efforts nobody measured from the same model's other efforts, and still counts them as measured. **Direct coverage** is the share of an index measured at exactly that model and effort. A publisher's own separate setup of a model doesn't count, but the model isn't listed as missing that benchmark.
 6. **Pick by stakes tier** (section 3).
 7. **Compare with the last run,** write the changelog, and ask about anything where the data disagrees with our policy. The process never changes a weight, cap or drop by itself.
 
@@ -92,6 +92,8 @@ OCC's user made all of these. The process can raise a question, but it never dec
 | D23 | Compare each family's current model with the one released immediately before it, whatever the numbering | Current |
 | D24 | Add Helium. Keep the dropped families out of the comparison | Current |
 | D25 | With two versions per family, a fallback must come from a different family | Current |
+| D26 | Replace Vibe Code Bench v1.1, which its publisher archived, with v1.1.1 | Current |
+| D27 | Drop Agent Arena tool hallucination, which its publisher stopped updating, and share its weight among the other agentic benchmarks in proportion | Current |
 
 ## 7. Lessons
 
@@ -100,7 +102,8 @@ OCC's user made all of these. The process can raise a question, but it never dec
 - Check coverage at every effort, not only each model's best one (L1), and at the exact effort being recommended (L25). Count what is measured at *both* efforts when comparing two (L29).
 - Before reading a capped result as a quality loss, check which efforts were measured at all (L16, L22).
 - Apply the coverage rule to every pick, including fallbacks, bulk and hand-edited cells (L30).
-- Search the data before calling something unmeasured, and report benchmarks that disagree instead of choosing one (L14). When a model is unranked, read what is missing before naming a cause (L9).
+- Search the data before calling something unmeasured, and report benchmarks that disagree instead of choosing one (L14). When a model is unranked, read what is missing before naming a cause (L9). A result in a publisher's own setup is still a result: ten of Haiku 4.5's were once reported as missing.
+- Check that each benchmark is still being updated. A retired one never gets results for new models, and looks like a gap in the models.
 - If no benchmark measures a quality, name the stand-in used. "Prose that doesn't sound like AI" isn't measured for these models; human preference is the nearest stand-in (L23).
 
 **Cost and time**
