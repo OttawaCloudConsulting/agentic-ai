@@ -1,5 +1,5 @@
 {
- "preamble": "These are instructions to you: follow them, and never quote or restate them in the output. Audience: reviewers new to this work. routing-guide.md holds the current picks. pairing-guide.md is only a proposal that nobody has adopted or tried, so never call pairing required. Always name a model with its version and its reasoning effort, for example 'Opus 5.6 max' or 'Gemini 4 Neon high', never 'Opus max' or 'Neon'. Copy every score, cost and time exactly from the documents. Where the guide says None, write None.",
+ "preamble": "These are instructions to you: follow them, and never quote or restate them in the output. Audience: reviewers new to this work. routing-guide.md holds the current picks. pairing-guide.md is only a proposal that nobody has adopted or tried, so never call pairing required. Always name a model with its version and its reasoning effort, for example 'Opus 5.6 max' or 'Gemini 4 Neon high', never 'Opus max' or 'Neon'. Copy every score, cost and time exactly from the documents. Where the guide says None, write None. Never invent example or placeholder data: every model, task and number shown must come from the documents, next to what it describes. No decorative diagrams with numbers, codes or reference ids, and no dates, rollout plans, owners or approvals that the documents don't state.",
  "artifacts": [
   {
    "key": "audio-deep-dive", "title": "Deep dive: choosing models by task", "kind": "audio", "check": "playable",
@@ -14,12 +14,12 @@
   {
    "key": "slides-review", "title": "Review deck: method, picks and limits", "kind": "slides", "check": "read",
    "args": ["--format", "detailed_deck", "--length", "default"], "sources": "documents",
-   "focus": "A review deck: problem and scope; the models compared and those dropped; method (cost basis, effort caps, direct coverage, stakes tiers, fallback and other-plan rules); the picks for all nine task types with index scores, as plain tables with every cell filled; whether each new version is better than the last; newest versions that can't be ranked yet; the proposed pairings; limits; open decisions."
+   "focus": "A review deck: problem and scope; the models compared and those dropped; method (cost basis, effort caps, direct coverage, stakes tiers, fallback and other-plan rules); the picks for all nine task types with index scores, as plain tables with every cell filled; whether each new version is better than the last; newest versions that can't be ranked yet; the proposed pairings; limits; open decisions. The title slide has a title and date only, no table. The open-decisions slide has text only, no figures."
   },
   {
    "key": "slides-briefing", "title": "Decision briefing for team leads", "kind": "slides", "check": "read",
    "args": ["--format", "presenter_slides", "--length", "short"], "sources": ["routing-guide.md", "pairing-guide.md", "README.md"],
-   "focus": "Decision briefing for team leads: which model and effort to use for each of the nine task types at the standard tier, when to move up to critical, the cheap bulk option, the other-plan pick when a subscription hits its limit, and the decisions still open. Show picks as plain tables with every cell filled."
+   "focus": "Decision briefing for team leads: which model and effort to use for each of the nine task types at the standard tier, when to move up to critical, the cheap bulk option, the other-plan pick when a subscription hits its limit, and the decisions still open. Show picks as plain tables with every cell filled. The title slide has a title and date only, no table. The open-decisions slide has text only, no figures."
   },
   {
    "key": "report-brief", "title": "Reviewer's brief", "kind": "report", "check": "report",

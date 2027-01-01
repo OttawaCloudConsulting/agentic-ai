@@ -87,7 +87,7 @@ def blocks(data, res):
     for family in dict.fromkeys(m["family"] for m in data.models):
         pair = sorted((m for m in data.models if m["family"] == family), key=lambda m: m["released"], reverse=True)
         if len(pair) < 2:
-            versions.append(f"### {family}\n\n{pair[0]['name']} is the first version of its family, so there is nothing to compare it with.\n")
+            versions.append(f"### {family}\n\n{pair[0]['name']} has no earlier version to compare it with.\n")
             continue
         new, old = pair[0]["name"], pair[1]["name"]
         rows = []
