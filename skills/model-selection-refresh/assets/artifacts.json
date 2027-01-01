@@ -1,5 +1,5 @@
 {
- "preamble": "Audience: reviewers new to this work. routing-guide.md holds the current picks. pairing-guide.md is only a proposal that nobody has adopted or tried, so never call pairing required. Always name a model with its version and its reasoning effort, for example 'Opus 5.6 max' or 'Gemini 4 Neon high', never 'Opus max' or 'Neon'. Copy every score, cost and time exactly from the documents. Where the guide says None, write None.",
+ "preamble": "These are instructions to you: follow them, and never quote or restate them in the output. Audience: reviewers new to this work. routing-guide.md holds the current picks. pairing-guide.md is only a proposal that nobody has adopted or tried, so never call pairing required. Always name a model with its version and its reasoning effort, for example 'Opus 5.6 max' or 'Gemini 4 Neon high', never 'Opus max' or 'Neon'. Copy every score, cost and time exactly from the documents. Where the guide says None, write None.",
  "artifacts": [
   {
    "key": "audio-deep-dive", "title": "Deep dive: choosing models by task", "kind": "audio", "check": "playable",

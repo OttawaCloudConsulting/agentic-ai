@@ -38,7 +38,7 @@ Every Priors call states these settings, because Priors' defaults change:
 | Fast | The quickest eligible configuration within {{standard}} points |
 | Fallback | The best eligible configuration from a different model family than the standard pick |
 | Other plan | The best eligible configuration on a different subscription from the standard pick |
-| Bulk | The cheap tier, Haiku. Neon low replaces it for research and agentic work, and is the one pick allowed under {{min_direct}} direct coverage |
+| Bulk | The cheap tier, Haiku. Neon low replaces it for research and agentic work, and for agentic work it may have as little as 40% direct coverage. That is the only exception to the rule above |
 | est. | Less than 100% direct coverage |
 | Est. alternative | A higher score that is mostly filled in by Priors. Use it knowing that |
 | Near-miss | A cheaper configuration that misses the cutoff by under half a point. Treat it as a tie |
@@ -64,6 +64,8 @@ A failed check stops the run.
 
 ## 6. Decisions
 
+OCC's user made all of these. The process can raise a question, but it never decides one.
+
 | # | Decision | Status |
 |---|---|---|
 | D1 | Use Priors as the evidence source | Current. The process uses its public API; agents can use its MCP server for questions |
@@ -72,7 +74,7 @@ A failed check stops the run.
 | D4 | Blend weights: development 50, business 30, knowledge 20 | Current |
 | D5 | Drop Luna, Hydrogen and Carbon. Carbon's lead on writing was a tie with Opus high (the intervals overlapped) at about eight times the cost. Neon low covered what Hydrogen was good at | Current |
 | D6 | Score work by task type: nine indices | Current |
-| D7 | Use T3 Code usage for cost and time. Same-task benchmark cost is side evidence | Current |
+| D7 | Use T3 Code usage for cost and time, although the study had recommended same-task benchmark cost. That is now side evidence | Current |
 | D8 | One cheap tier, Haiku. Neon low covers research and agentic bulk | Current |
 | D9 | Keep Sol and Terra | Replaced: Sol kept under D14, Terra dropped under D18 |
 | D10 | Group by task type, not provider. Fall back to the closest capability on any provider | Current. Fallback now means a different family (D25) |

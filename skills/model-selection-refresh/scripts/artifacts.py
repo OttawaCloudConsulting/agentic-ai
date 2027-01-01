@@ -8,6 +8,8 @@ from changelog import LABELS
 from common import ASSETS, Data, Stop, read
 from docs import facts
 
+KINDS = {"audio": ["audio"], "slides": ["slide_deck"], "report": ["report"], "infographic": ["infographic"], "mindmap": ["mind_map"],
+         "data-table": ["data_table", "data_table_xlsx"]}
 MAX_ATTEMPTS = 3  # the first try and two retries
 TASK_WORDS = {"build": r"build", "quality": r"review|quality", "ui": r"front-?end|\bui\b", "docs": r"documentation|\bdocs\b", "research": r"research",
               "office": r"office", "finance": r"financ", "salesmkt": r"sales", "agentic": r"agentic"}
@@ -47,13 +49,22 @@ class Checker:
         decimals = len(text.split(".")[1]) if "." in text else 0
         return value is not None and abs(float(text) - value) <= 0.5001 * 10 ** -decimals
 
+    @classmethod
+    def same_cost(cls, text, value):
+        """Costs are small, so $0.00 or $0.0 would "match" by rounding. Demand a figure within 10% as well."""
+        return cls.close(text, value) and abs(float(text) - value) <= 0.1 * value
+
+    def stranger(self, text):
+        """A model name we don't compare, or a model without its version and effort, where a pick should be."""
+        return re.search(r"\b(opus|sonnet|haiku|fable|astra|sol|neon|helium|terra|luna|carbon|hydrogen|gpt|gemini|claude)\b", text, re.I)
+
     def figures(self, text):
         """Wrong costs, times and scores stated right after a configuration."""
         errors = []
         for label, after in self.configs(text):
             after = after.split("|")[0]
-            for m in re.findall(r"\$(\d*\.\d+)", after)[:1]:
-                if not self.close(m, self.costs.get(label)):
+            for m in re.findall(r"\$(\d*\.?\d+)", after)[:1]:
+                if not self.same_cost(m, self.costs.get(label)):
                     errors.append(f"{label}: cost ${m}, should be ${self.costs.get(label)}")
             for m in re.findall(r"(?<![\d.])(\d+(?:\.\d+)?) ?(?:s|sec|seconds)\b", after)[:1]:
                 if not self.close(m, self.times.get(label)):
@@ -74,7 +85,9 @@ class Checker:
             return [] if re.match(r"none\b", text, re.I) else [f"{where}: {text[:60]!r}, should be None"]
         if not found or found[0][0] != want:
             return [f"{where}: {found[0][0] if found else text[:60]!r}, should be {want}"]
-        score = re.match(r"[\s:(\[,–-]*(\d+\.\d+)", found[0][1])
+        if self.stranger(text[:self.pattern.search(text.lower()).start()]):
+            return [f"{where}: names another model before {want}: {text[:60]!r}"]
+        score = re.search(r"(?<![$\d.])(\d+\.\d+)(?!\d* ?(?:s\b|%))", found[0][1])
         if score and not self.close(score[1], self.routing[key][slot]["score"]):
             return [f"{where}: score {score[1]}, should be {self.routing[key][slot]['score']}"]
         return []
@@ -146,11 +159,11 @@ class Checker:
                     errors.append(f"{where}: {name} is blank, should be {value}")
                     continue
                 text = number[0]
-                if name == "direct" and float(text) > 1:
+                if name == "direct" and ("%" in raw or float(text) > 1):
                     value *= 100
-                if name == "cost" and 0 < float(text) < 0.001 and "." in text:
-                    text = f"{float(text):.4f}"
-                if not self.close(text, value):
+                if name == "cost" and isinstance(r[column[name]], float):
+                    text = f"{float(text):.4f}"  # a spreadsheet number: trailing zeros are lost
+                if not (self.same_cost if name == "cost" else self.close)(text, value):
                     errors.append(f"{where}: {name} {raw}, should be {value}")
         errors += [f"{self.routing[k]['name']}, {LABELS[s].lower()}: {seen.count((k, s))} rows, should be 1" for k in self.routing for s in SLOTS if seen.count((k, s)) != 1]
         return errors
@@ -165,6 +178,18 @@ class Checker:
             key = next((k for k in (self.task(t) for t in reversed(path)) if k), None)
             slot = next((s for t in reversed(path) for s in SLOTS if re.search(rf"\b{LABELS[s]}\b", t, re.I)), None)
             found = self.configs(name)
+            for config, after in found:  # "Build and ship: Opus 5.6 max (Critical/Fast)"
+                tiers = re.match(r" ?\(([^)]*)\)", after)
+                for s in SLOTS if key and tiers else ():
+                    if re.search(rf"\b{LABELS[s]}\b", tiers[1], re.I) and config != (self.routing[key][s] or {}).get("config"):
+                        errors.append(f"{self.routing[key]['name']}, {LABELS[s].lower()}: {config}, should be {(self.routing[key][s] or {}).get('config')}")
+            # "Critical: ..." in the node itself, or a parent "Critical" below a task
+            own = next((s for s in SLOTS for i, t in enumerate(path[-2:]) if re.match(rf"{LABELS[s]}( pick| tier)?\b\W*(:|$)", t, re.I)
+                        and (i == len(path[-2:]) - 1 or any(self.task(p) for p in above))), None)
+            if key and own and not found and not re.search("alternative|near|pair", " ".join(path), re.I):
+                want = (self.routing[key][own] or {}).get("config")
+                if self.stranger(name) or (want and re.search(r"\bnone\b", name, re.I)):
+                    errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {name[:60]!r}, should be {want or 'None'}")
             if key and found:
                 r = self.routing[key]
                 if slot and re.search(rf"\b{LABELS[slot]}\b", " ".join(path[-2:]), re.I) and not re.search("alternative|near|pair", " ".join(path), re.I):
@@ -199,28 +224,33 @@ def advance(root, state, save, nlm, log=print, wait=1500, poll=20):
     plan, journal = spec(), state.setdefault("artifacts", {})
     items = {a["key"]: a for a in plan["artifacts"]}
     known = {t["id"] for j in journal.values() for t in j["attempts"]}
-    for a in nlm.artifacts():
-        if a["id"] not in known:  # left by an interruption between creating and recording it
-            log(f"deleting an unrecorded {a['type']}")
-            nlm.delete_artifact(a["id"])
+    for a in [a for a in nlm.artifacts() if a["id"] not in known]:
+        # Ours if a creation of this kind was announced but never recorded, because the run was interrupted between the two.
+        lost = next((k for k, j in journal.items() if j.get("creating") and a["type"] in KINDS[items[k]["kind"]]), None)
+        if not lost:
+            raise Stop(f"the notebook has an artifact this run didn't make ({a['type']} {a['id']}). Ask the user about it; nothing was deleted.")
+        journal[lost].update(creating=False, attempts=journal[lost]["attempts"] + [{"id": a["id"], "status": "creating", "errors": []}])
+        save()
     for key, item in items.items():
         j = journal.setdefault(key, {"attempts": [], "result": None})
         last = j["attempts"][-1] if j["attempts"] else None
         if j["result"] or (last and last["status"] != "failed"):
             continue
         if len(j["attempts"]) >= MAX_ATTEMPTS:
-            _settle(nlm, item, j)
-            save()
+            _settle(nlm, item, j, save)
             continue
+        j["creating"] = True
+        save()
         try:
             j["attempts"].append({"id": create(nlm, item, plan["preamble"], state["uploaded"]), "status": "creating", "errors": []})
-        except Stop as e:
-            j["attempts"].append({"id": None, "status": "failed", "errors": [str(e)]})
+        except Stop as e:  # nothing was made, so it doesn't count as an attempt
+            log(f"{key}: not created: {e}")
+        j["creating"] = False
         save()
-        log(f"{key}: attempt {len(j['attempts'])} {j['attempts'][-1]['status']}")
+        log(f"{key}: attempt {len(j['attempts'])}")
     checker, deadline = Checker(os.path.join(root, "current")), time.time() + wait
     while True:
-        waiting = {k: j["attempts"][-1] for k, j in journal.items() if j["attempts"][-1]["status"] == "creating"}
+        waiting = {k: j["attempts"][-1] for k, j in journal.items() if j["attempts"] and j["attempts"][-1]["status"] == "creating"}
         if not waiting:
             break
         listed = {a["id"]: a for a in nlm.artifacts()}
@@ -229,19 +259,28 @@ def advance(root, state, save, nlm, log=print, wait=1500, poll=20):
             if found["status"] == "completed":
                 _inspect(root, nlm, checker, items[key], attempt, found["type"], len(journal[key]["attempts"]))
             elif found["status"] in ("failed", "error"):
-                attempt.update(status="failed", errors=["NotebookLM failed to generate it"])
+                journal[key]["attempts"].remove(attempt)  # nothing usable was made, so it doesn't count as an attempt
+                if attempt["id"] in listed:
+                    nlm.delete_artifact(attempt["id"])
+                save()
+                log(f"{key}: NotebookLM failed to generate it; run artifacts again")
+                continue
             else:
                 continue
             log(f"{key}: {attempt['status']}" + (f" ({len(attempt['errors'])} errors)" if attempt["errors"] else ""))
             if attempt["status"] == "passed":
-                _settle(nlm, items[key], journal[key])
+                _settle(nlm, items[key], journal[key], save)
             save()
         if time.time() > deadline:
             raise Stop(f"still generating: {sorted(waiting)}. Run artifacts again.")
-        if any(j["attempts"][-1]["status"] == "creating" for j in journal.values()):
+        if any(j["attempts"] and j["attempts"][-1]["status"] == "creating" for j in journal.values()):
             time.sleep(poll)
-    if nlm.chats():
-        nlm.delete_chats()  # the data table is made through the chat
+    made = len(journal["data-table-routing"]["attempts"])
+    turns = sum(c["turn_count"] for c in nlm.chats())
+    if 0 < turns <= 2 * made:  # the data table is made through the chat: one question and its answer per attempt
+        nlm.delete_chats()
+    elif turns:
+        log("the notebook has chats this run didn't make, so its chat history was left alone")
     return status(journal)
 
 
@@ -255,20 +294,17 @@ def _inspect(root, nlm, checker, item, attempt, kind, number):
     attempt["status"] = "failed" if attempt["errors"] else "passed"
 
 
-def _settle(nlm, item, j):
-    """Keep the passing or best attempt and delete the rest. A failed one says so in its title."""
-    made = [a for a in j["attempts"] if a["id"]]
+def _settle(nlm, item, j, save):
+    """Keep the passing or best attempt and delete the rest. A failed one says so in its title. Safe to repeat."""
+    made, live = j["attempts"], {a["id"] for a in nlm.artifacts()}
     passed = [a for a in made if a["status"] == "passed"]
-    if not made:
-        j["result"] = "failed"
-        return
     keep = passed[0] if passed else min(made, key=lambda a: len(a["errors"]))
     for a in made:
-        if a is not keep and not a.get("deleted"):
+        if a is not keep and a["id"] in live:
             nlm.delete_artifact(a["id"])
-            a["deleted"] = True
     nlm.rename_artifact(keep["id"], item["title"] if passed else f"FAILED CHECK: {item['title']}")
     j.update(kept=keep["id"], result="passed" if passed else "failed", errors=keep["errors"])
+    save()
 
 
 def verdict(state, save, nlm, key, passed, errors):
@@ -282,7 +318,7 @@ def verdict(state, save, nlm, key, passed, errors):
         raise Stop("say what is wrong: list each wrong, blank or missing value")
     attempt.update(status="passed" if passed else "failed", errors=[] if passed else errors)
     if passed or len(j["attempts"]) >= MAX_ATTEMPTS:
-        _settle(nlm, item, j)
+        _settle(nlm, item, j, save)
     save()
 
 
@@ -295,11 +331,10 @@ def accept(state, save, nlm, keys):
             continue
         if j["result"] is None:
             raise Stop(f"{key} isn't finished: run artifacts, or record a verdict, first")
+        nlm.rename_artifact(j["kept"], f"{titles[key]} (known errors)")
         j["result"] = "accepted"
-        if j.get("kept"):
-            nlm.rename_artifact(j["kept"], f"{titles[key]} (known errors)")
     save()
 
 
 def status(journal):
-    return {k: j["result"] or j["attempts"][-1]["status"] for k, j in journal.items()}
+    return {k: j["result"] or (j["attempts"][-1]["status"] if j["attempts"] else "not created") for k, j in journal.items()}

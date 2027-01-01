@@ -95,41 +95,60 @@ class Run:
         self.log(f"\nReady for approval: {staging}\nWhy: {'; '.join(diff['reasons']) or 'forced'}\n{len(diff['picks'])} picks changed. Questions for the user:")
         for q in data.meta["asked"]:
             self.log(f"- {q['text']}")
+        self.holdings()
         return diff
 
+    def holdings(self):
+        """What people added to the notebook that publishing would delete."""
+        notes, chats = self.nlm.notes(), self.nlm.chats()
+        self.log(f"The notebook holds {len(notes)} notes and {len(chats)} used chats. Publishing deletes them and keeps a copy until the run is done.")
+        for n in notes:
+            self.log(f"- note: {n.get('title') or n['id']}")
+        for c in chats:
+            self.log(f"- chat, {c['turn_count']} turns: {c.get('preview', '')[:100]}")
+
     def approve(self):
-        self.need("written", "approved")
-        publish.check_target(self.nlm, read(self.path("local.json")))
-        notes = self.nlm.notes()
-        self.state.update(stage="approved", approved=publish.digest(self.path("staging")), notes=sorted(n["id"] for n in notes))
+        self.need("written", "approved", "publishing")
+        local = read(self.path("local.json"))
+        publish.check_target(self.nlm, local, self.state.get("target"))
+        if self.state["stage"] == "publishing":  # new content appeared midway and the user has now seen it
+            if publish.digest(self.path("staging")) != self.state["approved"]:
+                raise Stop("the staged files changed while publishing. Restore the approved ones.")
+            self.state["backed_up"] = False  # so the new content is copied too
+        self.state.update(approved=publish.digest(self.path("staging")), target=local["notebook"], seen=publish.inventory(self.nlm))
+        if self.state["stage"] != "publishing":
+            self.state["stage"] = "approved"
         self.save()
-        self.log(f"Approved. The notebook has {len(notes)} notes that publishing will delete (a copy is kept in backup/).")
+        self.holdings()
+        self.log("Approved.")
 
     def publish(self):
         self.need("approved", "publishing")
-        if os.path.exists(self.path("staging")):
-            publish.check_target(self.nlm, read(self.path("local.json")))
+        if not self.state.get("verified"):
+            publish.preflight(self.root, self.path("staging"), self.state, self.nlm)
             self.state["stage"] = "publishing"
             self.save()
-            if not self.state.get("verified"):
-                publish.publish(self.root, self.path("staging"), self.state, self.save, self.nlm, self.log)
-                self.state["verified"] = True
-                self.save()
+            publish.publish(self.root, self.path("staging"), self.state, self.save, self.nlm, self.log)
+            self.state["verified"] = True
+            self.save()
         publish.promote(self.root, self.state, self.save)
         self.log("Sources are live and current/ is updated. Next: artifacts.")
 
     def artifacts(self, **timing):
-        self.need("artifacts")
-        publish.check_target(self.nlm, read(self.path("local.json")))
+        self._target()
         return self._finish(artifacts.advance(self.root, self.state, self.save, self.nlm, self.log, **timing))
 
-    def verdict(self, key, passed, errors):
+    def _target(self):
         self.need("artifacts")
+        publish.check_target(self.nlm, read(self.path("local.json")), self.state["target"])
+
+    def verdict(self, key, passed, errors):
+        self._target()
         artifacts.verdict(self.state, self.save, self.nlm, key, passed, errors)
         return self._finish(artifacts.status(self.state["artifacts"]))
 
     def accept(self, keys):
-        self.need("artifacts")
+        self._target()
         artifacts.accept(self.state, self.save, self.nlm, keys)
         return self._finish(artifacts.status(self.state["artifacts"]))
 
@@ -137,9 +156,13 @@ class Run:
         for key, value in status.items():
             j = self.state["artifacts"][key]
             self.log(f"{key}: {value}" + (f"  read {j['attempts'][-1]['file']}" if value == "needs reading" else ""))
-            for e in (j.get("errors") or j["attempts"][-1]["errors"])[:20] if value in ("failed", "accepted") else []:
+            for e in (j.get("errors") or j["attempts"][-1]["errors"])[:40] if value in ("failed", "accepted") else []:
                 self.log(f"    {e}")
         if all(v in ("passed", "accepted") for v in status.values()) and len(status) == len(artifacts.spec()["artifacts"]):
+            live = {a["id"] for a in self.nlm.artifacts() if a["status"] == "completed"}
+            gone = [k for k, j in self.state["artifacts"].items() if j.get("kept") not in live]
+            if gone:
+                raise Stop(f"these artifacts are no longer in the notebook: {gone}. The backup is kept.")
             self.state["stage"] = "done"
             self.save()
             if os.path.exists(self.path("backup")):

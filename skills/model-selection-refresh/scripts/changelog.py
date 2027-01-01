@@ -54,6 +54,12 @@ def pick_inputs(old, new, key, *labels):
             notes.append(f"{label}: index score {a['score']} to {b['score']}, cost ${a['x']} to ${b['x']}")
         moved = []
         for bid in new.indices[key]["weights"]:
+            if bid not in old.meta["benchmarks_used"]:
+                moved.append(f"{bid} added to the index")
+                continue
+            if old.bench(bid)["benchmark"]["name"] != new.bench(bid)["benchmark"]["name"]:
+                moved.append(f"{bid} redefined, so not comparable")
+                continue
             x, y = direct_values(old, bid).get(label), direct_values(new, bid).get(label)
             unit = new.bench(bid)["benchmark"]["unit"]
             if x is None and y is not None:

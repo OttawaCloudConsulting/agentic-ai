@@ -60,7 +60,7 @@ def route_index(data, key, tolerance=None, capped=None):
     override = pol["bulk_overrides"].get(key)
     if override:
         newest = {m["name"]: m["released"] for m in data.models}
-        named = [c for c in pts if family(c) == override["family"] and c["effort"] == override["effort"]]
+        named = [c for c in pts if family(c) == override["family"] and c["effort"] == override["effort"] and c["direct"] >= override.get("min_direct", floor)]
         bulk = max(named, key=lambda c: newest[c["model"]]) if named else None
     else:
         bulk = best([c for c in ok if family(c) == pol["bulk_family"]])
@@ -117,7 +117,7 @@ def effort_check(data, models=None):
         axes = {a: {(p["model"], p["effort"]): p for p in data.points(k, a).values()} for a in ("cost", "time", "tokens")}
         for m in models or [m["name"] for m in data.models]:
             high = axes["cost"].get((m, "high"))
-            for e in ("xhigh", "max"):
+            for e in data.policy["above_cap"]:
                 up = axes["cost"].get((m, e))
                 if not high or not up:
                     continue
@@ -236,21 +236,26 @@ def dominance(data):
 
 
 def pairings(data, routing, prof):
-    """Producer from the routing pick, partner from the best within-cap value on the skill it covers."""
+    """Producer from the routing pick, partner from the best within-cap value on the skill it covers.
+    Separate harness results are left out: the price shown is for the normal configuration."""
     out = []
     for p in data.policy["pairings"]:
         bid = prof[p["skill"]]["bid"]
         at = {}
+        best = {}
         for r in data.rows(bid):
-            key = f"{r['model']} {r['effort']}"
-            at[key] = max(r["value"], at.get(key, r["value"]))
+            if "~" in r["variantId"]:
+                continue
+            at[f"{r['model']} {r['effort']}"] = r["value"]
+            if not data.capped(r["model"], r["effort"]) and (r["model"] not in best or r["value"] > best[r["model"]]["value"]):
+                best[r["model"]] = {"value": round(r["value"], 2), "effort": r["effort"]}
         cost = {label: q["x"] for label, q in data.points("dev", "cost").items()}
         for tier in p["tiers"]:
             producer = routing[p["index"]][tier]
             if not producer:
                 continue
             name = next(n for n in data.by_name if producer["config"].startswith(n + " "))
-            ranked = sorted(prof[p["skill"]]["vals"].items(), key=lambda kv: kv[1]["rank"])
+            ranked = sorted(best.items(), key=lambda kv: -kv[1]["value"])
             rivals, seen = [], set()
             for m, v in ranked:
                 model = data.by_name[m]

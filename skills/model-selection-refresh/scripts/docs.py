@@ -248,7 +248,7 @@ def render(data, res, notes=None):
         with open(os.path.join(ASSETS, "templates", f"{doc}.md"), encoding="utf-8") as f:
             text = f.read()
         extra = (notes or {}).get(doc, "").strip()
-        check_note(doc, extra, data, res)
+        check_note(doc, extra, data)
         values["notes"] = f"## Notes on this run\n\n{extra}\n" if extra else ""
         unknown = set(re.findall(r"\{\{(\w+)\}\}", text)) - set(values)
         if unknown:
@@ -259,7 +259,7 @@ def render(data, res, notes=None):
 
 
 def facts(data, res):
-    """Every figure we hold for each configuration, as the texts a note may use: scores, costs, seconds, shares, raw values."""
+    """Every figure we hold for each configuration, as text: scores, costs, seconds, shares, raw values."""
     out = {}
     def add(label, *values):
         for v in values:
@@ -279,21 +279,11 @@ def facts(data, res):
     return out
 
 
-def check_note(doc, text, data, res):
-    """Stop on any decimal, dollar or percent figure in a note that isn't one of ours for a configuration named in the same sentence."""
-    if not text:
-        return
-    known = facts(data, res)
-    labels = sorted(known, key=len, reverse=True)
-    for sentence in re.split(r"(?<=[.!?])\s+|\n", text):
-        named, rest = [], sentence
-        for l in labels:
-            if l in rest:
-                named.append(l)
-                rest = rest.replace(l, " ")
-        for n in data.by_name:
-            rest = rest.replace(n, " ")
-        for raw in re.findall(r"\$?\d[\d,]*(?:\.\d+)?%?|\.\d+", rest):
-            figure = raw.strip("$%")
-            if (raw != figure or "." in figure or len(figure) > 2) and not any(figure in known[l] for l in named):
-                raise Stop(f"note for {doc}: {raw!r} is not a figure we hold for {named or 'any configuration named'} in: {sentence.strip()}")
+def check_note(doc, text, data):
+    """Notes explain; the tables hold the figures. Stop on any number that isn't part of a model name, so a note can't state a wrong one."""
+    rest = text
+    for n in sorted(data.by_name, key=len, reverse=True):
+        rest = rest.replace(n, " ")
+    found = re.search(r"[^\n.]*\d[^\n.]*", rest)
+    if found:
+        raise Stop(f"note for {doc} contains a number. Point to the table instead: {found[0].strip()!r}")

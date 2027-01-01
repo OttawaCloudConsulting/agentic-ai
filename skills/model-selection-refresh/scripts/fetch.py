@@ -10,7 +10,7 @@ import time
 import urllib.error
 import urllib.request
 
-from analyse import configs
+from analyse import SLOTS, configs
 from common import ASSETS, Data, Stop, read, write
 
 API = "https://mypriors.com/api"
@@ -230,11 +230,29 @@ def validate(data):
         lost = {m["id"] for m in data.models} - listed
         if lost:
             raise Stop(f"{key}: no score and no reason for {sorted(lost)}")
+    _reconcile(data, cost)
     users = _by_config(data, "t3-cost-per-turn", "users")
     data.meta["not_priced"] = {m: sorted(e) for m, e in not_priced.items()}
     data.meta["thin"] = sorted(l for l, n in users.items() if n is not None and n < policy["thin_users"])
     write(os.path.join(data.folder, "meta.json"), data.meta)
     return data
+
+
+def _reconcile(data, api_cost):
+    """T3 Code cost, time and tokens are one figure per configuration, so every index must repeat them. Scores must match the ranking."""
+    seen = {}
+    for key in data.all_indices:
+        scores = {f"{r['model']} {r['effort']}": r["score"] for r in data.load("index", f"{key}-scores.json")["rows"]}
+        for axis in ("cost", "time") + (("tokens",) if key in data.indices else ()):
+            for label, p in data.points(key, axis).items():
+                first = seen.setdefault((axis, label), p["x"])
+                if abs(p["x"] - first) > 0.001 * max(abs(first), 1e-9):
+                    raise Stop(f"{key}: {axis} of {label} is {p['x']}, but {first} on another index")
+                if label not in scores or abs(p["score"] - scores[label]) > 0.011:
+                    raise Stop(f"{key}: {label} scores {p['score']} on the {axis} chart but {scores.get(label)} in the ranking")
+    wrong = [l for l, p in data.points("dev", "cost-api").items() if api_cost.get(l) and abs(p["x"] / api_cost[l] - 1) > 0.02]
+    if wrong:
+        raise Stop(f"API-price costs don't match T3 Code's cost per turn for {wrong}")
 
 
 def _by_config(data, bid, field):
@@ -270,14 +288,14 @@ def questions(data, results, previous=None):
     for k, r in routing.items():
         name = data.indices[k]["name"]
         bulk = r["bulk"]
-        if bulk and not r["bulk_override"]:
+        if bulk:
             better = [c for c in configs(data, k) if c["direct"] >= pol["min_direct"] and data.by_name[c["model"]]["available"]
                       and not data.capped(c["model"], c["effort"]) and c["score"] >= bulk["score"] + ask["cheap_tier_margin"] and c["cost"] <= bulk["cost"]]
             if better:
                 top = max(better, key=lambda c: c["score"])
                 add(f"cheap:{k}:{top['label']}", f"{name}: {top['label']} scores {top['score'] - bulk['score']:.1f} points above the cheap-tier pick "
                     f"({bulk['config']}) at the same cost or less. Switch the bulk pick?")
-    for s in ("standard", "bulk", "other_plan"):
+    for s in SLOTS:
         empty = [k for k, r in routing.items() if r[s] is None]
         if empty:
             add(f"empty:{s}:{','.join(empty)}", f"Nothing is eligible for the {s.replace('_', ' ')} pick on: "

@@ -11,7 +11,9 @@ import unittest
 import zlib
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+import analyse  # noqa: E402
 import artifacts  # noqa: E402
+import changelog  # noqa: E402
 import docs  # noqa: E402
 import fetch  # noqa: E402
 import publish  # noqa: E402
@@ -146,9 +148,12 @@ class FakeNlm:
     artifacts = lambda self: list(self._artifacts.values())
     notes = lambda self: self._notes
     chats = lambda self: self._chats
-    labels = lambda self: dict(self._labels)
     content = lambda self, i: self._sources[i][1]
     export_chat = lambda self, s: "{}"
+
+    def labels(self):
+        assert self._labels, "listing labels when none exist makes NotebookLM invent some"
+        return dict(self._labels)
 
     def add(self, path):
         self._change()
@@ -284,14 +289,39 @@ class Data_(Case):
         r.run({"models": [m for m in CATALOG["models"] if "opus" not in m]})
         self.assertFalse([c for k in r_routing(self.root).values() for c in k.values() if isinstance(c, dict) and "Opus" in c.get("config", "")])
 
+    def test_one_odd_figure_stops_the_run(self):
+        for axis, field, value in (("build-cost", "x", 1e-6), ("build-cost", "score", 100), ("build-time", "x", 0.01), ("dev-cost-api", "x", 99)):
+            with self.subTest(axis=axis, field=field):
+                out = os.path.join(self.root, "odd")
+                shutil.rmtree(out, ignore_errors=True)
+                fetch.fetch(out, CATALOG, self.priors, QUIET)
+                path = os.path.join(out, "index", axis + ".json")
+                chart = read(path)
+                next(p for p in chart["points"] if p["label"] == "Opus 5.5 high")[field] = value
+                write(path, chart)
+                with self.assertRaises(Stop):
+                    fetch.validate(Data(out))
+
+    def test_bulk_override_needs_its_own_coverage(self):
+        self.staged()
+        data = Data(os.path.join(self.root, "staging", "data"))
+        for b in data.indices["research"]["weights"]:
+            data.direct_rows(b).discard(("Gemini 4 Neon", "low"))
+        self.assertIsNone(analyse.route_index(data, "research")["bulk"])
+
+    def test_added_benchmark_is_described_not_compared(self):
+        old, new = (Data(os.path.join(self.root, "current", "data")) for _ in range(2))
+        old.meta = dict(old.meta, benchmarks_used=[b for b in old.meta["benchmarks_used"] if b != "bughunt"])
+        self.assertIn("bughunt added to the index", changelog.pick_inputs(old, new, "quality", "Opus 5 high"))
+
     def test_notes_may_only_use_our_figures(self):
         self.staged()
         data = Data(os.path.join(self.root, "staging", "data"))
-        res = {n: read(os.path.join(data.folder, f"{n}.json")) for n in ("coverage", "routing")}
-        pick = res["routing"]["build"]["standard"]
-        docs.check_note("README", f"{pick['config']} scores {pick['score']:.1f} on build.", data, res)
-        with self.assertRaises(Stop):
-            docs.check_note("README", f"{pick['config']} scores 99.9 on build.", data, res)
+        pick = r_routing(self.root)["build"]["standard"]
+        docs.check_note("README", f"{pick['config']} leads on build.", data)
+        for claim in ("ranks 99", "costs $100.0", "takes 42 s"):
+            with self.assertRaises(Stop):
+                docs.check_note("README", f"{pick['config']} {claim}.", data)
 
 
 def r_routing(root):
@@ -321,6 +351,8 @@ class Publishing(Case):
         r.approve()
         for break_it, message in ((lambda: setattr(self.nlm, "_title", "Another"), "titled"), (lambda: setattr(self.nlm, "nb", "production"), "target"),
                                   (lambda: setattr(self.nlm, "allowance", 5), "allowance"), (lambda: self.nlm._notes.append({"id": "n"}), "notes"),
+                                  (lambda: self.nlm._chats.append({"conversation_id": "new", "turn_count": 1}), "chats"),
+                                  (lambda: self.nlm._artifacts.update(x={"id": "x", "type": "report", "status": "completed"}), "artifacts"),
                                   (lambda: write(os.path.join(self.root, "staging", "README.md"), "edited"), "changed after you approved")):
             self.nlm = FakeNlm()
             break_it()
@@ -328,6 +360,36 @@ class Publishing(Case):
                 self.new().publish()
             self.assertEqual(self.nlm.changes, 0)
             self.assertEqual(self.marker(), "v1")
+            self.assertEqual(self.new().state["stage"], "approved", "a refusal before deletion must not wedge the run")
+
+    def test_approval_belongs_to_one_notebook(self):
+        self.staged().approve()
+        write(os.path.join(self.root, "local.json"), {"notebook": {"id": "other", "title": "Test notebook"}})
+        self.nlm.nb = "other"
+        with self.assertRaisesRegex(Stop, "approval was for"):
+            self.new().publish()
+        self.assertEqual(self.nlm.changes, 0)
+
+    def test_a_note_added_midway_is_not_deleted_until_approved(self):
+        self.staged().approve()
+        self.nlm.break_after = 30
+        with self.assertRaises(Interrupted):
+            self.new().publish()
+        self.nlm.break_after = None
+        self.nlm._notes.append({"id": "n", "title": "Keep me"})
+        with self.assertRaisesRegex(Stop, "approve again"):
+            self.new().publish()
+        self.assertEqual(len(self.nlm.notes()), 1)
+        self.new().approve()
+        self.finish(self.new())
+        self.assertEqual(len(os.listdir(os.path.join(self.root, "backup"))), 2, "the first backup must survive a second approval")
+
+    def test_lost_staging_is_not_mistaken_for_published(self):
+        self.staged().approve()
+        shutil.rmtree(os.path.join(self.root, "staging"))
+        with self.assertRaises(Stop):
+            self.new().publish()
+        self.assertNotEqual(self.new().state["stage"], "artifacts")
 
     def test_every_interruption_resumes(self):
         self.staged().approve()
@@ -362,6 +424,13 @@ class Publishing(Case):
         self.assertEqual(self.marker(), "v1")
         self.finish(self.new())
 
+    def test_comparison_ignores_formatting_but_not_content(self):
+        sent = "## 1. Which tier?\n\n1. **Adopt** `this`?\n\n| A | 64.2 |\n"
+        self.assertEqual(publish.plain(sent), publish.plain("1. Which tier?\n\nAdopt this?\nA\n64.2"))
+        self.assertNotEqual(publish.plain(sent), publish.plain("1. Which tier?\n\nAdopt this?\nA\n64.3"))
+        self.assertNotEqual(publish.plain("64.2"), publish.plain("6.42"))
+        self.assertNotEqual(publish.plain("| -1.2 |"), publish.plain("1.2"))
+
     def test_same_data_ends_early_after_publishing(self):
         r = self.staged()
         r.approve()
@@ -390,7 +459,10 @@ class Artifacts(Case):
         with self.assertRaises(Interrupted):
             self.new().artifacts(poll=0)
         self.nlm.break_after = None
-        self.nlm._artifacts["orphan"] = {"id": "orphan", "type": "audio", "status": "completed"}
+        self.nlm._artifacts["theirs"] = {"id": "theirs", "type": "report", "status": "completed"}
+        with self.assertRaisesRegex(Stop, "didn't make"):
+            self.new().artifacts(poll=0)
+        del self.nlm._artifacts["theirs"]
         status = self.new().artifacts(poll=0)
         self.assertEqual(len(self.nlm.artifacts()), 8)
         waiting = [k for k, v in status.items() if v == "needs reading"]
@@ -399,6 +471,24 @@ class Artifacts(Case):
             self.new().verdict(k, True, [])
         self.assertEqual(self.new().state["stage"], "done")
         self.assertFalse(os.path.exists(os.path.join(self.root, "backup")))
+
+    def test_creation_failures_never_count_as_finished(self):
+        self.nlm.create = lambda args: (_ for _ in ()).throw(Stop("no"))
+        for _ in range(4):
+            status = self.new().artifacts(poll=0)
+        self.assertEqual(set(status.values()), {"not created"})
+        with self.assertRaises(Stop):
+            self.new().accept(["report-brief"])
+
+    def test_cleanup_can_be_repeated(self):
+        self.results["report"] = ["wrong pick"]
+        for _ in range(3):
+            self.new().artifacts(poll=0)
+        self.nlm.rename_artifact, rename = (lambda *_: (_ for _ in ()).throw(Interrupted())), self.nlm.rename_artifact
+        with self.assertRaises(Interrupted):
+            self.new().artifacts(poll=0)
+        self.nlm.rename_artifact = rename
+        self.assertEqual(self.new().artifacts(poll=0)["report-brief"], "failed")
 
     def test_failures_are_retried_twice_then_labelled(self):
         self.results["report"] = ["wrong pick"]
@@ -438,6 +528,8 @@ class Checks(Case):
         self.assertTrue(self.errors(self.good.replace(pick["config"], "Haiku 5.5 low", 1)))
         self.assertTrue(self.errors(self.good.replace(f"{pick['cost']:.4f}", "9.9999", 1)))
         self.assertTrue(self.errors(self.good.replace(f"| {pick['config']} {pick['score']:.1f} (${pick['cost']:.4f}, {pick['time']:.0f} s) |", "| |", 1)))
+        self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", f"{pick['config']} (score 1.2)", 1)))
+        self.assertTrue(self.errors(self.good.replace(f"| {pick['config']}", f"| Opus 4.8 high or {pick['config']}", 1)))
         self.assertTrue(self.errors(self.good + "\nPairing is mandatory for critical work, as proposed."))
 
     def test_mind_map(self):
@@ -446,8 +538,33 @@ class Checks(Case):
         path = os.path.join(self.root, "map.json")
         write(path, tree(pick))
         self.assertEqual(self.checker.mindmap(path), [])
-        write(path, tree("Haiku 5.5 low"))
-        self.assertEqual(len(self.checker.mindmap(path)), 1)
+        write(path, {"name": "Research: Haiku 5.5 low (Critical/Standard)"})
+        self.assertEqual(len(self.checker.mindmap(path)), 2)
+        write(path, {"name": "Critical tier", "children": [{"name": "Fable max permitted for critical code review"}]})
+        self.assertEqual(self.checker.mindmap(path), [])
+        for wrong in ("Haiku 5.5 low", "Opus 4.1 max", "Opus max"):
+            write(path, tree(wrong))
+            self.assertEqual(len(self.checker.mindmap(path)), 1, wrong)
+
+    def test_data_table(self):
+        import openpyxl
+        path = os.path.join(self.root, "table.xlsx")
+
+        def check(change=lambda row: row):
+            book = openpyxl.Workbook()
+            book.active.append(["Task type", "Tier", "Model", "Effort", "Index score", "Cost per turn", "Time per turn", "Direct coverage", "Est.", "Notes"])
+            for r in self.checker.routing.values():
+                for s in artifacts.SLOTS:
+                    c = r[s]
+                    row = [r["name"], artifacts.LABELS[s]] + ([*c["config"].rsplit(" ", 1), round(c["score"], 1), round(c["cost"], 4), round(c["time"]), f"{c['direct']:.0%}"]
+                                                              if c else ["None", "", "", "", "", ""])
+                    book.active.append(change(row))
+            book.save(path)
+            return self.checker.table(path)
+
+        self.assertEqual(check(), [])
+        self.assertTrue(check(lambda r: r[:5] + [0] + r[6:] if r[2] != "None" else r))
+        self.assertTrue(check(lambda r: r[:7] + ["1%"] if r[2] != "None" else r))
 
 
 if __name__ == "__main__":

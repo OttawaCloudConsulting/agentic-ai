@@ -58,4 +58,4 @@ def convert(study, out, with_dropped=False):
 
 
 if __name__ == "__main__":
-    convert(*sys.argv[1:3])
+    convert(*sys.argv[1:3], with_dropped=True)

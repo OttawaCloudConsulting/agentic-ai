@@ -29,7 +29,7 @@
  "known_efforts": ["default", "none", "low", "medium", "high", "xhigh", "max", "ultra"],
  "critical_exceptions": [{"index": "quality", "family": "Fable", "effort": "max"}],
  "bulk_family": "Haiku",
- "bulk_overrides": {"research": {"family": "Neon", "effort": "low"}, "agentic": {"family": "Neon", "effort": "low"}},
+ "bulk_overrides": {"research": {"family": "Neon", "effort": "low"}, "agentic": {"family": "Neon", "effort": "low", "min_direct": 0.4}},
  "thin_users": 30,
  "ask": {"cap_gain": 5, "cheap_tier_margin": 5, "new_benchmark_share": 0.8},
  "settled_questions": [],
