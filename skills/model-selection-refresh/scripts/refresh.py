@@ -15,6 +15,7 @@ import argparse
 import fcntl
 import json
 import os
+import secrets
 import shutil
 import sys
 
@@ -118,14 +119,15 @@ class Run:
         if publish.digest(staging) != self.state["staged"]:
             raise Stop("the staged files were edited after the run wrote them. Run again instead of editing them.")
         now = publish.inventory(self.nlm)
-        extra, _ = publish.additions(self.nlm, self.state["shown"], self.state.get("uploaded", {}), publish.source_files(staging))
+        extra, _ = publish.additions(self.nlm, self.state["shown"], self.state)
         if extra:
             self.holdings()
             self.state["shown"] = now
             self.save()
             raise Stop("the notebook has content the user hasn't been shown: " + ", ".join(f"{len(v)} {k}" for k, v in extra.items())
                        + ". Show it to them, and approve again if they agree to delete it.")
-        self.state.update(approved=self.state["staged"], seen=now, backed_up=False)
+        self.state.update(approved=self.state["staged"], files=publish.file_hashes(staging), seen=now, backed_up=False)
+        self.state.setdefault("token", f"refresh-{secrets.token_hex(6)}")
         if self.state["stage"] != "publishing":
             self.state["stage"] = "approved"
         self.save()
@@ -169,7 +171,7 @@ class Run:
             if gone:
                 raise Stop(f"these artifacts are no longer in the notebook: {gone}. Run artifacts again to replace them. The backup is kept.")
             sources = self.nlm.sources()
-            if [t for t, i in self.state["uploaded"].items() if sources.get(i) != t]:
+            if [t for t in self.state["files"] if sources.get(self.state["uploaded"].get(t)) != t]:
                 raise Stop("some sources are missing or renamed. Run artifacts again to put them back. The backup is kept.")
             others = len(set(sources) - set(self.state["uploaded"].values())), len(live - {j["kept"] for j in self.state["artifacts"].values()})
             if any(others):

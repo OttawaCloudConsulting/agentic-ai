@@ -40,6 +40,7 @@ Scripts do the work. You run them, pass policy questions to the user, read the s
 - **Content the user hasn't approved deleting:** it was left alone. `approve` lists it and stops once; show it to the user, then `approve` and `publish` again if they agree.
 - **"Left alone because this run didn't make them":** tell the user. After an interruption it can be a duplicate artifact of ours, but nothing proves it, so never delete it without asking.
 - `status` shows the stage. `discard` drops a staged run that hasn't started publishing.
+- **The same source keeps reading back differently:** NotebookLM is reformatting it. Compare the two texts, fix `plain()` in `scripts/publish.py` or the template, and never skip the check.
 - **Cost or time source check failed:** Priors accepts unknown source names without an error, so its names have probably changed. Find the new one and update `index_settings`. Never skip the check.
 - **A benchmark is gone:** the user chooses a replacement. Don't pick one.
 

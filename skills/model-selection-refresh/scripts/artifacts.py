@@ -85,7 +85,7 @@ class Checker:
             return [f"{where}: {found[0][0] if found else text[:60]!r}, should be {want}"]
         if self.stranger(text[:self.pattern.search(text.lower()).start()]):
             return [f"{where}: names another model before {want}: {text[:60]!r}"]
-        score = re.search(r"(?<![$\d.])(\d+(?:\.\d+)?)(?![\d.]* ?(?:s\b|%))", found[0][1])
+        score = re.search(r"(?<![$\d.-])(\d+(?:\.\d+)?)(?![\d.]* ?(?:s\b|%))", found[0][1])
         if need_score and not score:
             return [f"{where}: no score, should be {self.routing[key][slot]['score']}"]
         if score and not self.close(score[1], self.routing[key][slot]["score"]):
@@ -177,22 +177,24 @@ class Checker:
             path = above + [name]
             key = next((k for k in (self.task(t) for t in reversed(path)) if k), None)
             found = self.configs(name)
-            for config, after in found:  # "Build and ship: Opus 5.6 max (Critical/Fast)"
-                tiers = re.match(r" ?\(([^)]*)\)", after)
-                for s in SLOTS if key and tiers else ():
-                    if re.search(rf"\b{LABELS[s]}\b", tiers[1], re.I) and config != (self.routing[key][s] or {}).get("config"):
-                        errors.append(f"{self.routing[key]['name']}, {LABELS[s].lower()}: {config}, should be {(self.routing[key][s] or {}).get('config')}")
-            claimed = re.search(rf"\((?:[^)]*\b)?({'|'.join(LABELS.values())})\b[^)]*\)", name, re.I)
-            if key and claimed and not found and self.stranger(name):
-                errors.append(f"{self.routing[key]['name']}: {name[:60]!r} isn't a configuration we compare")
+            tiered = False
+            for text, tiers in re.findall(r"([^()]*)\(([^()]*)\)", name):  # "Build and ship: Opus 5.6 max (Critical/Fast)"
+                named = [s for s in SLOTS if re.search(rf"\b{LABELS[s]}\b", tiers, re.I)]
+                if not key or not named:
+                    continue
+                tiered, mine = True, self.configs(text)
+                got = mine[-1][0] if mine else text.strip(" ,;")
+                if mine or self.stranger(text):
+                    errors.extend(f"{self.routing[key]['name']}, {LABELS[s].lower()}: {got}, should be {(self.routing[key][s] or {}).get('config')}"
+                               for s in named if got != (self.routing[key][s] or {}).get("config"))
             # "Critical: ..." in the node itself, or a parent "Critical" below a task
             own = next((s for s in SLOTS for i, t in enumerate(path[-2:]) if re.match(rf"{LABELS[s]}( pick| tier)?\b\W*(:|$)", t, re.I)
                         and (i == len(path[-2:]) - 1 or any(self.task(p) for p in above))), None)
-            if key and own and not found and not re.search("alternative|near|pair", " ".join(path), re.I):
+            if key and own and not tiered and not found and not re.search("alternative|near|pair", " ".join(path), re.I):
                 want = (self.routing[key][own] or {}).get("config")
                 if self.stranger(name) or (want and re.search(r"\bnone\b", name, re.I)):
                     errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {name[:60]!r}, should be {want or 'None'}")
-            if key and own and found and not re.search("alternative|near|pair", " ".join(path), re.I):
+            if key and own and not tiered and found and not re.search("alternative|near|pair", " ".join(path), re.I):
                 want = (self.routing[key][own] or {}).get("config")
                 if found[0][0] != want:
                     errors.append(f"{self.routing[key]['name']}, {LABELS[own].lower()}: {found[0][0]}, should be {want or 'None'}")
@@ -242,6 +244,8 @@ def advance(root, state, save, nlm, log=print, wait=1500, poll=20):
             j["attempts"].append({"id": create(nlm, item, plan["preamble"], state["uploaded"]), "status": "creating", "errors": []})
             if item["kind"] == "data-table" and quiet:  # made by asking the chat, which was empty just before
                 state["our_chat"] = [[c["conversation_id"], c["turn_count"]] for c in nlm.chats()]
+                if len(state["our_chat"]) != 1 or state["our_chat"][0][1] > 2:  # somebody was chatting at the same time
+                    state["our_chat"] = None
         except Stop as e:  # nothing was made, so it doesn't count as an attempt
             log(f"{key}: not created: {e}")
         save()

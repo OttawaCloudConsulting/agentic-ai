@@ -411,6 +411,29 @@ class Publishing(Case):
             self.new().publish()
         self.assertEqual((len(self.nlm.notes()), self.nlm._sources["late"][1]), (1, "theirs"))
 
+    def test_additions_during_the_backup_dont_wedge_the_run(self):
+        self.staged().approve()
+        export = self.nlm.export_chat
+        self.nlm.export_chat = lambda s: (self.nlm._notes.append({"id": "late"}), export(s))[1]
+        with self.assertRaises(Stop):
+            self.new().publish()
+        self.new().discard()
+
+    def test_an_edited_note_counts_as_new(self):
+        self.nlm._notes = [{"id": "n", "content": "first"}]
+        self.staged().approve()
+        self.nlm._notes[0] = {"id": "n", "content": "edited"}
+        with self.assertRaisesRegex(Stop, "notes"):
+            self.new().publish()
+
+    def test_a_file_edited_during_deletion_is_never_uploaded(self):
+        self.staged().approve()
+        delete = self.nlm.delete_sources
+        self.nlm.delete_sources = lambda ids: (write(os.path.join(self.root, "staging", "README.md"), "edited"), delete(ids))[1]
+        with self.assertRaisesRegex(Stop, "README.md"):
+            self.new().publish()
+        self.assertNotIn("edited", [t for _, t in self.nlm._sources.values()])
+
     def test_target_changed_before_approval(self):
         self.staged()
         write(os.path.join(self.root, "local.json"), {"notebook": {"id": "other", "title": "Test notebook"}})
@@ -538,8 +561,33 @@ class Artifacts(Case):
         self.assertEqual(self.new().state["stage"], "done")
         self.assertIn("README.md", self.nlm.sources().values())
 
-    def test_someone_elses_chat_survives(self):
+    def test_interrupted_and_damaged_restoration(self):
         self.new().artifacts(poll=0)
+        by = {t: i for i, t in self.nlm.sources().items()}
+        del self.nlm._sources[by["README.md"]], self.nlm._sources[by["PROCESS.md"]]
+        self.nlm._sources[by["pairing-guide.md"]][0] = "renamed by someone"
+        add, done = self.nlm.add, []
+        self.nlm.add = lambda p: add(p) if not done and not done.append(1) else (_ for _ in ()).throw(Interrupted())
+        with self.assertRaises(Interrupted):
+            self.new().artifacts(poll=0)
+        self.nlm.add, self.nlm.corrupt = add, {"README.md", "PROCESS.md"}
+        for _ in range(2):
+            with contextlib.suppress(Stop):
+                self.new().artifacts(poll=0)
+        self.new().artifacts(poll=0)
+        expected = publish.source_files(os.path.join(self.root, "current"))
+        self.assertEqual(sorted(self.nlm.sources().values()), sorted(expected))
+        with open(expected["README.md"], encoding="utf-8") as f:
+            text = f.read()
+        self.assertEqual(next(s[1] for s in self.nlm._sources.values() if s[0] == "README.md"), text)
+
+    def test_someone_elses_chat_survives(self):
+        create = self.nlm.create
+        self.nlm.create = lambda args: (args[0] == "data-table" and self.nlm._chats.extend([{"conversation_id": "t", "turn_count": 1},
+                                                                                            {"conversation_id": "user", "turn_count": 1}]), create(args))[1]
+        self.new().artifacts(poll=0)
+        self.assertEqual(len(self.nlm.chats()), 2)
+        self.nlm.create = create
         self.nlm._chats = [{"conversation_id": "user", "turn_count": 2}]
         self.new().artifacts(poll=0)
         self.assertEqual(len(self.nlm.chats()), 1)
@@ -612,7 +660,7 @@ class Checks(Case):
         self.assertTrue(self.errors(self.good.replace(f"{pick['cost']:.4f}", "9.9999", 1)))
         self.assertTrue(self.errors(self.good.replace(f"| {pick['config']} {pick['score']:.1f} (${pick['cost']:.4f}, {pick['time']:.0f} s) |", "| |", 1)))
         self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", f"{pick['config']} (score 1.2)", 1)))
-        for wrong in (f"{pick['config']} 99", f"{pick['config']} 0", pick["config"]):
+        for wrong in (f"{pick['config']} -{pick['score']:.1f}", f"{pick['config']} 99", f"{pick['config']} 0", pick["config"]):
             self.assertTrue(self.errors(self.good.replace(f"{pick['config']} {pick['score']:.1f}", wrong, 1)), wrong)
         self.assertTrue(self.errors(self.good.replace(f"| {pick['config']}", f"| Opus 4.8 high or {pick['config']}", 1)))
         self.assertTrue(self.errors(self.good + "\nPairing is mandatory for critical work, as proposed."))
@@ -627,6 +675,9 @@ class Checks(Case):
         self.assertEqual(len(self.checker.mindmap(path)), 2)
         write(path, {"name": "Research: Opus 4.1 max (Critical/Standard)"})
         self.assertTrue(self.checker.mindmap(path))
+        best = self.checker.routing["research"]["critical"]["config"]
+        write(path, {"name": f"Research: Opus 4.1 max (Standard), {best} (Critical)"})
+        self.assertEqual(len(self.checker.mindmap(path)), 1)
         write(path, {"name": "Critical tier", "children": [{"name": "Fable max permitted for critical code review"}]})
         self.assertEqual(self.checker.mindmap(path), [])
         for wrong in ("Haiku 5.5 low", "Opus 4.1 max", "Opus max"):

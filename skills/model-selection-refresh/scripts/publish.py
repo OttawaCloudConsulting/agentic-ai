@@ -150,9 +150,13 @@ def digest(folder):
     return h.hexdigest()
 
 
+def _note(n):
+    return f"{n['id']}:{hashlib.sha256(json.dumps(n, sort_keys=True).encode()).hexdigest()[:16]}"
+
+
 def inventory(nlm):
-    """What the notebook holds now, by id. Chats include their turns, so a new question in an old chat counts as new."""
-    return {"sources": sorted(nlm.sources()), "artifacts": sorted(a["id"] for a in nlm.artifacts()), "notes": sorted(n["id"] for n in nlm.notes()),
+    """What the notebook holds now, by id. Notes include their text and chats their turns, so an edit counts as new content."""
+    return {"sources": sorted(nlm.sources()), "artifacts": sorted(a["id"] for a in nlm.artifacts()), "notes": sorted(_note(n) for n in nlm.notes()),
             "chats": sorted(f"{c['conversation_id']}:{c['turn_count']}" for c in nlm.chats())}
 
 
@@ -167,31 +171,25 @@ def check_target(nlm, local, approved=None):
         raise Stop(f"notebook {nlm.nb} is titled {title!r}, not {local['notebook']['title']!r}. Nothing was changed.")
 
 
-def _upload_name(title):
-    """Name of the file sent to NotebookLM. It rejects .json, so data goes up as text and gets its real name afterwards."""
+def _upload_name(title, token):
+    """Name of the file sent to NotebookLM. The token proves a source is ours if the run stops before recording it.
+    NotebookLM rejects .json and strips links from Markdown, so data goes up as text. Every source is renamed afterwards."""
     name = re.sub(r"[^\w.-]", "-", title)
-    return name if name.endswith((".md", ".txt")) else name + ".txt"
+    return f"{token}-{name}" + (".txt" if title.startswith("data" + os.sep) else "")
 
 
-def additions(nlm, seen, journal, files):
-    """What the notebook holds beyond the approved inventory and this run's own uploads, by kind."""
-    now, titles, own = inventory(nlm), nlm.sources(), set(journal.values())
-
-    def copy_of_ours(source):  # uploaded just before an interruption, so never recorded. Only an identical text counts.
-        for title, path in files.items():
-            if titles[source] in (title, _upload_name(title)):
-                with open(path, encoding="utf-8") as f:
-                    return plain(f.read()) == plain(nlm.content(source))
-        return False
-
+def additions(nlm, seen, state):
+    """What the notebook holds beyond the approved inventory and this run's own uploads, by kind. Also our unrecorded uploads."""
+    now, titles, own = inventory(nlm), nlm.sources(), set(state.get("uploaded", {}).values())
     extra = {k: [i for i in now[k] if i not in seen[k] and i not in own] for k in now}
-    ours = [i for i in extra["sources"] if copy_of_ours(i)]
+    token = state.get("token")
+    ours = [i for i in extra["sources"] if token and titles.get(i, "").startswith(token)]
     extra["sources"] = [i for i in extra["sources"] if i not in ours]
     return {k: v for k, v in extra.items() if v}, ours
 
 
-def refuse_additions(nlm, state, files):
-    extra, ours = additions(nlm, state["seen"], state.get("uploaded", {}), files)
+def refuse_additions(nlm, state):
+    extra, ours = additions(nlm, state["seen"], state)
     if extra:
         raise Stop("the notebook has content you haven't approved deleting: " + ", ".join(f"{len(v)} {k}" for k, v in extra.items())
                    + ". It was left alone. Look at it, then approve again.")
@@ -204,7 +202,7 @@ def publish(root, folder, state, save, nlm, log=print):
     check_target(nlm, local, state["target"])
     unedited(folder, state)
     files, journal = source_files(folder), state.setdefault("uploaded", {})
-    refuse_additions(nlm, state, files)
+    refuse_additions(nlm, state)
     if not state.get("backed_up"):
         left = nlm.usage()
         if left < local.get("min_allowance", 40):
@@ -212,12 +210,13 @@ def publish(root, folder, state, save, nlm, log=print):
         backup(root, nlm, log)
         state["backed_up"] = True
     unedited(folder, state)
+    refuse_additions(nlm, state)
     state["stage"] = "publishing"  # from here on the notebook changes, so the run can only be finished, not discarded
     save()
-    empty(nlm, state, files, log)
-    _upload(files, journal, save, nlm, log)
+    empty(nlm, state, log)
+    _upload(files, state, save, nlm, log)
     _label(journal, nlm)
-    verify(files, journal, nlm, log)
+    verify(files, state, nlm, log)
     unedited(folder, state)
     state["verified"] = True
     save()
@@ -229,15 +228,34 @@ def unedited(folder, state):
 
 
 def restore(folder, state, save, nlm, log):
-    """Put back any of this run's sources that went missing after publishing. Adds only."""
-    journal, present = state["uploaded"], nlm.sources()
-    lost = [t for t, i in journal.items() if i not in present]
-    if lost:
-        log(f"putting back {len(lost)} sources that went missing: {lost}")
-        for t in lost:
-            del journal[t]
-        _upload(source_files(folder), journal, save, nlm, log)
+    """Put back any of this run's sources that were deleted or renamed after publishing. Touches nothing else."""
+    files, journal, present = source_files(folder), state["uploaded"], nlm.sources()
+    damaged = [t for t in files if present.get(journal.get(t)) != t]
+    if damaged:
+        log(f"putting back {len(damaged)} sources that were deleted or renamed: {damaged}")
+        for t in damaged:
+            if journal.get(t) not in present:
+                journal.pop(t, None)
+        _upload(files, state, save, nlm, log)
         _label(journal, nlm)
+        _same_text({t: files[t] for t in damaged}, state, nlm)
+
+
+def approved_text(title, path, state):
+    """A file's text, if it is still exactly what was approved."""
+    with open(path, "rb") as f:
+        raw = f.read()
+    if hashlib.sha256(raw).hexdigest() != state["files"].get(title):
+        raise Stop(f"{title} isn't the file you approved. Restore it, then run the same command again.")
+    return raw.decode("utf-8")
+
+
+def file_hashes(folder):
+    out = {}
+    for title, path in source_files(folder).items():
+        with open(path, "rb") as f:
+            out[title] = hashlib.sha256(f.read()).hexdigest()
+    return out
 
 
 def backup(root, nlm, log):
@@ -260,15 +278,15 @@ def backup(root, nlm, log):
     log(f"backed up {len(ready)} of {len(items)} artifacts, {len(chats)} chats")
 
 
-def empty(nlm, state, files, log):
+def empty(nlm, state, log):
     """Delete only what the user approved, plus unrecorded copies of our own files. Anything else stops the run and stays."""
     seen, journal = state["seen"], state["uploaded"]
-    ours = refuse_additions(nlm, state, files)
+    ours = refuse_additions(nlm, state)
     now = inventory(nlm)
     for a in set(now["artifacts"]) & set(seen["artifacts"]):
         nlm.delete_artifact(a)
     for n in set(now["notes"]) & set(seen["notes"]):
-        nlm.delete_note(n)
+        nlm.delete_note(n.split(":")[0])
     present = nlm.sources()
     for title in [t for t, i in journal.items() if i not in present]:
         del journal[title]
@@ -276,9 +294,9 @@ def empty(nlm, state, files, log):
     if old:
         nlm.delete_sources(old)
     if nlm.chats():  # NotebookLM can only delete all chats at once, so look again right before
-        refuse_additions(nlm, state, files)
+        refuse_additions(nlm, state)
         nlm.delete_chats()
-    refuse_additions(nlm, state, files)
+    refuse_additions(nlm, state)
     now = inventory(nlm)
     left = [k for k, v in now.items() if [i for i in v if i not in journal.values()]]
     if left:
@@ -291,22 +309,24 @@ def _pool(work, items):
         return list(pool.map(work, items))
 
 
-def _upload(files, journal, save, nlm, log):
-    lock = threading.Lock()
+def _upload(files, state, save, nlm, log):
+    journal, lock = state["uploaded"], threading.Lock()
 
     def one(item):
         title, path = item
+        text = approved_text(title, path, state)
         with tempfile.TemporaryDirectory() as tmp:
-            copy = os.path.join(tmp, _upload_name(title))
-            shutil.copy(path, copy)
+            copy = os.path.join(tmp, _upload_name(title, state["token"]))
+            write(copy, text)
             source = nlm.add(copy)
-        nlm.rename(source, title)  # only after processing: an earlier rename is overwritten
         with lock:
             journal[title] = source
             save()
 
     todo = [f for f in files.items() if f[0] not in journal]
     _pool(one, todo)
+    titles = nlm.sources()
+    _pool(lambda t: nlm.rename(journal[t], t), [t for t in journal if titles.get(journal[t]) != t])  # only after processing, or it is overwritten
     log(f"uploaded {len(todo)} sources")
 
 
@@ -318,23 +338,22 @@ def _label(journal, nlm):
     _pool(lambda item: nlm.move(item[1], ids[DATA_LABEL if item[0].startswith("data" + os.sep) else DOC_LABEL]), list(journal.items()))
 
 
-def verify(files, journal, nlm, log):
+def verify(files, state, nlm, log):
     """The notebook must hold exactly the approved files, with nothing cut off and nothing old left."""
-    present = nlm.sources()
+    journal, present = state["uploaded"], nlm.sources()
     if present != {i: t for t, i in journal.items()} or set(journal) != set(files):
         extra, absent = sorted(set(present.values()) - set(files)), sorted(set(files) - set(present.values()))
         raise Stop(f"the notebook's sources don't match the approved list. Extra: {extra}. Missing: {absent}. Run publish again.")
+    _same_text(files, state, nlm)
+    log(f"verified {len(files)} sources: titles, count and text match")
 
-    def same(item):
-        title, path = item
-        with open(path, encoding="utf-8") as f:
-            return title, plain(f.read()) == plain(nlm.content(journal[title]))
 
-    wrong = [t for t, ok in _pool(same, list(files.items())) if not ok]
+def _same_text(files, state, nlm):
+    journal = state["uploaded"]
+    wrong = [t for t, ok in _pool(lambda f: (f[0], plain(approved_text(*f, state)) == plain(nlm.content(journal[f[0]]))), list(files.items())) if not ok]
     if wrong:
         nlm.delete_sources([journal.pop(t) for t in wrong])
-        raise Stop(f"these sources read back differently and were removed: {wrong}. Run publish again to upload them again.")
-    log(f"verified {len(files)} sources: titles, count and text match")
+        raise Stop(f"these sources read back differently and were removed: {wrong}. Run the same command again to upload them again.")
 
 
 def promote(root, state, save):
