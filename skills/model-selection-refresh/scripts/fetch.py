@@ -170,8 +170,8 @@ def _download(out, catalog, priors, policy, families, status, input_hash):
         both = [l for l in ours if l in theirs]
         defaults[axis] = "t3-code" if both and all(abs(ours[l] - theirs[l]) <= 0.01 * max(ours[l], 1e-9) for l in both) else "another source"
     write(os.path.join(out, "plan-values.json"), priors.get("subsidies"))
-    for topic in ("start", "data"):  # without code-block language labels: NotebookLM moves them, which looks like a changed text
-        write(os.path.join(out, f"priors-guide-{topic}.md"), re.sub(r"(?m)^```\w+", "```", priors.tool("guide", {"topic": topic})["guide"]))
+    # As JSON, because NotebookLM rearranges Markdown text and the read-back check would fail.
+    write(os.path.join(out, "priors-guide.json"), {t: priors.tool("guide", {"topic": t})["guide"] for t in ("start", "data")})
     counts = {}
     for o in dataset["observations"]:
         counts.setdefault(o["benchmarkId"], set()).add(o["variantId"].split("@")[0])

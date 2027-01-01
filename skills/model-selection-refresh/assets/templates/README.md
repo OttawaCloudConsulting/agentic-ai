@@ -54,7 +54,7 @@ Also open: whether to adopt the pairing guide, and a trial of its strongest pair
 | `index/<index>-<view>.json` | Priors' rankings and trade-off points for one index |
 | `changelog.json` | Every change since the last run |
 | `policy.json`, `families.json`, `t3-catalog.json`, `meta.json` | The settings, families, available models and data version used |
-| `benchmark-catalog.json`, `plan-values.json`, `priors-guide-*.md` | Priors' benchmark list, plan values and own documentation |
+| `benchmark-catalog.json`, `plan-values.json`, `priors-guide.json` | Priors' benchmark list, plan values and own documentation |
 
 ## Credits
 
